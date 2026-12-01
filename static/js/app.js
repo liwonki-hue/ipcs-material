@@ -1661,8 +1661,7 @@ const MS_PAGE_INFO = {
 function switchMaterialStatusTab(tab) {
     _msActiveTab = tab;
     document.querySelectorAll('.ms-tab-btn').forEach(b => {
-        b.style.borderBottomColor = b.dataset.tab === tab ? '#0A2540' : 'transparent';
-        b.style.color = b.dataset.tab === tab ? '#0A2540' : '#888';
+        b.classList.toggle('active', b.dataset.tab === tab);
     });
     document.getElementById('msPanelStock').style.display      = tab === 'stock'      ? '' : 'none';
     document.getElementById('msPanelShortage').style.display   = tab === 'shortage'   ? '' : 'none';
@@ -1703,8 +1702,7 @@ function initStockTabs() {
         btn.addEventListener('click', () => {
             _stActiveBulkTab = btn.dataset.tab;
             document.querySelectorAll('.st-bulk-tab').forEach(b => {
-                b.style.color        = b === btn ? '#0A2540' : '#888';
-                b.style.borderBottom = b === btn ? '3px solid #0A2540' : '3px solid transparent';
+                b.classList.toggle('active', b === btn);
             });
             _stockPage = 1; renderActiveStockTab();
         });
@@ -2347,8 +2345,7 @@ function initMssTabs() {
         btn.addEventListener('click', () => {
             _mssActiveTab = btn.dataset.tab;
             document.querySelectorAll('.mss-bulk-tab').forEach(b => {
-                b.style.color        = b === btn ? '#0A2540' : '#888';
-                b.style.borderBottom = b === btn ? '3px solid #0A2540' : '3px solid transparent';
+                b.classList.toggle('active', b === btn);
             });
             renderActiveMssTab();
         });
@@ -4026,8 +4023,7 @@ function initBomTabs() {
         btn.addEventListener('click', () => {
             _bomActiveTab = btn.dataset.tab;
             document.querySelectorAll('.bom-tab-btn').forEach(b => {
-                b.style.borderBottomColor = b === btn ? '#0A2540' : 'transparent';
-                b.style.color = b === btn ? '#0A2540' : '#888';
+                b.classList.toggle('active', b === btn);
             });
             renderActiveBomTab();
         });
@@ -4994,8 +4990,7 @@ function initReceivingTabs() {
         btn.addEventListener('click', () => {
             _recActiveBulkTab = btn.dataset.tab;
             document.querySelectorAll('.bulk-tab-btn').forEach(b => {
-                b.style.borderBottomColor = b === btn ? '#0A2540' : 'transparent';
-                b.style.color = b === btn ? '#0A2540' : '#888';
+                b.classList.toggle('active', b === btn);
             });
             document.getElementById('recTabPiping').style.display = _recActiveBulkTab === 'piping' ? '' : 'none';
             document.getElementById('recTabOthers').style.display = _recActiveBulkTab === 'others' ? '' : 'none';
@@ -5008,8 +5003,7 @@ function initReceivingTabs() {
         btn.addEventListener('click', () => {
             _recActiveTagTab = btn.dataset.tab;
             document.querySelectorAll('.tag-tab-btn').forEach(b => {
-                b.style.borderBottomColor = b === btn ? '#0A2540' : 'transparent';
-                b.style.color = b === btn ? '#0A2540' : '#888';
+                b.classList.toggle('active', b === btn);
             });
             document.getElementById('recTagSpool').style.display      = _recActiveTagTab === 'spool'      ? '' : 'none';
             document.getElementById('recTagValve').style.display      = _recActiveTagTab === 'valve'      ? '' : 'none';
@@ -5046,8 +5040,7 @@ function initSupportSubTabs() {
         btn.addEventListener('click', () => {
             _supportSubTab = btn.dataset.subtab;
             document.querySelectorAll('.support-subtab-btn').forEach(b => {
-                b.style.borderBottomColor = b === btn ? '#0A2540' : 'transparent';
-                b.style.color = b === btn ? '#0A2540' : '#888';
+                b.classList.toggle('active', b === btn);
             });
             document.getElementById('srecTagView').style.display  = _supportSubTab === 'tag'  ? '' : 'none';
             document.getElementById('srecBulkView').style.display = _supportSubTab === 'bulk' ? '' : 'none';
@@ -6302,12 +6295,8 @@ function attachEventListeners() {
         btn.addEventListener('click', () => {
             document.querySelectorAll('.mf-mode-btn').forEach(b => {
                 b.classList.remove('active');
-                b.style.borderBottomColor = 'transparent';
-                b.style.color = '#888';
             });
             btn.classList.add('active');
-            btn.style.borderBottomColor = '#0A2540';
-            btn.style.color = '#0A2540';
             const mode = btn.dataset.mode;
             document.getElementById('mfModeIso').style.display     = mode === 'iso'     ? '' : 'none';
             document.getElementById('mfModeSupport').style.display = mode === 'support' ? '' : 'none';
