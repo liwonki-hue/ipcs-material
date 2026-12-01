@@ -45,3 +45,11 @@ Plan: 2026-09-27 전체 점검 보고서의 개선안을 적용. 사용자 결�
 - [x] 벡터 재렌더링 인식 파서 작성(`scratch/vecread.py`) + 샘플 40장 검증(ISO 단위 Pipe·EA 합계 일치 29/40)
 - [x] 설명→MatCode/Mat1/Mat2/Rating 매핑 + Excel 빌더(`scratch/build_excel.py`)
 - [x] 전체 추출 실행(3,973장, 6,645초, 오류 0) → `ISO_PDF_BOM_Extract_261003.xlsx` 생성
+
+## 전체 코드 최적화 + finish (2026-12-02)
+- [x] 임시/디버그 코드 점검 (console.log·debugger·TODO·주석 처리된 코드 없음)
+- [x] 미사용 코드 전수조사 — JS 함수/변수 0건, CSS 클래스 6개(12규칙) 제거
+- [x] 성능: 시작 시 Supabase 30→22요청, 9.4MB→4.7MB / BOM 필터 옵션 카테고리별 캐시 / Support Receiving 필터 지연 로딩 / vendor 정적파일 캐시
+- [x] 안정성: BOM 필터 탭 빠른 전환 경쟁 조건 가드
+- [x] 전 기능 검증: 사이드바 16항목·BOM 9탭·Stock 하위탭·Data Health·Finding 검색·Shipping·Export 3종, 콘솔 오류 0
+- [x] semantic commit + push

@@ -36,3 +36,9 @@
 - 그림자·호버 들뜸 제거(그림자는 모달만), 모서리 4px(`--radius`) 통일, 키보드 `:focus-visible` 표시, 얇은 스크롤바, `prefers-reduced-motion` 존중.
 - 상태색 통일: 정상 #1c7a4a / 주의 #a86400 / 정지 #b3261e / 정보·강조 #1d6fb8. app.js에 박힌 저대비 색(#66bb6a, #42a5f5)과 구 초록·빨강(#2e7d32, #c62828)을 새 값으로 교체(의미·임계값은 그대로).
 - 검증 팁: Playwright 브라우저가 비정상 배율(뷰포트 5760px)이라 `document.documentElement.style.zoom=3*z; width=W/z; height=H/z` 후 `clip={0,0,W*3,H*3}`로 캡처하고 PIL로 W×H 크롭하면 실제 크기 화면이 나옴.
+
+## 전체 코드 최적화 + finish (2026-12-02)
+- 시작 로딩에서 **BOM Pipe 필터용 `bom_detail` 5조각(약 3MB)**과 **`support_receiving` 필터용 3조각(약 2MB)**이 화면 표시와 무관하게 선행 조회되고 있었음. BOM은 탭 진입 시 `renderActiveBomTab`이 이미 필터를 채우므로 시작 호출 제거, Support는 `ensureSrecFilters()`로 Support Receiving 탭 첫 진입 시 1회 로드(동기화 시 `initFilterOptions`가 플래그 리셋).
+- BOM 탭 전환마다 해당 카테고리 전체(Pipe 2.15만/Fitting 2.2만 행)를 재조회해 Mat1/Mat2만 뽑던 것을 `getBomFilterOpts(cat)` 캐시로 교체(동기화 시 `invalidateBomFilterOpts()`). 실패한 조회는 캐시하지 않음. 응답 순서가 뒤바뀌어 다른 탭 드롭다운을 덮는 경쟁 조건은 `_bomFilterSeq` 가드로 방지.
+- `app.py`: `/static/vendor/*`만 `Cache-Control: public, max-age=604800`. 앱 코드(app.js/style.css)는 기존대로 no-cache(+`?v=`). **라이브러리 교체 시 파일명 또는 ?v= 변경 필요.** gzip/brotli는 이미 적용 중(브라우저 기준 app.js 409KB→91KB).
+- 재조사 불필요: JS 미사용 함수 0건, `.limit()` row cap은 2026-09-28 전수 확인 완료.
