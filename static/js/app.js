@@ -692,14 +692,14 @@ function renderBulkProgressBars(categories) {
         const shortage = rec < bom ? bom - rec : 0;
         const fillPct  = Math.min(pct, 100);
         // 부족(Shortage)은 문제가 아니라 순차 입고 진행 중인 정상 상태 — 연한 파랑/초록으로 차분하게 표시
-        const barColor = pct >= 90 ? '#66bb6a' : '#42a5f5';
-        const pctColor = pct >= 90 ? '#66bb6a' : '#42a5f5';
+        const barColor = pct >= 90 ? '#1c7a4a' : '#1d6fb8';
+        const pctColor = pct >= 90 ? '#1c7a4a' : '#1d6fb8';
 
         const diffHtml = surplus > 0
             ? `<span style="color:#e65100;font-weight:700;">Surplus +${Math.round(surplus).toLocaleString()} ${unit}</span>`
             : shortage > 0
-            ? `<span style="color:#42a5f5;font-weight:700;">Shortage -${Math.round(shortage).toLocaleString()} ${unit}</span>`
-            : `<span style="color:#66bb6a;font-weight:700;">✓ Complete</span>`;
+            ? `<span style="color:#1d6fb8;font-weight:700;">Shortage -${Math.round(shortage).toLocaleString()} ${unit}</span>`
+            : `<span style="color:#1c7a4a;font-weight:700;">✓ Complete</span>`;
 
         return `
         <div style="margin-bottom:10px;">
@@ -758,7 +758,7 @@ function updateDashboard() {
                     ],
                     datasets: [{
                         data: [erectionReady, spoolReady, spoolInProg, critical],
-                        backgroundColor: ['#2e7d32', '#1565c0', '#f57f17', '#c62828']
+                        backgroundColor: ['#1c7a4a', '#1565c0', '#f57f17', '#b3261e']
                     }]
                 },
                 options: {
@@ -941,7 +941,7 @@ async function renderPendingItemsList() {
 
     container.innerHTML = pending.map(r => {
         // 부족(Shortage)은 순차 입고 진행 중인 정상 상태 — 연한 파랑으로 차분하게 표시
-        const color = '#42a5f5';
+        const color = '#1d6fb8';
         const shortage = r.bom - r.rec;
         return `
         <div style="margin-bottom:10px;">
@@ -1022,7 +1022,7 @@ function updateCategoryCharts() {
         function setCatKpi(pctId, subId, bom, rec, unit) {
             const pct = bom > 0 ? (rec / bom * 100) : 0;
             // 자재는 순차적으로 입고되는 중 — 진행률이 낮다고 경고색을 쓰지 않고 연한 파랑/초록만 사용
-            const color = pct >= 90 ? '#66bb6a' : '#42a5f5';
+            const color = pct >= 90 ? '#1c7a4a' : '#1d6fb8';
             const elPct = document.getElementById(pctId);
             if (elPct) { elPct.textContent = pct.toFixed(1) + '%'; elPct.style.color = color; }
             const elSub = document.getElementById(subId);
@@ -1052,7 +1052,7 @@ function updateCategoryCharts() {
         ].map(([p, w]) => [Math.min(p, 100), w || 0]);
         const wSum = weights.reduce((a, [, w]) => a + w, 0);
         const overallPct = wSum > 0 ? weights.reduce((a, [p, w]) => a + p * w, 0) / wSum : 0;
-        const overallColor = overallPct >= 90 ? '#66bb6a' : '#42a5f5';
+        const overallColor = overallPct >= 90 ? '#1c7a4a' : '#1d6fb8';
         const elOverall = document.getElementById('kpi-overall-pct');
         if (elOverall) { elOverall.textContent = overallPct.toFixed(1) + '%'; elOverall.style.color = overallColor; }
 
@@ -1727,7 +1727,7 @@ function _mssShortageCellHtml(diff) {
 function _mssSurplusCellHtml(diff) {
     const v = Math.round(diff * 100) / 100;
     return v > 0
-        ? `<td style="text-align:center;font-weight:700;white-space:nowrap;color:#2e7d32;">${v.toFixed(2)}</td>`
+        ? `<td style="text-align:center;font-weight:700;white-space:nowrap;color:#1c7a4a;">${v.toFixed(2)}</td>`
         : `<td style="text-align:center;color:#ccc;">-</td>`;
 }
 // diff 값과 Status 필터값('All'/'Shortage'/'Surplus'/'Balanced')을 비교
@@ -2694,7 +2694,7 @@ function _dhSetCard(key, count, subText) {
     const subEl = document.getElementById(`dhCard-${key}-sub`);
     if (pctEl) {
         pctEl.textContent = count;
-        pctEl.style.color = count > 0 ? '#c62828' : '#2e7d32';
+        pctEl.style.color = count > 0 ? '#b3261e' : '#1c7a4a';
     }
     if (subEl) subEl.textContent = subText;
 }
@@ -4661,7 +4661,7 @@ async function _renderRecvCore(cfg) {
         const f = _buildRecvRowFields(r, { masterMap, mat12Map, splitMat });
         const catBadge = getCatBadge(f.catForBadge);
         const isOnSite   = f.pkgStatus === 'On-Site' || !!f.pkgIssueDate;
-        const statusColor = f.pkgIssueDate ? '#2e7d32' : f.pkgStatus === 'On-Site' ? '#2e7d32' : f.pkgStatus === 'Shipping' ? '#1565c0' : f.pkgStatus === 'Preparing' ? '#888' : '#bbb';
+        const statusColor = f.pkgIssueDate ? '#1c7a4a' : f.pkgStatus === 'On-Site' ? '#1c7a4a' : f.pkgStatus === 'Shipping' ? '#1565c0' : f.pkgStatus === 'Preparing' ? '#888' : '#bbb';
         const statusText  = f.pkgIssueDate || f.pkgStatus || '—';
 
         return `<tr${isOnSite ? '' : ' style="color:#999;"'}>
@@ -4856,7 +4856,7 @@ function _renderValveSpareCore(cfg) {
         const pkgStatus    = (_plUpdatesCache[r.plNo] || {}).status || '';
         const pkgIssueDate = (_plUpdatesCache[r.plNo] || {}).issue_date || '';
         const isOnSite   = pkgStatus === 'On-Site' || !!pkgIssueDate;
-        const statusColor = pkgIssueDate ? '#2e7d32' : pkgStatus === 'On-Site' ? '#2e7d32' : pkgStatus === 'Shipping' ? '#1565c0' : pkgStatus === 'Preparing' ? '#888' : '#bbb';
+        const statusColor = pkgIssueDate ? '#1c7a4a' : pkgStatus === 'On-Site' ? '#1c7a4a' : pkgStatus === 'Shipping' ? '#1565c0' : pkgStatus === 'Preparing' ? '#888' : '#bbb';
         const statusText  = pkgIssueDate || pkgStatus || '—';
         return `<tr${isOnSite ? '' : ' style="color:#999;"'}>
             <td style="text-align:center;white-space:nowrap;">${r.docNo}</td>
@@ -5277,7 +5277,7 @@ function paintSupportBulkTable() {
 
     const cell = (v, extra = '') => `<td style="text-align:center;white-space:nowrap;${extra}">${v}</td>`;
     const wrapCell = v => cell(v, 'white-space:normal;overflow-wrap:anywhere;');
-    const statusColors = { 'On-Site': '#2e7d32', 'Shipping': '#1565c0', 'Preparing': '#888' };
+    const statusColors = { 'On-Site': '#1c7a4a', 'Shipping': '#1565c0', 'Preparing': '#888' };
     const detailHead = ['PKG', 'PACKAGE NO', 'ID NO', 'RECEIVED QTY', 'STATUS', 'ISSUE DATE']
         .map(h => `<th style="text-align:center;font-weight:600;color:#666;padding:3px 10px;border-bottom:1px solid #dde3ee;">${h}</th>`).join('');
     const rowsHtml = [];
@@ -5294,7 +5294,7 @@ function paintSupportBulkTable() {
         const shortSurplus = diff < 0
             ? cell(Math.abs(diff), 'font-weight:700;color:#d32f2f;') + cell('-', 'color:#ccc;')
             : diff > 0
-                ? cell('-', 'color:#ccc;') + cell(diff, 'font-weight:700;color:#2e7d32;')
+                ? cell('-', 'color:#ccc;') + cell(diff, 'font-weight:700;color:#1c7a4a;')
                 : cell('-', 'color:#ccc;') + cell('-', 'color:#ccc;');
         // 단일 패키지(단일 항차)는 값을 그대로, 여러 개면 Multiple/N packages/Mixed로 요약하고 상세는 펼침에서 확인
         const uniq = f => [...new Set(pkgEntries.map(f))];
@@ -6074,7 +6074,7 @@ function attachEventListeners() {
 
             // Category color map
             const catColors = {
-                'Pipe': '#1565c0', 'Fitting': '#2e7d32', 'Valve': '#e65100',
+                'Pipe': '#1565c0', 'Fitting': '#1c7a4a', 'Valve': '#e65100',
                 'Speciality': '#6a1b9a', 'Others': '#546e7a'
             };
 
@@ -6129,7 +6129,7 @@ function attachEventListeners() {
                     <td style="text-align:center;">${receivedQty.toFixed(2)}</td>
                     <td style="text-align:center;color:${issuedQty > 0 ? '#e65100' : '#999'};">${issuedQty.toFixed(2)}</td>
                     <td style="text-align:center;color:${mivQty > 0 ? '#1565c0' : '#999'};">${singleIso ? mivQty.toFixed(2) : '-'}</td>
-                    <td style="text-align:center;"><strong style="color:${isFullyCovered ? '#2e7d32' : (stockQty > 0 ? '#e65100' : '#c62828')};">${stockQty.toFixed(2)}</strong></td>
+                    <td style="text-align:center;"><strong style="color:${isFullyCovered ? '#1c7a4a' : (stockQty > 0 ? '#e65100' : '#b3261e')};">${stockQty.toFixed(2)}</strong></td>
                     <td style="text-align:left;font-size:11px;line-height:1.6;">${renderPkgListCell(pkgMap)}</td>
                 </tr>`;
             };
@@ -6208,7 +6208,7 @@ function attachEventListeners() {
                     <td style="text-align:center;" title="Total received across project: ${totalRecAllProject.toFixed(2)}">${receivedQty.toFixed(2)}</td>
                     <td style="text-align:center;color:${issuedQty > 0 ? '#e65100' : '#999'};">${issuedQty.toFixed(2)}</td>
                     <td style="text-align:center;color:${mivQty > 0 ? '#1565c0' : '#999'};">${singleIso ? mivQty.toFixed(2) : '-'}</td>
-                    <td style="text-align:center;"><strong style="color:${isFullyCovered ? '#2e7d32' : (stockQty > 0 ? '#e65100' : '#c62828')};">${stockQty.toFixed(2)}</strong></td>
+                    <td style="text-align:center;"><strong style="color:${isFullyCovered ? '#1c7a4a' : (stockQty > 0 ? '#e65100' : '#b3261e')};">${stockQty.toFixed(2)}</strong></td>
                     <td style="text-align:left;font-size:11px;line-height:1.6;">${renderPkgListCell(fifoPkgMap)}</td>
                 </tr>`;
             });
@@ -6291,7 +6291,7 @@ function attachEventListeners() {
                 <td style="text-align:center;">${bomQty}</td>
                 <td style="text-align:center;">${received}</td>
                 <td style="text-align:center;color:${issued > 0 ? '#e65100' : '#999'};">${issued}</td>
-                <td style="text-align:center;"><strong style="color:${stock >= bomQty ? '#2e7d32' : (stock > 0 ? '#e65100' : '#c62828')};">${stock}</strong></td>
+                <td style="text-align:center;"><strong style="color:${stock >= bomQty ? '#1c7a4a' : (stock > 0 ? '#e65100' : '#b3261e')};">${stock}</strong></td>
                 <td style="text-align:left;font-size:11px;line-height:1.6;">${renderPkgListCell(pkgMap)}</td>
             </tr>`;
         }).join('');
@@ -6473,7 +6473,7 @@ function renderPkgListCell(pkgMap) {
         const done = isPkgIssued(pkgNo);
         const qtyStr = qty % 1 === 0 ? qty : qty.toFixed(2);
         const label = done ? `Issued ${(_plUpdatesCache[pkgNo] || {}).issue_date || ''}` : 'Not Issued';
-        return `<div>${pkgNo} (${qtyStr} EA) — <span style="color:${done ? '#2e7d32' : '#999'};">${label}</span></div>`;
+        return `<div>${pkgNo} (${qtyStr} EA) — <span style="color:${done ? '#1c7a4a' : '#999'};">${label}</span></div>`;
     }).join('');
 }
 
@@ -6876,7 +6876,7 @@ function renderShippingTable(rows) {
             <td style="text-align:center;padding:3px;">
                 <input type="text" class="pl-datepicker" style="${PL_INPUT_CSS}cursor:pointer;text-align:right;" data-pkg="${pkg}" data-field="issue_date" value="${r.issue_date}" placeholder="">
             </td>
-            <td style="text-align:center;padding:3px;"><select style="${PL_INPUT_CSS}${['Over', 'Short', 'Damage'].includes(r.osd) ? 'color:#c62828;font-weight:700;' : ''}" data-pkg="${pkg}" data-field="osd">${
+            <td style="text-align:center;padding:3px;"><select style="${PL_INPUT_CSS}${['Over', 'Short', 'Damage'].includes(r.osd) ? 'color:#b3261e;font-weight:700;' : ''}" data-pkg="${pkg}" data-field="osd">${
                 ['', 'OK', 'Over', 'Short', 'Damage'].map(v => `<option value="${v}"${r.osd === v ? ' selected' : ''}>${v || '—'}</option>`).join('')
             }</select></td>
             <td style="padding:3px;">
@@ -7004,7 +7004,7 @@ async function savePlUpdates() {
             }
             // Status 변경이 Receiving 집계에 반영되도록 Dashboard 재계산
             updateDashboard();
-            statusEl.style.color = rejected.length ? '#e65100' : '#2e7d32';
+            statusEl.style.color = rejected.length ? '#e65100' : '#1c7a4a';
             statusEl.textContent = `${saved.length} record(s) saved.` + (rejected.length ? ` ${rejected.length} not saved (date check).` : '');
         } else {
             if (saved.length) renderShippingTable(getShippingFiltered());
@@ -7140,7 +7140,7 @@ function updateSpoolKpis() {
 
     const diff = recCount - bomTags.size;
     const diffLabel = diff > 0 ? 'Surplus' : diff < 0 ? 'Shortage' : 'Complete';
-    const diffColor = diff > 0 ? '#e65100' : diff < 0 ? '#42a5f5' : '#66bb6a';
+    const diffColor = diff > 0 ? '#e65100' : diff < 0 ? '#1d6fb8' : '#1c7a4a';
     document.querySelectorAll('.spool-kpi-diff').forEach(el => {
         el.innerHTML = `${Math.abs(diff)} <span class="unit">EA</span>`;
         el.style.color = diffColor;
@@ -7245,7 +7245,7 @@ function renderSpoolReceiving() {
     const sysBadge = s => s === 'HP'
         ? `<span style="background:#e3f2fd;color:#1565c0;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;">HP</span>`
         : s === 'LP'
-        ? `<span style="background:#e8f5e9;color:#2e7d32;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;">LP</span>`
+        ? `<span style="background:#e8f5e9;color:#1c7a4a;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;">LP</span>`
         : '';
 
     tbody.innerHTML = page.length === 0
@@ -7253,7 +7253,7 @@ function renderSpoolReceiving() {
         : page.map(r => {
             const pkgShort = _srPkgShort(r);
             const upd          = _plUpdatesCache[r.pkg_no] || {};
-            const statusColor  = upd.issue_date ? '#2e7d32' : upd.status === 'On-Site' ? '#2e7d32' : upd.status === 'Shipping' ? '#1565c0' : upd.status === 'Preparing' ? '#888' : '#bbb';
+            const statusColor  = upd.issue_date ? '#1c7a4a' : upd.status === 'On-Site' ? '#1c7a4a' : upd.status === 'Shipping' ? '#1565c0' : upd.status === 'Preparing' ? '#888' : '#bbb';
             const statusText   = upd.issue_date ? `Issued ${upd.issue_date}` : (upd.status || '—');
             return `<tr>
             <td style="font-size:12px;font-weight:600;white-space:nowrap;">${pkgShort}</td>

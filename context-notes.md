@@ -29,3 +29,10 @@
 - 검증 방식: ISO별 PDF Pipe(M)·EA 합계 vs bom 합계 (scratch/validate_test.py). 무작위 40장에서 둘 다 일치 27장(67%). 불일치 일부는 실제 데이터 차이(예: CWR-412-1은 bom에 Pipe/Fitting 행 없음).
 - 전체 추출 결과: scratch/bomx_all/*.json (extract_all.py, 8프로세스).
 - 결과(2026-10-03): `ISO_PDF_BOM_Extract_261003.xlsx` — 14,609행/3,973 ISO. 매핑 EXACT 10,816·FUZZY 1,095·DERIVED 140·NONE 2,558. ISO 단위 bom 합계(Pipe M·EA) 일치 2,630(66%)/차이 1,188/bom에 Pipe·Fitting 없음 155, 표 미검출 10. 불일치는 OCR 오독과 bom 자체 차이가 섞여 있어 전량 자동 확정 불가 → CHECK 열로 구분, 검토 필요.
+
+## 디자인 정비 (2026-12-02, "프론트엔드 디자인 적용 / 디자인 최적화")
+- 방향: 틀(레이아웃)은 유지하고 CSS 토큰·컴포넌트 위주로 정비. 핵심은 **도면의 선 굵기 규칙** — 구조선(헤더 하단·표 머리글 하단)은 2px 남색(`--rule-strong`), 내용선은 헤어라인(`--border-color`/`--rule-soft`).
+- 숫자는 `font-variant-numeric: tabular-nums`로 자릿수 정렬. 표 머리글·사이드바 섹션명은 전체 대문자 제거(문장형 12px).
+- 그림자·호버 들뜸 제거(그림자는 모달만), 모서리 4px(`--radius`) 통일, 키보드 `:focus-visible` 표시, 얇은 스크롤바, `prefers-reduced-motion` 존중.
+- 상태색 통일: 정상 #1c7a4a / 주의 #a86400 / 정지 #b3261e / 정보·강조 #1d6fb8. app.js에 박힌 저대비 색(#66bb6a, #42a5f5)과 구 초록·빨강(#2e7d32, #c62828)을 새 값으로 교체(의미·임계값은 그대로).
+- 검증 팁: Playwright 브라우저가 비정상 배율(뷰포트 5760px)이라 `document.documentElement.style.zoom=3*z; width=W/z; height=H/z` 후 `clip={0,0,W*3,H*3}`로 캡처하고 PIL로 W×H 크롭하면 실제 크기 화면이 나옴.
