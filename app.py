@@ -1,4 +1,4 @@
-from flask import Flask, render_template, make_response
+from flask import Flask, render_template, make_response, request
 from flask_compress import Compress
 import os
 
@@ -13,6 +13,15 @@ def index():
     response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
     response.headers['Pragma'] = 'no-cache'
     response.headers['Expires'] = '0'
+    return response
+
+@app.after_request
+def cache_vendor_assets(response):
+    # 외부 라이브러리(Chart.js, SheetJS, Supabase, FontAwesome, 폰트)는 내용이 바뀌지 않으므로 브라우저 캐시를 허용해
+    # 매 로딩마다 12개 파일을 재검증하던 왕복을 없앤다. 앱 코드(app.js/style.css)는 위 설정대로 항상 최신을 받는다.
+    # 라이브러리를 교체할 때는 파일명이나 ?v= 쿼리를 바꿀 것.
+    if request.path.startswith('/static/vendor/') and response.status_code == 200:
+        response.headers['Cache-Control'] = 'public, max-age=604800'
     return response
 
 if __name__ == '__main__':

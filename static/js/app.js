@@ -560,6 +560,7 @@ async function syncFromSupabase() {
         _supportShippingCache = null;
         // Material Summary / Bulk Receiving Mat1/Mat2/Rating 캐시·필터 옵션 무효화
         _mssItemAggCache = null;
+        invalidateBomFilterOpts();
         ['plMat1Filter','plMat2Filter','plRatingFilter',
          'fitMat1Filter','fitMat2Filter','fitRatingFilter',
          'othMat1Filter','othMat2Filter','othRatingFilter'].forEach(id => {
@@ -3424,6 +3425,13 @@ function setupCatItemSize(catEl, itemEl, sizeEl, getItems, getSizes, allVal) {
     });
 }
 
+let _srecFiltersLoaded = false;
+function ensureSrecFilters() {
+    if (_srecFiltersLoaded || !window._initSrecFilters) return;
+    _srecFiltersLoaded = true;
+    window._initSrecFilters();
+}
+
 function initFilterOptions() {
     // BOM Filters
     const bomSys = document.getElementById('bomSystemFilter');
@@ -3445,11 +3453,12 @@ function initFilterOptions() {
                     + sizes.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
             });
         }
-        refreshBomItemFilter();
     }
 
     // Support Receiving 필터 — pkg / package_no / system / support_tag 동적 로드
-    (async () => {
+    // 14,000행을 읽어야 해서 시작 시가 아니라 Support Receiving 탭을 처음 열 때 1회 실행(ensureSrecFilters)
+    _srecFiltersLoaded = false;
+    window._initSrecFilters = async () => {
         const srecSys = document.getElementById('srecSystemFilter');
         if (!srecSys) return;
 
@@ -3520,8 +3529,8 @@ function initFilterOptions() {
             srecSys.innerHTML = '<option value="All">All Systems</option>' + systems.map(s => `<option value="${s}">${s}</option>`).join('');
             rebuildIsoFilter(data);
             rebuildTagFilter(data);
-        } catch(e) { console.error('Support Receiving filter init failed:', e); }
-    })();
+        } catch(e) { _srecFiltersLoaded = false; console.error('Support Receiving filter init failed:', e); }
+    };
 
     // Shortage/Surplus Mat1/Mat2/Rating 필터 공용 초기화 헬퍼
     const initShortSurplusMatl = (catEl, itemEl, mat1El, mat2El, sizeEl, ratingEl, allVal) => {
@@ -3915,7 +3924,49 @@ async function renderBomTable() {
 }
 window._bomGoPage = function(p) { currentBomPage = p; renderBomTable(); };
 
+// BOM 탭 Mat1/Mat2/Size/Rating 필터 옵션 — 카테고리별로 1회만 조회해 캐시(탭을 오갈 때마다 2만+행을 다시 읽지 않도록).
+// 데이터 동기화(syncFromSupabase) 때 invalidateBomFilterOpts()로 비운다. 실패한 조회는 캐시에 남기지 않아 다음 호출에서 재시도.
+const _bomFilterOptCache = {};
+function invalidateBomFilterOpts() { Object.keys(_bomFilterOptCache).forEach(k => delete _bomFilterOptCache[k]); }
+function getBomFilterOpts(cat) {
+    if (!_bomFilterOptCache[cat]) {
+        _bomFilterOptCache[cat] = _loadBomFilterOpts(cat).catch(err => { delete _bomFilterOptCache[cat]; throw err; });
+    }
+    return _bomFilterOptCache[cat];
+}
+async function _loadBomFilterOpts(cat) {
+    // Pipe/Fitting은 20,000+행이라 PostgREST 서버 기본 row cap(10,000)에 걸림 -> range로 청크 분할 조회
+    let data = [], from = 0;
+    const CHUNK = 5000;
+    while (true) {
+        const { data: chunk, error } = await supabaseClient.from('bom_detail')
+            .select('mat1, mat2, mat_code, full_description')
+            .eq('category', cat)
+            .not('mat1', 'is', null)
+            .range(from, from + CHUNK - 1);
+        if (error) throw error;
+        data = data.concat(chunk || []);
+        if (!chunk || chunk.length < CHUNK) break;
+        from += CHUNK;
+    }
+    return {
+        vals1: [...new Set(data.map(r => r.mat1).filter(Boolean))].sort(),
+        vals2: [...new Set(data.map(r => r.mat2).filter(Boolean))].sort(),
+        // Others: GSKT/STB는 MatCode에 박힌 사이즈(볼트는 Size+길이) 기준
+        sizes: cat === 'Others'
+            ? [...new Set(data.map(r => window.extractSizeLengthFromMatCode(r.mat_code)).filter(v => v && v !== '-'))]
+                .sort((a, b) => parseSizeSortKey(a) - parseSizeSortKey(b))
+            : [],
+        // Speciality: full_description = "{ITEM}, {MAT2}, {SIZE}, {RATING}, {END TYPE}" — 4번째 콤마 세그먼트가 Rating
+        ratings: cat === 'Speciality'
+            ? [...new Set(data.map(r => (r.full_description || '').split(',')[3]?.trim()).filter(v => v && v !== '-'))].sort()
+            : [],
+    };
+}
+
+let _bomFilterSeq = 0;  // 탭을 빠르게 오갈 때 늦게 도착한 이전 탭의 응답이 현재 탭 드롭다운을 덮어쓰지 않도록
 async function refreshBomItemFilter() {
+    const seq = ++_bomFilterSeq;
     const TAB_CAT = { piping: 'Pipe', fitting: 'Fitting', valve: 'Valve', speciality: 'Speciality', others: 'Others' };
     const cat = TAB_CAT[_bomActiveTab] || 'Pipe';
 
@@ -3947,41 +3998,24 @@ async function refreshBomItemFilter() {
     }
 
     if (mat1El || mat2El || sizeEl || (ratingEl && cat === 'Speciality')) {
-        // Pipe/Fitting은 20,000+행이라 PostgREST 서버 기본 row cap(10,000)에 걸림 -> range로 청크 분할 조회
-        let data = [], from = 0;
-        const CHUNK = 5000;
+        let opts;
         try {
-            while (true) {
-                const { data: chunk, error } = await supabaseClient.from('bom_detail')
-                    .select('mat1, mat2, mat_code, full_description')
-                    .eq('category', cat)
-                    .not('mat1', 'is', null)
-                    .range(from, from + CHUNK - 1);
-                if (error) throw error;
-                data = data.concat(chunk || []);
-                if (!chunk || chunk.length < CHUNK) break;
-                from += CHUNK;
-            }
+            opts = await getBomFilterOpts(cat);
         } catch (err) {
             console.error('refreshBomItemFilter mat1/mat2/size 로드 실패:', err);
             return;
         }
-        const vals1 = [...new Set(data.map(r => r.mat1).filter(Boolean))].sort();
-        const vals2 = [...new Set(data.map(r => r.mat2).filter(Boolean))].sort();
+        if (seq !== _bomFilterSeq) return;  // 그 사이 다른 탭으로 전환됨
+        const { vals1, vals2, sizes, ratings } = opts;
         if (mat1El) mat1El.innerHTML = '<option value="All">All Mat 1</option>'
             + vals1.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
         if (mat2El) mat2El.innerHTML = '<option value="All">All Mat 2</option>'
             + vals2.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
         if (sizeEl && cat === 'Others') {
-            // GSKT/STB는 MatCode에 박힌 사이즈(볼트는 Size+길이) 기준으로 필터 옵션 구성
-            const sizes = [...new Set(data.map(r => window.extractSizeLengthFromMatCode(r.mat_code)).filter(v => v && v !== '-'))]
-                .sort((a, b) => parseSizeSortKey(a) - parseSizeSortKey(b));
             sizeEl.innerHTML = '<option value="All">All Sizes</option>'
                 + sizes.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
         }
         if (ratingEl && cat === 'Speciality') {
-            // full_description = "{ITEM}, {MAT2}, {SIZE}, {RATING}, {END TYPE}" — 4번째 콤마 세그먼트가 Rating
-            const ratings = [...new Set(data.map(r => (r.full_description || '').split(',')[3]?.trim()).filter(v => v && v !== '-'))].sort();
             ratingEl.innerHTML = '<option value="All">All Ratings</option>'
                 + ratings.map(r => `<option value="${r.replace(/"/g, '&quot;')}">${r}</option>`).join('');
         }
@@ -4925,6 +4959,7 @@ function renderActiveReceivingTab() {
         else if (_recActiveTagTab === 'valve') renderTagValveTable();
         else if (_recActiveTagTab === 'speciality') renderTagSpecialityTable();
         else if (_recActiveTagTab === 'support') {
+            ensureSrecFilters();
             initSupportSubTabs();
             if (_supportSubTab === 'bulk') renderSupportBulkTable();
             else renderSupportReceivingTable();
