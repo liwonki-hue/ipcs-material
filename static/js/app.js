@@ -1263,7 +1263,7 @@ function buildRecvMaps(filterFn) {
 
 // Material Stock (Piping/Others 공용) 필터+집계 — 화면 렌더러와 Export 버튼이 동일하게 사용해
 // "화면엔 카테고리/필터 걸었는데 Export는 전체가 나오는" 불일치를 원천 차단
-// Material Status "Piping / Others" 통합 화면 대상 카테고리 (Others는 조회 빈도가 낮아 표 맨 아래로 정렬)
+// Material Status "Piping" 통합 화면(Pipe/Fitting/Others) 대상 카테고리 (Others는 조회 빈도가 낮아 표 맨 아래로 정렬)
 const STOCK_BULK_CATS = ['Pipe', 'Fitting', 'Others'];
 function _buildStockRows(forcedCats) {
     // Filter values
@@ -1501,7 +1501,8 @@ function renderActiveStockTab() {
         renderSpecialityStockTable();
         return;
     }
-    _setStockMatCodeCol(true);
+    // MatCode는 자재 매칭용 키일 뿐이라 화면에서는 숨김(검색·Export에는 계속 사용)
+    _setStockMatCodeCol(false);
     if (!_installQtyMap) {
         const tbody = document.querySelector('#stockTable tbody');
         if (tbody) tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#888;">Loading installation status...</td></tr>';
@@ -1512,7 +1513,7 @@ function renderActiveStockTab() {
         return;
     }
     if (title) title.innerHTML = '<i class="fas fa-warehouse"></i> Stock — Pipe, Fitting & Others';
-    renderStockTable(STOCK_BULK_CATS, false);
+    renderStockTable(STOCK_BULK_CATS, true);
 }
 
 // --- Stock (Valve/Speciality — Tag 기준, MatCode 없음) ---
@@ -1845,7 +1846,7 @@ const MS_PAGE_INFO = {
     shortage:   { title: 'Material Shortage', sub: 'Items where Received quantity falls short of BOM.' },
     surplus:    { title: 'Material Surplus',  sub: 'Items where Received quantity exceeds BOM.' },
 };
-const MS_CAT_LABEL = { piping: 'Piping / Others', valve: 'Valve', speciality: 'Speciality', support: 'Support' };
+const MS_CAT_LABEL = { piping: 'Piping', valve: 'Valve', speciality: 'Speciality', support: 'Support' };
 function switchMaterialStatusTab(tab) {
     _msActiveTab = tab;
     document.getElementById('msPanelStock').style.display      = tab === 'stock'      ? '' : 'none';
