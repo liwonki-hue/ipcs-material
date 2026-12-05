@@ -553,7 +553,7 @@ async function syncFromSupabase() {
             db.receiving = recvRaw.map(_mapReceivingRow).filter(r => r.qty > 0);
         }
 
-        await Promise.all([loadPlUpdates(), loadMivTotals()]);
+        await loadPlUpdates();
         // Shipping 캐시 무효화 — 전역 동기화 후 다음 탭 진입 시 재빌드
         _shippingData         = null;
         _spoolShippingCache   = null;
@@ -4958,7 +4958,6 @@ async function saveMiv() {
     if (error) { statusEl.style.color = '#e53935'; statusEl.textContent = 'Save failed: ' + error.message; return; }
     document.getElementById('mivModal').style.display = 'none';
     ['mivNo', 'mivRemarks'].forEach(id => { document.getElementById(id).value = ''; });
-    await loadMivTotals(); // Issued 수량에 즉시 반영
     document.getElementById('btnFilterIssue')?.click(); // MIV Qty 컬럼 갱신
 }
 
@@ -5933,30 +5932,6 @@ function isCountableReceiving(r) {
 // PKG의 Issue Date가 설정되어 있으면 "불출 완료"로 판정
 function isPkgIssued(plNo) {
     return !!(_plUpdatesCache[plNo] || {}).issue_date;
-}
-
-// MIV(issuance) 전체 합계 — byMat: MatCode → qty, byTag: Tag(upper) → qty, catByMat: MatCode → category
-let _mivTotals = { byMat: {}, byTag: {}, catByMat: {} };
-async function loadMivTotals() {
-    // .limit()으로는 PostgREST 서버 row cap(10,000)을 못 넘으므로 range 청크 분할(기록이 쌓이면 1만 행을 넘을 수 있음)
-    let data = [], from = 0;
-    const CHUNK = 5000;
-    while (true) {
-        const { data: chunk, error } = await supabaseClient.from('issuance').select('mat_code, tag, category, qty')
-            .order('id', { ascending: true }).range(from, from + CHUNK - 1);
-        if (error) { console.error('issuance(MIV 합계) 조회 실패:', error); return; }
-        data = data.concat(chunk || []);
-        if (!chunk || chunk.length < CHUNK) break;
-        from += CHUNK;
-    }
-    const t = { byMat: {}, byTag: {}, catByMat: {} };
-    data.forEach(r => {
-        const q = parseFloat(r.qty) || 0;
-        const mat = (r.mat_code || '').trim().toUpperCase();
-        if (mat) { t.byMat[mat] = (t.byMat[mat] || 0) + q; if (r.category) t.catByMat[mat] = r.category; }
-        else if (r.tag) { const tag = r.tag.trim().toUpperCase(); t.byTag[tag] = (t.byTag[tag] || 0) + q; }
-    });
-    _mivTotals = t;
 }
 
 // matCode → { pkgNo: qty } — Packing List 컬럼 렌더링용 원자료
