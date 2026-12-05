@@ -12,18 +12,25 @@ W = sys.argv[1]
 match = {r['tag']: r for r in json.load(open(f'{W}/match_result.json', encoding='utf-8')) if r['category'] == 'Valve'}
 iso = {r['drawing_no']: r for r in json.load(open(f'{W}/iso_latest.json', encoding='utf-8'))}
 
-# --- 도면 OCR 색인: 보정 글자(O/0 혼동 제거) + 단독 숫자 5자리 ---
+# --- 도면 OCR 색인: 보정 글자(O/0 혼동 제거) + 단독 숫자 5자리 + 밸브 종류 약어 ---
+# 도면에는 Unit 없이 'MOV' + '26004'처럼 표기되기도 함 → 도면 번호의 Unit을 붙여 Tag로 봄(CCP-W-B126-... → B1-MOV-26004)
 def tn(t): return re.sub(r'[^A-Z0-9]', '', (t or '').upper()).replace('O', '0')
 
 
 tok = collections.defaultdict(set); num_tok = collections.defaultdict(set)
+typ_tok = collections.defaultdict(set); pair_tok = collections.defaultdict(set)
 for f in glob.glob(f'{W}/ocr_out/*.json'):
     d = json.load(open(f, encoding='utf-8'))
     for t in d['texts']:
         tok[tn(t)].add(d['drawing_no'])
-        s = re.sub(r'[\s()]', '', t)
-        if re.fullmatch(r'\d{5}', s):
+        s = re.sub(r'[\s()]', '', t.upper())
+        m = re.fullmatch(r'([A-Z]{2,4})-?(\d{5}[A-Z]?)', s)   # 'MOV 26004'처럼 한 덩어리로 읽힌 경우
+        if m:
+            pair_tok[(m.group(1), m.group(2))].add(d['drawing_no'])
+        elif re.fullmatch(r'\d{5}[A-Z]?', s):
             num_tok[s].add(d['drawing_no'])
+        elif re.fullmatch(r'[A-Z]{2,4}', s):
+            typ_tok[s].add(d['drawing_no'])
 idx = collections.defaultdict(set)
 for k in tok:
     for i in range(len(k) - 5):
@@ -44,6 +51,16 @@ def by_text(tag):
     return hits
 
 
+def by_type_number(tag):
+    # 밸브 종류 + 숫자가 같은 도면 중 도면 번호 Unit이 Tag Unit과 같은 것
+    m = re.match(r'B(\d)-([A-Z]+)-(\d{5}[A-Z]?)$', tag or '')
+    if not m:
+        return set()
+    u, t, n = m.groups()
+    return {d for d in (num_tok.get(n, set()) & typ_tok.get(t, set())) | pair_tok.get((t, n), set())
+            if re.match(rf'CCP-W-B{u}\d{{2}}-', d)}
+
+
 def by_number(tag):
     m = re.match(r'B([0-2])-[A-Z]+-((\d{2})\d{3})', tag or '')
     if not m:
@@ -55,8 +72,11 @@ def candidates(tag):
     h = by_text(tag)
     if h:
         return sorted(h), 'Tag text (O/0 corrected)'
+    h = by_type_number(tag)
+    if h:
+        return sorted(h), 'Valve type + number, unit from ISO no.'
     h = by_number(tag)
-    return (sorted(h), 'Tag number + unit/area') if h else ([], '')
+    return (sorted(h), 'Number only + unit/area (weak)') if h else ([], '')
 
 
 # --- 입고 Tag (Tag 단위 합산) ---
@@ -142,7 +162,7 @@ for r in summary:
     sm.append(list(r))
 sm.append(['', '', ''])
 sm.append(['Drawing links', 'Blue ISO numbers open the latest-revision PDF from ipcs-drawing.', ''])
-sm.append(['Candidate drawings', 'Second OCR pass: tag text with O/0 correction, or the 5-digit tag number + same unit/area in the drawing number.', ''])
+sm.append(['Candidate drawings', 'Second OCR pass, in order: (1) tag text with O/0 correction; (2) valve type + 5-digit number shown without unit (e.g. MOV 26004), unit taken from the ISO no. (CCP-W-B1xx -> B1-MOV-26004); (3) number only + same unit/area (weak - verify).', ''])
 sm.append(['Input columns', 'Green columns are for your input.', ''])
 for col, w in zip('ABC', (70, 12, 40)):
     sm.column_dimensions[col].width = w
@@ -177,5 +197,5 @@ print(out)
 for r in summary:
     print(f'  {r[1]:>5}  {r[0]}')
 for key in ('not-found', 'keep-not-found', 'NOT_IN_BOM'):
-    cnt = collections.Counter(min(len(candidates(t['tag'])[0]), 2) for t in data[key])
-    print(f'  2nd pass candidates [{key}]: 0={cnt[0]} 1={cnt[1]} 2+={cnt[2]}')
+    cnt = collections.Counter((candidates(t['tag'])[1] or '-', min(len(candidates(t['tag'])[0]), 2)) for t in data[key])
+    print(f'  2nd pass [{key}]:', dict(sorted(cnt.items())))
