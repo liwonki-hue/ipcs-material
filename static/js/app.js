@@ -1243,7 +1243,7 @@ function initStockFilters() {
                 'Stock (Balance)': Math.round(r.stock),
                 'Shortage':        Math.round(r.shortage),
                 'Surplus':         Math.round(r.surplus),
-                'Status':          r.stock > 0 ? 'In Stock' : 'Out of Stock',
+                'Status':          _stockStatus(r).label,
             }));
             const ws = XLSX.utils.json_to_sheet(rows);
             ws['!cols'] = [28, 26, 40, 14, 12, 16, 8, 10, 6, 10, 14, 12, 12, 14, 10, 10, 12].map(w => ({ wch: w }));
@@ -1405,6 +1405,17 @@ function _buildStockRows(forcedCats) {
 
 // Material Status 공용: 수량은 정수 표시, Shortage(빨강)/Surplus(파랑)는 해당될 때만 값 표시
 const _qty = n => Math.round(n || 0).toLocaleString();
+// Material Status 공용 Status: 재고 남음=In Stock / 재고 0이고 시공 중 수량 있음=Ongoing / 재고 0이고 설치 완료=Installed / 미입고='-'
+function _stockStatus(r) {
+    if (Math.round(r.stock) > 0) return { label: 'In Stock', cls: 'ok' };
+    if (Math.round(r.ong) > 0)   return { label: 'Ongoing',  cls: 'warn' };
+    if (Math.round(r.inst) > 0)  return { label: 'Installed', cls: 'info' };
+    return { label: '-', cls: '' };
+}
+const _stockStatusBadge = r => {
+    const st = _stockStatus(r);
+    return st.cls ? `<span class="status-badge ${st.cls}">${st.label}</span>` : '<span style="color:#999;">-</span>';
+};
 function _shortSurplusCells(shortage, surplus) {
     const sh = Math.round(shortage), su = Math.round(surplus);
     return `<td style="text-align:center;${sh > 0 ? 'color:#d32f2f;font-weight:700;' : 'color:#999;'}">${sh > 0 ? sh.toLocaleString() : '-'}</td>
@@ -1427,7 +1438,7 @@ function renderStockTable(forcedCats, hideMatCode) {
     const display = rows.slice(stStart, stStart + PAGE_SIZE);
 
     const stockRows = display.map(r => {
-        const badge = r.stock > 0 ? '<span class="status-badge ok">In Stock</span>' : '<span class="status-badge err">Out of Stock</span>';
+        const badge = _stockStatusBadge(r);
         const pkgs  = r.pkgs.length ? r.pkgs.join('<br>') : '-';
 
         return `<tr>
@@ -1636,18 +1647,17 @@ async function _loadSupportStockRows() {
     return [...agg.values()];
 }
 
-const _stockStatusBadge = stock => stock > 0 ? '<span class="status-badge ok">In Stock</span>' : '<span class="status-badge err">Out of Stock</span>';
 const _qtyCells = r => `<td style="text-align:center;">${_qty(r.bom)}</td>
             <td style="text-align:center;">${_qty(r.rec)}</td>
             <td style="text-align:center;">${_qty(r.inst)}</td>
             <td style="text-align:center;">${_qty(r.ong)}</td>
             <td style="text-align:center;font-weight:700;">${_qty(r.stock)}</td>
             ${_shortSurplusCells(r.shortage, r.surplus)}
-            <td style="text-align:center;">${_stockStatusBadge(r.stock)}</td>`;
+            <td style="text-align:center;">${_stockStatusBadge(r)}</td>`;
 const _qtyExport = r => ({
     'BOM': Math.round(r.bom), 'Received': Math.round(r.rec), 'Installed': Math.round(r.inst), 'Ongoing': Math.round(r.ong),
     'Stock': Math.round(r.stock), 'Shortage': Math.round(r.shortage), 'Surplus': Math.round(r.surplus),
-    'Status': r.stock > 0 ? 'In Stock' : 'Out of Stock',
+    'Status': _stockStatus(r).label,
 });
 
 const _valveSpecRowHtml = r => `<tr>
