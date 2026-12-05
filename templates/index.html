@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209c">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209d">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -879,7 +879,7 @@
                                     <colgroup>
                                         <col style="width:97px;"><col style="width:162px;">
                                         <col style="width:178px;">
-                                        <col style="width:178px;"><col style="width:54px;">
+                                        <col style="width:232px;">
                                         <col style="width:97px;"><col style="width:108px;"><col style="width:70px;">
                                         <col style="width:86px;"><col style="width:54px;">
                                         <col style="width:65px;"><col style="width:81px;">
@@ -890,7 +890,6 @@
                                             <th style="text-align:center;">PKG NO</th>
                                             <th style="text-align:center;">MatCode</th>
                                             <th style="text-align:center;">Item</th>
-                                            <th style="text-align:center;">Type</th>
                                             <th style="text-align:center;">Mat 1</th>
                                             <th style="text-align:center;">Mat 2</th>
                                             <th style="text-align:center;">Size</th>
@@ -1663,6 +1662,10 @@
                                  <label>Rating</label>
                                  <select id="stockRatingFilter" class="form-control"><option value="All">All Ratings</option></select>
                              </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Shortage / Surplus</label>
+                                 <select id="stockShortFilter" class="form-control"><option value="All">All</option><option value="Shortage">Shortage</option><option value="Surplus">Surplus</option></select>
+                             </div>
                              <div style="padding-bottom: 1px;">
                                  <button class="btn btn-primary" id="btnStockSearch" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:8px;">
                                      <i class="fas fa-search"></i> Search
@@ -1724,13 +1727,33 @@
                                  <label>Search</label>
                                  <input type="text" id="stockValveSearch" class="form-control" placeholder="Tag / Description...">
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 130px;">
+                             <div class="form-group" style="flex: 1; min-width: 120px;">
+                                 <label>PKG</label>
+                                 <select id="stockValveDocFilter" class="form-control"><option value="All">All DOCs</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 120px;">
+                                 <label>PKG NO</label>
+                                 <select id="stockValvePkgFilter" class="form-control"><option value="All">All PKGs</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
                                  <label>Item</label>
                                  <select id="stockValveItemFilter" class="form-control"><option value="All">All Items</option></select>
                              </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Material</label>
+                                 <select id="stockValveMatlFilter" class="form-control"><option value="All">All Materials</option></select>
+                             </div>
                              <div class="form-group" style="flex: 1; min-width: 100px;">
+                                 <label>Size</label>
+                                 <select id="stockValveSizeFilter" class="form-control"><option value="All">All Sizes</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 90px;">
                                  <label>Rating</label>
                                  <select id="stockValveRatingFilter" class="form-control"><option value="All">All Ratings</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Shortage / Surplus</label>
+                                 <select id="stockValveShortFilter" class="form-control"><option value="All">All</option><option value="Shortage">Shortage</option><option value="Surplus">Surplus</option></select>
                              </div>
                              <div style="padding-bottom: 1px;">
                                  <button class="btn btn-primary" id="btnStockValveSearch" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:8px;">
@@ -1740,6 +1763,9 @@
                              <div style="padding-bottom: 1px;">
                                  <button class="btn btn-outline" id="btnStockValveClear" style="height:38px; white-space:nowrap;">Clear</button>
                              </div>
+                         </div>
+                         <div style="display: flex; gap: 8px; align-items: flex-end; padding-bottom: 1px;">
+                             <button class="btn btn-outline" id="btnStockValveExport" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export Excel</button>
                          </div>
                      </div>
                  </div>
@@ -1787,13 +1813,33 @@
                                  <label>Search</label>
                                  <input type="text" id="stockSpecialitySearch" class="form-control" placeholder="Tag / Description...">
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 130px;">
+                             <div class="form-group" style="flex: 1; min-width: 120px;">
+                                 <label>PKG</label>
+                                 <select id="stockSpecialityDocFilter" class="form-control"><option value="All">All DOCs</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 120px;">
+                                 <label>PKG NO</label>
+                                 <select id="stockSpecialityPkgFilter" class="form-control"><option value="All">All PKGs</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
                                  <label>Item</label>
                                  <select id="stockSpecialityItemFilter" class="form-control"><option value="All">All Items</option></select>
                              </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Material</label>
+                                 <select id="stockSpecialityMatlFilter" class="form-control"><option value="All">All Materials</option></select>
+                             </div>
                              <div class="form-group" style="flex: 1; min-width: 100px;">
+                                 <label>Size</label>
+                                 <select id="stockSpecialitySizeFilter" class="form-control"><option value="All">All Sizes</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 90px;">
                                  <label>Rating</label>
                                  <select id="stockSpecialityRatingFilter" class="form-control"><option value="All">All Ratings</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Shortage / Surplus</label>
+                                 <select id="stockSpecialityShortFilter" class="form-control"><option value="All">All</option><option value="Shortage">Shortage</option><option value="Surplus">Surplus</option></select>
                              </div>
                              <div style="padding-bottom: 1px;">
                                  <button class="btn btn-primary" id="btnStockSpecialitySearch" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:8px;">
@@ -1803,6 +1849,9 @@
                              <div style="padding-bottom: 1px;">
                                  <button class="btn btn-outline" id="btnStockSpecialityClear" style="height:38px; white-space:nowrap;">Clear</button>
                              </div>
+                         </div>
+                         <div style="display: flex; gap: 8px; align-items: flex-end; padding-bottom: 1px;">
+                             <button class="btn btn-outline" id="btnStockSpecialityExport" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export Excel</button>
                          </div>
                      </div>
                  </div>
@@ -1844,26 +1893,51 @@
                  <!-- Stock Filter Panel + Table (Support — Tag+Part 기준, Tag 없는 Bulk 구조재 제외) -->
                  <div id="stockSupportPanel" style="display:none;">
                  <div class="panel filter-panel" style="margin-bottom: 20px;">
-                     <div style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;">
-                         <div class="form-group" style="flex: 2; min-width: 200px;">
-                             <label>Search</label>
-                             <input type="text" id="stockSupportSearch" class="form-control" placeholder="Tag / ISO Drawing / Item...">
+                     <div style="display: flex; align-items: flex-end; justify-content: space-between; width: 100%;">
+                         <div style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;">
+                             <div class="form-group" style="flex: 2; min-width: 160px;">
+                                 <label>Search</label>
+                                 <input type="text" id="stockSupportSearch" class="form-control" placeholder="Tag / ISO Drawing / Item...">
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 120px;">
+                                 <label>PKG</label>
+                                 <select id="stockSupportDocFilter" class="form-control"><option value="All">All DOCs</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 120px;">
+                                 <label>PKG NO</label>
+                                 <select id="stockSupportPkgFilter" class="form-control"><option value="All">All PKGs</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>System</label>
+                                 <select id="stockSupportSystemFilter" class="form-control"><option value="All">All Systems</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Item</label>
+                                 <select id="stockSupportItemFilter" class="form-control"><option value="All">All Items</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Material</label>
+                                 <select id="stockSupportMatlFilter" class="form-control"><option value="All">All Materials</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 100px;">
+                                 <label>Size / Type</label>
+                                 <select id="stockSupportSizeFilter" class="form-control"><option value="All">All Sizes</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Shortage / Surplus</label>
+                                 <select id="stockSupportShortFilter" class="form-control"><option value="All">All</option><option value="Shortage">Shortage</option><option value="Surplus">Surplus</option></select>
+                             </div>
+                             <div style="padding-bottom: 1px;">
+                                 <button class="btn btn-primary" id="btnStockSupportSearch" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:8px;">
+                                     <i class="fas fa-search"></i> Search
+                                 </button>
+                             </div>
+                             <div style="padding-bottom: 1px;">
+                                 <button class="btn btn-outline" id="btnStockSupportClear" style="height:38px; white-space:nowrap;">Clear</button>
+                             </div>
                          </div>
-                         <div class="form-group" style="flex: 1; min-width: 110px;">
-                             <label>System</label>
-                             <select id="stockSupportSystemFilter" class="form-control"><option value="All">All Systems</option></select>
-                         </div>
-                         <div class="form-group" style="flex: 1; min-width: 140px;">
-                             <label>Item</label>
-                             <select id="stockSupportItemFilter" class="form-control"><option value="All">All Items</option></select>
-                         </div>
-                         <div style="padding-bottom: 1px;">
-                             <button class="btn btn-primary" id="btnStockSupportSearch" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:8px;">
-                                 <i class="fas fa-search"></i> Search
-                             </button>
-                         </div>
-                         <div style="padding-bottom: 1px;">
-                             <button class="btn btn-outline" id="btnStockSupportClear" style="height:38px; white-space:nowrap;">Clear</button>
+                         <div style="display: flex; gap: 8px; align-items: flex-end; padding-bottom: 1px;">
+                             <button class="btn btn-outline" id="btnStockSupportExport" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export Excel</button>
                          </div>
                      </div>
                  </div>
@@ -2597,7 +2671,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209c"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209d"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

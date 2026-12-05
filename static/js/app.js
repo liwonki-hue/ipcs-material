@@ -1198,7 +1198,7 @@ function initStockFilters() {
     if (btn)   btn.addEventListener('click',   () => { _stockPage = 1; renderActiveStockTab(); });
     if (clear) clear.addEventListener('click', () => {
         _stockPage = 1;
-        ['stockSearch','stockDocFilter','stockPkgFilter'].forEach(id => {
+        ['stockSearch','stockDocFilter','stockPkgFilter','stockShortFilter'].forEach(id => {
             const el = document.getElementById(id); if(el) el.value = el.tagName==='SELECT' ? 'All' : '';
         });
         if (stockCatEl) { stockCatEl.value = 'All'; stockCatEl.dispatchEvent(new Event('change')); }
@@ -1365,7 +1365,8 @@ function _buildStockRows(forcedCats) {
         return { key, matCode, cat, item, matl, fullDesc, size, unitStr, rating, bom, rec, inst, ong, stock, shortage, surplus, docs, pkgs, subQty };
     });
     // 기존 MatCode 순서는 유지하고 Others만 맨 아래로 (Array.sort는 안정 정렬)
-    return rows.sort((x, y) => (x.cat === 'Others') - (y.cat === 'Others'));
+    const fShort = document.getElementById('stockShortFilter')?.value || 'All';
+    return rows.filter(r => _passShortFilter(fShort, r)).sort((x, y) => (x.cat === 'Others') - (y.cat === 'Others'));
 }
 
 // Material Status 공용: 수량은 정수 표시, Shortage(빨강)/Surplus(파랑)는 해당될 때만 값 표시
@@ -1494,20 +1495,8 @@ function renderActiveStockTab() {
     if (specialityPanel)    specialityPanel.style.display    = isSpeciality ? '' : 'none';
     if (supportPanel)       supportPanel.style.display       = isSupport ? '' : 'none';
 
-    if (isSupport) {
-        initStockSupportFilters();
-        renderSupportStockTable();
-        return;
-    }
-
-    if (isValve) {
-        initStockValveFilters();
-        renderValveStockTable();
-        return;
-    }
-    if (isSpeciality) {
-        initStockSpecialityFilters();
-        renderSpecialityStockTable();
+    if (isTagView) {
+        renderTagStockTab(_stActiveBulkTab);
         return;
     }
     // MatCode는 자재 매칭용 키일 뿐이라 화면에서는 숨김(검색·Export에는 계속 사용)
@@ -1549,302 +1538,232 @@ async function loadTagStockBom(category) {
     return all;
 }
 
-// Tag별 Received/Issued 집계 — MatCode 대신 Tag로 직접 매칭.
-// BOM Tag와 정확히 일치하는 항목만 집계 — PKG 통짜 Tag(부속품/스페어파트 등 BOM에 없는 Tag)는 자동 제외
-function buildTagRecvMaps(category, bomRows) {
-    const bomTagSet = new Set((bomRows || []).map(b => b.tag));
-    const recMap = {}, issMap = {};
-    db.receiving.forEach(r => {
-        if (r.category !== category || !r.tag || r.tag === '-') return;
-        if (!isCountableReceiving(r)) return;
-        if (!bomTagSet.has(r.tag)) return;
-        recMap[r.tag] = (recMap[r.tag] || 0) + (r.qty || 0);
-        if (isPkgIssued(r.plNo)) issMap[r.tag] = (issMap[r.tag] || 0) + (r.qty || 0);
-    });
-    // MIV(ISO 단위 불출) 기록과 PKG 기준 중 큰 값(이중 차감 방지)
-    bomTagSet.forEach(tag => {
-        const q = _mivTotals.byTag[(tag || '').trim().toUpperCase()];
-        if (q) issMap[tag] = Math.max(issMap[tag] || 0, q);
-    });
-    return { recMap, issMap };
-}
-
 // Valve 화면은 전부 Valve라 Item 표시에서 끝의 " VALVE"를 생략 (GLOBE VALVE → GLOBE). 필터 비교값은 원본 유지
 const _valveItemLabel = item => (item || '').replace(/\s+VALVE$/i, '') || item;
 
-let _stockValveFiltersInited = false;
-function initStockValveFilters() {
-    const itemEl = document.getElementById('stockValveItemFilter');
-    if (itemEl && itemEl.options.length <= 1) {
-        itemEl.innerHTML = '<option value="All">All Items</option>'
-            + getValveItems().map(i => `<option value="${i}">${_valveItemLabel(i)}</option>`).join('');
-    }
-    const ratingEl = document.getElementById('stockValveRatingFilter');
-    if (ratingEl && ratingEl.options.length <= 1) {
-        ratingEl.innerHTML = '<option value="All">All Ratings</option>'
-            + getValveRatings().map(r => `<option value="${r}">${r}</option>`).join('');
-    }
-    if (!_stockValveFiltersInited) {
-        _stockValveFiltersInited = true;
-        document.getElementById('btnStockValveSearch')?.addEventListener('click', () => { _stockPage = 1; renderValveStockTable(); });
-        document.getElementById('btnStockValveClear')?.addEventListener('click', () => {
-            document.getElementById('stockValveSearch').value = '';
-            if (itemEl) itemEl.value = 'All';
-            if (ratingEl) ratingEl.value = 'All';
-            _stockPage = 1; renderValveStockTable();
-        });
-    }
-}
+// --- Material Status Valve/Speciality/Support 공용 (Tag 기준) ---
+// 필터 구성은 Piping과 동일: Search · PKG · PKG NO · 속성 필터 · Shortage/Surplus · Search/Clear · Export Excel.
+// 각 행은 입고 내역(recv: {doc, pkg, qty}[])을 들고 있어 PKG 필터 시 해당 PKG 입고분만 Received로 집계(Piping과 같은 방식)
+const _tagRecvEntry = (pkg, qty) => {
+    const p = pkg || '-';
+    return { doc: p === '-' ? '-' : p.split('-').slice(0, 3).join('-'), pkg: p, qty };
+};
 
-// Valve/Speciality 공용 행 — Tag의 ISO 용접 진행 상태(전체 완료=Installed, 일부=Ongoing)를 BOM 수량에 적용,
-// Stock = Received − (Installed + Ongoing), Shortage/Surplus = BOM 대비 Received 과부족
-function _tagStockRowHtml(b, recMap, isoStatus, item, size, rating) {
-    const rec  = recMap[b.tag] || 0;
-    const bom  = parseFloat(b.qty) || 0;
-    const st   = isoStatus[b.iso_dwg_no];
-    const inst = st === 'Installed' ? bom : 0;
-    const ong  = st === 'Ongoing'   ? bom : 0;
-    const stock = Math.max(0, rec - (inst + ong));
-    const badge = stock > 0 ? '<span class="status-badge ok">In Stock</span>' : '<span class="status-badge err">Out of Stock</span>';
-    return `<tr>
-            <td style="text-align:center;font-weight:600;">${b.tag || '-'}</td>
-            <td style="text-align:center;">${b.system || '-'}</td>
-            <td style="text-align:center;">${b.iso_dwg_no || '-'}</td>
-            <td style="text-align:center;">${b.line_no || '-'}</td>
-            <td style="text-align:center;">${item}</td>
-            <td style="text-align:center;">${b.mat1 || '-'}</td>
-            <td style="text-align:center;">${b.mat2 || '-'}</td>
-            <td style="text-align:center;">${size}</td>
-            <td style="text-align:center;">${rating}</td>
-            <td style="text-align:center;">${_qty(bom)}</td>
-            <td style="text-align:center;">${_qty(rec)}</td>
-            <td style="text-align:center;">${_qty(inst)}</td>
-            <td style="text-align:center;">${_qty(ong)}</td>
-            <td style="text-align:center;font-weight:700;">${_qty(stock)}</td>
-            ${_shortSurplusCells(Math.max(0, bom - rec), Math.max(0, rec - bom))}
-            <td style="text-align:center;">${badge}</td>
-        </tr>`;
-}
-
-async function renderValveStockTable() {
-    const tbody = document.querySelector('#stockValveTable tbody');
-    if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="17" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
-
-    let bomRows, isoStatus;
-    try {
-        [bomRows, isoStatus] = await Promise.all([loadTagStockBom('Valve'), ensureIsoInstallStatus()]);
-    } catch (err) {
-        console.error('Valve stock load failed:', err);
-        tbody.innerHTML = '<tr><td colspan="17" style="text-align:center;padding:20px;color:#e53935;">Failed to load installation status. Reopen the tab to retry.</td></tr>';
-        return;
-    }
-    const { recMap } = buildTagRecvMaps('Valve', bomRows);
-
-    const search   = (document.getElementById('stockValveSearch')?.value || '').trim().toUpperCase();
-    const itemF    = document.getElementById('stockValveItemFilter')?.value || 'All';
-    const ratingF  = document.getElementById('stockValveRatingFilter')?.value || 'All';
-
-    const filtered = bomRows.filter(b => {
-        const descUpper = (b.full_description || '').toUpperCase();
-        // 부분일치(includes)는 CL150 선택 시 CL1500까지 섞임 — 화면에 표시하는 Item/Rating 값과 정확히 비교
-        if (itemF !== 'All' && window.extractItemFromDesc(b.full_description) !== itemF) return false;
-        if (ratingF !== 'All' && getRatingForMatCode(null, null, b.full_description) !== ratingF) return false;
-        if (search && !(b.tag || '').toUpperCase().includes(search) && !descUpper.includes(search)) return false;
-        return true;
+async function _loadValveSpecStockRows(cat) {
+    const bomRows = await loadTagStockBom(cat);
+    const tagSet = new Set(bomRows.map(b => b.tag));
+    const recvByTag = {};
+    // BOM Tag와 정확히 일치하는 입고만 집계 — PKG 통짜 Tag(BOM에 없는 부속품 등)는 자동 제외
+    db.receiving.forEach(r => {
+        if (r.category !== cat || !r.tag || !tagSet.has(r.tag) || !isCountableReceiving(r)) return;
+        (recvByTag[r.tag] ||= []).push({ doc: r.docNo, pkg: r.plNo, qty: r.qty || 0 });
     });
-
-    const label = document.getElementById('stockValveCountLabel');
-    if (label) label.textContent = `(${filtered.length.toLocaleString()} items)`;
-
-    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    if (_stockPage > totalPages) _stockPage = 1;
-    const start = (_stockPage - 1) * PAGE_SIZE;
-    const display = filtered.slice(start, start + PAGE_SIZE);
-
-    tbody.innerHTML = display.map(b => _tagStockRowHtml(b, recMap, isoStatus,
-        _valveItemLabel(window.extractItemFromDesc(b.full_description)),
-        window.extractDnSizeFromDesc(b.full_description) || '-',
-        getRatingForMatCode(null, null, b.full_description))).join('');
-
-    renderPagination('stockValvePagination', _stockPage, totalPages, '_stockGoPage');
-}
-
-// --- Stock (Speciality — Tag 기준, MatCode 없음) — loadTagStockBom/buildTagRecvMaps 공용 사용 ---
-let _stockSpecialityFiltersInited = false;
-function initStockSpecialityFilters() {
-    const itemEl = document.getElementById('stockSpecialityItemFilter');
-    if (itemEl && itemEl.options.length <= 1) {
-        const items = db.specialityItems || [];
-        itemEl.innerHTML = '<option value="All">All Items</option>'
-            + items.map(i => `<option value="${i.replace(/"/g, '&quot;')}">${i}</option>`).join('');
-    }
-    const ratingEl = document.getElementById('stockSpecialityRatingFilter');
-    if (ratingEl && ratingEl.dataset.filled !== '1') {
-        loadTagStockBom('Speciality').then(bomRows => {
-            const ratings = [...new Set(bomRows.map(b => window.parseSpecialityDesc(b.full_description).rating).filter(v => v && v !== '-'))].sort();
-            ratingEl.innerHTML = '<option value="All">All Ratings</option>'
-                + ratings.map(r => `<option value="${r.replace(/"/g, '&quot;')}">${r}</option>`).join('');
-            ratingEl.dataset.filled = '1';
-        });
-    }
-    if (!_stockSpecialityFiltersInited) {
-        _stockSpecialityFiltersInited = true;
-        document.getElementById('btnStockSpecialitySearch')?.addEventListener('click', () => { _stockPage = 1; renderSpecialityStockTable(); });
-        document.getElementById('btnStockSpecialityClear')?.addEventListener('click', () => {
-            document.getElementById('stockSpecialitySearch').value = '';
-            if (itemEl) itemEl.value = 'All';
-            if (ratingEl) ratingEl.value = 'All';
-            _stockPage = 1; renderSpecialityStockTable();
-        });
-    }
-}
-
-async function renderSpecialityStockTable() {
-    const tbody = document.querySelector('#stockSpecialityTable tbody');
-    if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="17" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
-
-    let bomRows, isoStatus;
-    try {
-        [bomRows, isoStatus] = await Promise.all([loadTagStockBom('Speciality'), ensureIsoInstallStatus()]);
-    } catch (err) {
-        console.error('Speciality stock load failed:', err);
-        tbody.innerHTML = '<tr><td colspan="17" style="text-align:center;padding:20px;color:#e53935;">Failed to load installation status. Reopen the tab to retry.</td></tr>';
-        return;
-    }
-    const { recMap } = buildTagRecvMaps('Speciality', bomRows);
-
-    const search  = (document.getElementById('stockSpecialitySearch')?.value || '').trim().toUpperCase();
-    const itemF   = document.getElementById('stockSpecialityItemFilter')?.value || 'All';
-    const ratingF = document.getElementById('stockSpecialityRatingFilter')?.value || 'All';
-
-    const filtered = bomRows.filter(b => {
-        const item = window.extractItemFromDesc(b.full_description);
-        const { rating } = window.parseSpecialityDesc(b.full_description);
-        if (itemF !== 'All' && item !== itemF) return false;
-        if (ratingF !== 'All' && rating !== ratingF) return false;
-        if (search && !(b.tag || '').toUpperCase().includes(search) && !(b.full_description || '').toUpperCase().includes(search)) return false;
-        return true;
+    return bomRows.map(b => {
+        const desc = b.full_description;
+        const item = window.extractItemFromDesc(desc);
+        let size, rating;
+        if (cat === 'Valve') {
+            size = window.extractDnSizeFromDesc(desc);
+            rating = getRatingForMatCode(null, null, desc);
+        } else {
+            ({ size, rating } = window.parseSpecialityDesc(desc));
+        }
+        return {
+            tag: b.tag || '-', system: b.system || '-', iso: b.iso_dwg_no, line: b.line_no || '-',
+            item, itemLabel: cat === 'Valve' ? _valveItemLabel(item) : item,
+            matl: b.mat1 || '-', mat2: b.mat2 || '-', size: size || '-', rating: rating || '-',
+            bom: parseFloat(b.qty) || 0, recv: recvByTag[b.tag] || [],
+            text: `${b.tag || ''} ${desc || ''}`.toUpperCase(),
+        };
     });
-
-    const label = document.getElementById('stockSpecialityCountLabel');
-    if (label) label.textContent = `(${filtered.length.toLocaleString()} items)`;
-
-    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    if (_stockPage > totalPages) _stockPage = 1;
-    const start = (_stockPage - 1) * PAGE_SIZE;
-    const display = filtered.slice(start, start + PAGE_SIZE);
-
-    tbody.innerHTML = display.map(b => {
-        const { size, rating } = window.parseSpecialityDesc(b.full_description);
-        return _tagStockRowHtml(b, recMap, isoStatus, window.extractItemFromDesc(b.full_description), size, rating);
-    }).join('');
-
-    renderPagination('stockSpecialityPagination', _stockPage, totalPages, '_stockGoPage');
 }
 
-// --- Stock (Support — Tag+Part 기준) ---
-// BOM↔입고 매칭은 support_tag::part_no (기존 Material Summary Support와 같은 기준), Tag 없는 Bulk 구조재 제외.
-// Installed/Ongoing은 해당 행 ISO의 용접 진행 상태(v_iso_install_status)를 BOM 수량에 적용
-let _stockSupportFiltersInited = false;
-function initStockSupportFilters() {
-    const sysEl  = document.getElementById('stockSupportSystemFilter');
-    const itemEl = document.getElementById('stockSupportItemFilter');
-    if ((sysEl && sysEl.dataset.filled !== '1') || (itemEl && itemEl.dataset.filled !== '1')) {
-        loadSupportBomTagRows().then(rows => {
-            const fill = (el, key, allLabel) => {
-                if (!el || el.dataset.filled === '1') return;
-                const vals = [...new Set(rows.map(r => r[key]).filter(Boolean))].sort();
-                el.innerHTML = `<option value="All">${allLabel}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-                el.dataset.filled = '1';
-            };
-            fill(sysEl, 'system', 'All Systems');
-            fill(itemEl, 'item', 'All Items');
-        }).catch(err => console.error('Support filter options load failed:', err));  // 표 쪽에서 오류 안내
-    }
-    if (!_stockSupportFiltersInited) {
-        _stockSupportFiltersInited = true;
-        document.getElementById('btnStockSupportSearch')?.addEventListener('click', () => { _stockPage = 1; renderSupportStockTable(); });
-        document.getElementById('btnStockSupportClear')?.addEventListener('click', () => {
-            document.getElementById('stockSupportSearch').value = '';
-            if (sysEl) sysEl.value = 'All';
-            if (itemEl) itemEl.value = 'All';
-            _stockPage = 1; renderSupportStockTable();
-        });
-    }
-}
-
-async function renderSupportStockTable() {
-    const tbody = document.querySelector('#stockSupportTable tbody');
-    if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="16" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
-
-    let bomRows, recvRows, isoStatus;
-    try {
-        [bomRows, recvRows, isoStatus] = await Promise.all([loadSupportBomTagRows(), loadSupportReceivingRows(), ensureIsoInstallStatus()]);
-    } catch (err) {
-        console.error('Support stock load failed:', err);
-        tbody.innerHTML = '<tr><td colspan="16" style="text-align:center;padding:20px;color:#e53935;">Failed to load data. Reopen the tab to retry.</td></tr>';
-        return;
-    }
-
-    const recvMap = {};
+// BOM↔입고 매칭은 support_tag::part_no, Tag 없는 Bulk 구조재 제외. 같은 Tag+Part가 BOM에 여러 행이면 수량 합산(표시 정보는 첫 행)
+async function _loadSupportStockRows() {
+    const [bomRows, recvRows] = await Promise.all([loadSupportBomTagRows(), loadSupportReceivingRows()]);
+    const recvByKey = {};
     recvRows.forEach(r => {
         const k = `${r.support_tag}::${r.part_no}`;
-        recvMap[k] = (recvMap[k] || 0) + (parseFloat(r.qty) || 0);
+        (recvByKey[k] ||= []).push(_tagRecvEntry(r.package_no, parseFloat(r.qty) || 0));
     });
-    // 같은 Tag+Part가 BOM에 여러 행이면 수량 합산(표시 정보는 첫 행)
     const agg = new Map();
     bomRows.forEach(b => {
         const k = `${b.support_tag}::${b.part_no}`;
         const cur = agg.get(k);
-        if (cur) cur.bom += parseFloat(b.qty) || 0;
-        else agg.set(k, { ...b, key: k, bom: parseFloat(b.qty) || 0 });
+        if (cur) { cur.bom += parseFloat(b.qty) || 0; return; }
+        agg.set(k, {
+            tag: b.support_tag, partNo: b.part_no || '-', system: b.system || '-', iso: b.iso_dwg_no, type: b.type || '-',
+            item: b.item || '-', matl: b.matl || '-', size: b.size_or_type || '-',
+            bom: parseFloat(b.qty) || 0, recv: recvByKey[k] || [],
+            text: [b.support_tag, b.iso_dwg_no, b.item].map(v => v || '').join(' ').toUpperCase(),
+        });
     });
+    return [...agg.values()];
+}
 
-    const search = (document.getElementById('stockSupportSearch')?.value || '').trim().toUpperCase();
-    const sysF   = document.getElementById('stockSupportSystemFilter')?.value || 'All';
-    const itemF  = document.getElementById('stockSupportItemFilter')?.value || 'All';
-    const filtered = [...agg.values()].filter(r => {
-        if (sysF !== 'All' && r.system !== sysF) return false;
-        if (itemF !== 'All' && r.item !== itemF) return false;
-        if (search && ![r.support_tag, r.iso_dwg_no, r.item].some(v => (v || '').toUpperCase().includes(search))) return false;
-        return true;
+const _stockStatusBadge = stock => stock > 0 ? '<span class="status-badge ok">In Stock</span>' : '<span class="status-badge err">Out of Stock</span>';
+const _qtyCells = r => `<td style="text-align:center;">${_qty(r.bom)}</td>
+            <td style="text-align:center;">${_qty(r.rec)}</td>
+            <td style="text-align:center;">${_qty(r.inst)}</td>
+            <td style="text-align:center;">${_qty(r.ong)}</td>
+            <td style="text-align:center;font-weight:700;">${_qty(r.stock)}</td>
+            ${_shortSurplusCells(r.shortage, r.surplus)}
+            <td style="text-align:center;">${_stockStatusBadge(r.stock)}</td>`;
+const _qtyExport = r => ({
+    'BOM': Math.round(r.bom), 'Received': Math.round(r.rec), 'Installed': Math.round(r.inst), 'Ongoing': Math.round(r.ong),
+    'Stock': Math.round(r.stock), 'Shortage': Math.round(r.shortage), 'Surplus': Math.round(r.surplus),
+    'Status': r.stock > 0 ? 'In Stock' : 'Out of Stock',
+});
+
+const _valveSpecRowHtml = r => `<tr>
+            <td style="text-align:center;font-weight:600;">${esc(r.tag)}</td>
+            <td style="text-align:center;">${esc(r.system)}</td>
+            <td style="text-align:center;">${esc(r.iso || '-')}</td>
+            <td style="text-align:center;">${esc(r.line)}</td>
+            <td style="text-align:center;">${esc(r.itemLabel || '-')}</td>
+            <td style="text-align:center;">${esc(r.matl)}</td>
+            <td style="text-align:center;">${esc(r.mat2)}</td>
+            <td style="text-align:center;">${esc(r.size)}</td>
+            <td style="text-align:center;">${esc(r.rating)}</td>
+            ${_qtyCells(r)}
+        </tr>`;
+const _valveSpecExport = r => ({
+    'Tag': r.tag, 'System': r.system, 'ISO Drawing': r.iso || '-', 'Line No.': r.line, 'Item': r.itemLabel || '-',
+    'Mat 1': r.matl, 'Mat 2': r.mat2, 'Size': r.size, 'Rating': r.rating, ..._qtyExport(r),
+});
+
+const TAG_STOCK_TABS = {
+    valve:      { key: 'stockValve',      cols: 17, file: 'Valve',      load: () => _loadValveSpecStockRows('Valve'),
+                  filters: ['item', 'matl', 'size', 'rating'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
+    speciality: { key: 'stockSpeciality', cols: 17, file: 'Speciality', load: () => _loadValveSpecStockRows('Speciality'),
+                  filters: ['item', 'matl', 'size', 'rating'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
+    support:    { key: 'stockSupport',    cols: 16, file: 'Support',    load: _loadSupportStockRows,
+                  filters: ['system', 'item', 'matl', 'size'],
+                  rowHtml: r => `<tr>
+            <td style="text-align:center;font-weight:600;">${esc(r.tag)}</td>
+            <td style="text-align:center;">${esc(r.partNo)}</td>
+            <td style="text-align:center;">${esc(r.system)}</td>
+            <td style="text-align:center;">${esc(r.iso || '-')}</td>
+            <td style="text-align:center;">${esc(r.type)}</td>
+            <td style="text-align:center;">${esc(r.item)}</td>
+            <td style="text-align:center;">${esc(r.matl)}</td>
+            <td style="text-align:center;">${esc(r.size)}</td>
+            ${_qtyCells(r)}
+        </tr>`,
+                  exportRow: r => ({
+                      'Tag': r.tag, 'Part No': r.partNo, 'System': r.system, 'ISO Drawing': r.iso || '-', 'Type': r.type,
+                      'Item': r.item, 'Matl': r.matl, 'Size/Type': r.size, ..._qtyExport(r),
+                  }) },
+};
+// 필드 → [요소 id 조각, All 옵션 문구]  (예: stockValve + Matl + Filter)
+const TAG_FILTER_META = {
+    item: ['Item', 'All Items'], matl: ['Matl', 'All Materials'], size: ['Size', 'All Sizes'],
+    rating: ['Rating', 'All Ratings'], system: ['System', 'All Systems'],
+};
+
+// 필터 드롭다운 옵션은 첫 로드 성공 후 1회 채움(실패 시 다음 진입에서 재시도)
+const _tagStockFilled = {}, _tagStockBound = {};
+function _fillTagStockFilters(tab, rows) {
+    if (_tagStockFilled[tab]) return;
+    const { key, filters } = TAG_STOCK_TABS[tab];
+    const uniq = vals => [...new Set(vals.filter(v => v && v !== '-'))].sort();
+    const fill = (id, vals, all, label = v => v) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = `<option value="All">${all}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(label(v))}</option>`).join('');
+    };
+    const recv = rows.flatMap(r => r.recv);
+    fill(key + 'DocFilter', uniq(recv.map(x => x.doc)), 'All DOCs');
+    fill(key + 'PkgFilter', uniq(recv.map(x => x.pkg)), 'All PKGs');
+    filters.forEach(f => fill(key + TAG_FILTER_META[f][0] + 'Filter', uniq(rows.map(r => r[f])), TAG_FILTER_META[f][1],
+        f === 'item' && tab === 'valve' ? _valveItemLabel : undefined));
+    _tagStockFilled[tab] = true;
+}
+
+// ISO 용접 진행 상태(전체 완료=Installed, 일부=Ongoing)를 BOM 수량에 적용, Stock = Received − (Installed + Ongoing)
+function _filterTagStockRows(tab, rows, isoStatus) {
+    const { key, filters } = TAG_STOCK_TABS[tab];
+    const val = id => document.getElementById(key + id)?.value || 'All';
+    const search = (document.getElementById(key + 'Search')?.value || '').trim().toUpperCase();
+    const fDoc = val('DocFilter'), fPkg = val('PkgFilter'), fShort = val('ShortFilter');
+    const sel = filters.map(f => [f, val(TAG_FILTER_META[f][0] + 'Filter')]).filter(([, v]) => v !== 'All');
+    const pkgOn = fDoc !== 'All' || fPkg !== 'All';
+    const out = [];
+    rows.forEach(r => {
+        if (search && !r.text.includes(search)) return;
+        if (sel.some(([f, v]) => r[f] !== v)) return;
+        const rec = r.recv.reduce((s, x) => s + ((fDoc === 'All' || x.doc === fDoc) && (fPkg === 'All' || x.pkg === fPkg) ? x.qty : 0), 0);
+        if (pkgOn && rec <= 0) return;  // PKG 필터 시 해당 PKG로 입고된 항목만
+        const st = isoStatus[r.iso];
+        const inst = st === 'Installed' ? r.bom : 0;
+        const ong  = st === 'Ongoing'   ? r.bom : 0;
+        const c = { ...r, rec, inst, ong, stock: Math.max(0, rec - (inst + ong)), shortage: Math.max(0, r.bom - rec), surplus: Math.max(0, rec - r.bom) };
+        if (!_passShortFilter(fShort, c)) return;
+        out.push(c);
     });
+    return out;
+}
 
-    const label = document.getElementById('stockSupportCountLabel');
+// Shortage/Surplus 필터 — 화면에 값이 표시되는(반올림 후 1 이상) 행만 해당
+function _passShortFilter(f, r) {
+    if (f === 'Shortage') return Math.round(r.shortage) > 0;
+    if (f === 'Surplus')  return Math.round(r.surplus) > 0;
+    return true;
+}
+
+async function _loadTagStock(tab) {
+    const [rows, isoStatus] = await Promise.all([TAG_STOCK_TABS[tab].load(), ensureIsoInstallStatus()]);
+    _fillTagStockFilters(tab, rows);
+    return _filterTagStockRows(tab, rows, isoStatus);
+}
+
+function _bindTagStockButtons(tab) {
+    if (_tagStockBound[tab]) return;
+    _tagStockBound[tab] = true;
+    const { key, file } = TAG_STOCK_TABS[tab];
+    const Key = key[0].toUpperCase() + key.slice(1);
+    document.getElementById(`btn${Key}Search`)?.addEventListener('click', () => { _stockPage = 1; renderTagStockTab(tab); });
+    document.getElementById(`btn${Key}Clear`)?.addEventListener('click', () => {
+        document.querySelectorAll(`#${key}Panel .filter-panel select`).forEach(el => { el.value = 'All'; });
+        document.getElementById(key + 'Search').value = '';
+        _stockPage = 1; renderTagStockTab(tab);
+    });
+    document.getElementById(`btn${Key}Export`)?.addEventListener('click', async () => {
+        try {
+            const rows = (await _loadTagStock(tab)).map(TAG_STOCK_TABS[tab].exportRow);
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Stock');
+            XLSX.writeFile(wb, `Stock_${file}_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
+        } catch (err) {
+            console.error(`${file} stock export failed:`, err);
+            alert('Export failed. Please try again.');
+        }
+    });
+}
+
+async function renderTagStockTab(tab) {
+    const { key, cols, file, rowHtml } = TAG_STOCK_TABS[tab];
+    _bindTagStockButtons(tab);
+    const tbody = document.querySelector(`#${key}Table tbody`);
+    if (!tbody) return;
+    tbody.innerHTML = `<tr><td colspan="${cols}" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>`;
+
+    let filtered;
+    try {
+        filtered = await _loadTagStock(tab);
+    } catch (err) {
+        console.error(`${file} stock load failed:`, err);
+        tbody.innerHTML = `<tr><td colspan="${cols}" style="text-align:center;padding:20px;color:#e53935;">Failed to load data. Reopen the tab to retry.</td></tr>`;
+        return;
+    }
+
+    const label = document.getElementById(key + 'CountLabel');
     if (label) label.textContent = `(${filtered.length.toLocaleString()} items)`;
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     if (_stockPage > totalPages) _stockPage = 1;
     const start = (_stockPage - 1) * PAGE_SIZE;
-
-    tbody.innerHTML = filtered.slice(start, start + PAGE_SIZE).map(r => {
-        const rec  = recvMap[r.key] || 0;
-        const st   = isoStatus[r.iso_dwg_no];
-        const inst = st === 'Installed' ? r.bom : 0;
-        const ong  = st === 'Ongoing'   ? r.bom : 0;
-        const stock = Math.max(0, rec - (inst + ong));
-        const badge = stock > 0 ? '<span class="status-badge ok">In Stock</span>' : '<span class="status-badge err">Out of Stock</span>';
-        return `<tr>
-            <td style="text-align:center;font-weight:600;">${esc(r.support_tag)}</td>
-            <td style="text-align:center;">${esc(r.part_no || '-')}</td>
-            <td style="text-align:center;">${esc(r.system || '-')}</td>
-            <td style="text-align:center;">${esc(r.iso_dwg_no || '-')}</td>
-            <td style="text-align:center;">${esc(r.type || '-')}</td>
-            <td style="text-align:center;">${esc(r.item || '-')}</td>
-            <td style="text-align:center;">${esc(r.matl || '-')}</td>
-            <td style="text-align:center;">${esc(r.size_or_type || '-')}</td>
-            <td style="text-align:center;">${_qty(r.bom)}</td>
-            <td style="text-align:center;">${_qty(rec)}</td>
-            <td style="text-align:center;">${_qty(inst)}</td>
-            <td style="text-align:center;">${_qty(ong)}</td>
-            <td style="text-align:center;font-weight:700;">${_qty(stock)}</td>
-            ${_shortSurplusCells(Math.max(0, r.bom - rec), Math.max(0, rec - r.bom))}
-            <td style="text-align:center;">${badge}</td>
-        </tr>`;
-    }).join('');
-    renderPagination('stockSupportPagination', _stockPage, totalPages, '_stockGoPage');
+    tbody.innerHTML = filtered.slice(start, start + PAGE_SIZE).map(rowHtml).join('');
+    renderPagination(key + 'Pagination', _stockPage, totalPages, '_stockGoPage');
 }
 
 let _msActiveTab = 'stock'; // 'stock' | 'datahealth' ('shortage'/'surplus' 패널은 사이드바 메뉴 삭제로 현재 진입 경로 없음)
@@ -4350,6 +4269,7 @@ function renderBulkOthersTable() {
         catFirst: true,
         hideCat: true,
         hideTag: true,
+        hideType: true,   // Others에는 Flange Type 데이터가 없음
         getPage: () => currentOthPage,
         paginationId: 'othPagination', goPageFn: '_othGoPage'
     });
@@ -5374,7 +5294,7 @@ function attachEventListeners() {
             searchId: 'othItemSearch', docId: 'othDocFilter', pkgId: 'othPkgFilter', statusId: 'othStatusFilter',
             itemId: 'othItemFilter', sizeId: 'othSizeFilter',
             mat1Id: 'othMat1Filter', mat2Id: 'othMat2Filter', ratingId: 'othRatingFilter',
-            forcedCats: ['Others'], catFirst: true, hideCat: true, hideTag: true,
+            forcedCats: ['Others'], catFirst: true, hideCat: true, hideTag: true, hideType: true,
         });
         _writeRecvExcel(rows, 'Receiving', `Others_Receiving_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
     });
