@@ -65,4 +65,4 @@ Plan: 설계·Vendor MatCode 불일치와 ISO 이름 불일치로 인한 Stock �
 - [x] 2-1 감사 규칙을 `tools/matcode_rules.py`로 분리 (감사 결과 동일 확인)
 - [x] 2-1 `tools/matcode_gate.py check` — PL 행별 MatCode 추천·규칙 검사 리포트
 - [x] 2-2 `matcode_alias` 대응표 + `learn` 명령 (bom/receiving 확정쌍 학습, 충돌 제외)
-- [ ] 2-2 learn 실행 결과 확인 / check CLI 시험 / 커밋
+- [x] 2-2 learn 실행(988건 학습, 플랜지 RF/FF 충돌 11건 제외) / check CLI 시험 / 커밋
