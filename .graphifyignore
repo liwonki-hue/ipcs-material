@@ -1,0 +1,5 @@
+# graphify 지식 그래프에서 제외할 경로 (데이터 백업·외부 라이브러리)
+static/vendor/
+scratch/*.xlsx
+scratch/*.json
+graphify-out/

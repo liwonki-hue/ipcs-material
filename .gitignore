@@ -44,3 +44,6 @@ scratch/assign_speciality_matcodes.sql
 
 # Playwright MCP session artifacts (screenshots, console logs)
 .playwright-mcp/
+
+# graphify 지식 그래프 산출물(로컬 전용)
+graphify-out/
