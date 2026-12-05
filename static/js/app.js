@@ -1243,7 +1243,7 @@ function initStockFilters() {
                 'Stock (Balance)': Math.round(r.stock),
                 'Shortage':        Math.round(r.shortage),
                 'Surplus':         Math.round(r.surplus),
-                'Status':          _stockStatus(r).label,
+                'Status':          _stockStatus(r, true).label,
             }));
             const ws = XLSX.utils.json_to_sheet(rows);
             ws['!cols'] = [28, 26, 40, 14, 12, 16, 8, 10, 6, 10, 14, 12, 12, 14, 10, 10, 12].map(w => ({ wch: w }));
@@ -1405,16 +1405,20 @@ function _buildStockRows(forcedCats) {
 
 // Material Status 공용: 수량은 정수 표시, Shortage(빨강)/Surplus(파랑)는 해당될 때만 값 표시
 const _qty = n => Math.round(n || 0).toLocaleString();
-// Material Status 공용 Status: 재고 남음=In Stock / 재고 0이고 시공 중 수량 있음=Ongoing / 재고 0이고 설치 완료=Installed / 미입고='-'
-function _stockStatus(r) {
+// Material Status 공용 Status: 재고 남음=In Stock / 재고 0이고 시공 중=Ongoing / 재고 0이고 설치 완료=Installed / 미입고='-'
+// checkNoRecv: 설치 수량이 실제 Joint Master 실적인 Piping/Fitting/Others만 — 입고 0인데 설치·시공 실적 있음=Check(데이터 모순)
+// (Valve/Speciality/Support의 설치 수량은 ISO 용접 상태로 추정한 값이라 미입고여도 모순이 아님)
+function _stockStatus(r, checkNoRecv) {
+    if (checkNoRecv && Math.round(r.rec) <= 0 && Math.round(r.inst) + Math.round(r.ong) > 0) return { label: 'Check', cls: 'err' };
     if (Math.round(r.stock) > 0) return { label: 'In Stock', cls: 'ok' };
     if (Math.round(r.ong) > 0)   return { label: 'Ongoing',  cls: 'warn' };
     if (Math.round(r.inst) > 0)  return { label: 'Installed', cls: 'info' };
     return { label: '-', cls: '' };
 }
-const _stockStatusBadge = r => {
-    const st = _stockStatus(r);
-    return st.cls ? `<span class="status-badge ${st.cls}">${st.label}</span>` : '<span style="color:#999;">-</span>';
+const _stockStatusBadge = (r, checkNoRecv) => {
+    const st = _stockStatus(r, checkNoRecv);
+    const tip = st.cls === 'err' ? ' title="Installed/Ongoing quantity exists but nothing was received"' : '';
+    return st.cls ? `<span class="status-badge ${st.cls}"${tip}>${st.label}</span>` : '<span style="color:#999;">-</span>';
 };
 function _shortSurplusCells(shortage, surplus) {
     const sh = Math.round(shortage), su = Math.round(surplus);
@@ -1438,7 +1442,7 @@ function renderStockTable(forcedCats, hideMatCode) {
     const display = rows.slice(stStart, stStart + PAGE_SIZE);
 
     const stockRows = display.map(r => {
-        const badge = _stockStatusBadge(r);
+        const badge = _stockStatusBadge(r, true);
         const pkgs  = r.pkgs.length ? r.pkgs.join('<br>') : '-';
 
         return `<tr>
