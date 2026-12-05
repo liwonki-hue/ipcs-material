@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209g">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209h">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -1651,8 +1651,12 @@
                                  <select id="stockItemFilter" class="form-control"><option value="All">All Items</option></select>
                              </div>
                              <div class="form-group" style="flex: 1; min-width: 110px;">
-                                 <label>Material</label>
-                                 <select id="stockMatlFilter" class="form-control"><option value="All">All Materials</option></select>
+                                 <label>Mat 1</label>
+                                 <select id="stockMat1Filter" class="form-control"><option value="All">All</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Mat 2</label>
+                                 <select id="stockMat2Filter" class="form-control"><option value="All">All</option></select>
                              </div>
                              <div class="form-group" style="flex: 1; min-width: 100px;">
                                  <label>Size</label>
@@ -1691,14 +1695,15 @@
                          <table class="data-table" id="stockTable" style="table-layout:fixed;width:100%;">
                              <colgroup>
                                  <col><col><col><col><col><col><col><col>
-                                 <col><col><col><col><col><col><col>
+                                 <col><col><col><col><col><col><col><col>
                              </colgroup>
                              <thead>
                                  <tr>
                                      <th>PKG NO</th>
                                      <th>MatCode</th>
                                      <th>Item</th>
-                                     <th>Material</th>
+                                     <th>Mat 1</th>
+                                     <th>Mat 2</th>
                                      <th>Size</th>
                                      <th>Rating</th>
                                      <th>Unit</th>
@@ -2694,7 +2699,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209g"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209h"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

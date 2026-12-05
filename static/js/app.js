@@ -1095,7 +1095,8 @@ function updateCategoryCharts() {
 function initStockFilters() {
     const stockCatEl    = document.getElementById('stockCatFilter');
     const stockItemEl   = document.getElementById('stockItemFilter');
-    const stockMatlEl   = document.getElementById('stockMatlFilter');
+    const stockMat1El   = document.getElementById('stockMat1Filter');
+    const stockMat2El   = document.getElementById('stockMat2Filter');
     const stockSizeEl   = document.getElementById('stockSizeFilter');
     const stockRatingEl = document.getElementById('stockRatingFilter');
 
@@ -1104,7 +1105,8 @@ function initStockFilters() {
     const savedPkg    = document.getElementById('stockPkgFilter')?.value  || 'All';
     const savedCat    = stockCatEl?.value  || 'All';
     const savedItem   = stockItemEl?.value || 'All';
-    const savedMatl   = stockMatlEl?.value || 'All';
+    const savedMat1   = stockMat1El?.value || 'All';
+    const savedMat2   = stockMat2El?.value || 'All';
     const savedSize   = stockSizeEl?.value || 'All';
     const savedRating = stockRatingEl?.value || 'All';
 
@@ -1139,11 +1141,16 @@ function initStockFilters() {
         stockItemEl.innerHTML = '<option value="All">All Items</option>' + items.map(i => `<option value="${i.replace(/"/g,'&quot;')}">${i}</option>`).join('');
     }
     function refreshStockMatlOptions(cat) {
-        if (!stockMatlEl) return;
+        // Mat 1/Mat 2 후보는 BOM(bom_mat12_agg) 기준 — 맵이 아직 없으면 빈 목록(로드 후 재호출됨)
         const src = cat === 'All' ? db.receiving : db.receiving.filter(r => (r.category || '') === cat);
-        const order = ['CS', 'SS', 'ALLOY'];
-        const matls = [...new Set(src.map(r => stockMaterialClass(r.matCode)).filter(Boolean))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
-        stockMatlEl.innerHTML = '<option value="All">All Materials</option>' + matls.map(m => `<option value="${m}">${m}</option>`).join('');
+        const masterMap = _buildMasterMap();
+        const m12s = src.map(r => getMat12WithFallback(r.matCode, masterMap, _stockMat12Map || {}));
+        const opts = (el, key) => {
+            if (!el) return;
+            const vals = [...new Set(m12s.map(m => m[key]).filter(v => v && v !== '-'))].sort();
+            el.innerHTML = '<option value="All">All</option>' + vals.map(v => `<option value="${v.replace(/"/g,'&quot;')}">${v}</option>`).join('');
+        };
+        opts(stockMat1El, 'mat1'); opts(stockMat2El, 'mat2');
     }
     function refreshStockSizeOptions(cat, item) {
         if (!stockSizeEl) return;
@@ -1171,7 +1178,8 @@ function initStockFilters() {
     if (docEl && [...docEl.options].some(o => o.value === savedDoc)) docEl.value = savedDoc;
     if (pkgEl && [...pkgEl.options].some(o => o.value === savedPkg)) pkgEl.value = savedPkg;
     if (stockItemEl && [...stockItemEl.options].some(o => o.value === savedItem)) stockItemEl.value = savedItem;
-    if (stockMatlEl && [...stockMatlEl.options].some(o => o.value === savedMatl)) stockMatlEl.value = savedMatl;
+    if (stockMat1El && [...stockMat1El.options].some(o => o.value === savedMat1)) stockMat1El.value = savedMat1;
+    if (stockMat2El && [...stockMat2El.options].some(o => o.value === savedMat2)) stockMat2El.value = savedMat2;
     refreshStockSizeOptions(stockCatEl?.value || 'All', stockItemEl?.value || 'All');
     if (stockSizeEl && [...stockSizeEl.options].some(o => o.value === savedSize)) stockSizeEl.value = savedSize;
     if (stockRatingEl && [...stockRatingEl.options].some(o => o.value === savedRating)) stockRatingEl.value = savedRating;
@@ -1204,7 +1212,8 @@ function initStockFilters() {
         });
         if (stockCatEl) { stockCatEl.value = 'All'; stockCatEl.dispatchEvent(new Event('change')); }
         if (stockItemEl) stockItemEl.value = 'All';
-        if (stockMatlEl) stockMatlEl.value = 'All';
+        if (stockMat1El) stockMat1El.value = 'All';
+        if (stockMat2El) stockMat2El.value = 'All';
         if (stockSizeEl) stockSizeEl.value = 'All';
         if (stockRatingEl) stockRatingEl.value = 'All';
         renderActiveStockTab();
@@ -1215,12 +1224,14 @@ function initStockFilters() {
         btnExportStock.addEventListener('click', async () => {
             // 화면에 보이는 Stock 서브탭(Piping/Others)과 동일한 카테고리·필터만 내보냄
             const forcedCats = STOCK_BULK_CATS;
-            await Promise.all([ensureInstallQtyMap(), ensureSubstitutions()]);
+            await Promise.all([ensureInstallQtyMap(), ensureSubstitutions(), ensureStockMat12Map()]);
             const rows = _buildStockRows(forcedCats).map(r => ({
                 'PKG NO':          r.pkgs.length ? r.pkgs.join(', ') : '-',
                 'MatCode':         r.matCode,
                 'Full Description': r.fullDesc,
                 'Item':            r.item,
+                'Mat 1':           r.mat1,
+                'Mat 2':           r.mat2,
                 'Size':            r.size,
                 'Rating':          r.rating,
                 'Unit':            r.unitStr,
@@ -1234,7 +1245,7 @@ function initStockFilters() {
                 'Status':          r.stock > 0 ? 'In Stock' : 'Out of Stock',
             }));
             const ws = XLSX.utils.json_to_sheet(rows);
-            ws['!cols'] = [28, 26, 40, 14, 8, 10, 6, 10, 14, 12, 12, 14, 10, 10, 12].map(w => ({ wch: w }));
+            ws['!cols'] = [28, 26, 40, 14, 12, 16, 8, 10, 6, 10, 14, 12, 12, 14, 10, 10, 12].map(w => ({ wch: w }));
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Stock');
             const today = new Date().toISOString().split('T')[0];
@@ -1267,20 +1278,14 @@ function buildRecvMaps(filterFn) {
 // "화면엔 카테고리/필터 걸었는데 Export는 전체가 나오는" 불일치를 원천 차단
 // Material Status "Piping" 통합 화면(Pipe/Fitting/Others) 대상 카테고리 (Others는 조회 빈도가 낮아 표 맨 아래로 정렬)
 const STOCK_BULK_CATS = ['Pipe', 'Fitting', 'Others'];
-// MatCode 재질 세그먼트 → 재질 구분(CS/SS/ALLOY). 볼트(STB-A193-Bxxx)는 등급으로 판단: B7=CS, B8/B8M=SS, B16=ALLOY
-function stockMaterialClass(matCode) {
-    const seg = (matCode || '').split('-');
-    const m = seg[1] || '';
-    if (m === 'A193') {
-        const g = seg[2] || '';
-        if (g.startsWith('B8')) return 'SS';
-        if (g.startsWith('B16')) return 'ALLOY';
-        return g ? 'CS' : '';
-    }
-    if (m.startsWith('CS') || m === 'A53B') return 'CS';
-    if (m.startsWith('SS') || m.startsWith('SW3') || /^S\d/.test(m)) return 'SS';
-    if (m.startsWith('AS')) return 'ALLOY';
-    return '';
+// Mat 1/Mat 2(BOM 표기) — bom_mat12_agg 1회 로드 후 캐시, BOM에 없는 MatCode는 getMat12WithFallback이 세그먼트로 유도
+let _stockMat12Map = null;
+async function ensureStockMat12Map() {
+    if (_stockMat12Map) return _stockMat12Map;
+    const m = {};
+    (await loadMssItemAgg()).forEach(r => { m[r.matCode] = { mat1: r.mat1, mat2: r.mat2 }; });
+    _stockMat12Map = m;
+    return m;
 }
 function _buildStockRows(forcedCats) {
     // Filter values
@@ -1289,7 +1294,8 @@ function _buildStockRows(forcedCats) {
     const fPkg     = document.getElementById('stockPkgFilter')  ?.value || 'All';
     const fCat     = document.getElementById('stockCatFilter')  ?.value || 'All';
     const fItem    = document.getElementById('stockItemFilter')  ?.value || 'All';
-    const fMatl    = document.getElementById('stockMatlFilter')  ?.value || 'All';
+    const fMat1    = document.getElementById('stockMat1Filter')  ?.value || 'All';
+    const fMat2    = document.getElementById('stockMat2Filter')  ?.value || 'All';
     const fSize    = document.getElementById('stockSizeFilter')  ?.value || 'All';
     const fRating  = document.getElementById('stockRatingFilter')?.value || 'All';
 
@@ -1340,13 +1346,14 @@ function _buildStockRows(forcedCats) {
         const mData = masterMap[matCode] || {};
         let cat  = mData.category && mData.category !== '-' ? mData.category : window.getCategory(mData.itemDesc, matCode);
         const item = window.extractItemFromMatCode(matCode);
-        const matl = stockMaterialClass(matCode) || '-';
+        const m12 = getMat12WithFallback(matCode, masterMap, _stockMat12Map || {});
         const fullDesc = db.bomDesc[matCode] || recDescMap[matCode] || '-';
         const size = sizeOverride || window.getEffectiveSize(matCode, fullDesc, mData.size1);
         const rating = getRatingForMatCode(matCode, masterMap);
         if (fCat !== 'All' && cat !== fCat) return false;
         if (fItem !== 'All' && item !== fItem)  return false;
-        if (fMatl !== 'All' && matl !== fMatl)  return false;
+        if (fMat1 !== 'All' && (m12.mat1 || '-') !== fMat1) return false;
+        if (fMat2 !== 'All' && (m12.mat2 || '-') !== fMat2) return false;
         if (fSize !== 'All' && size !== fSize)  return false;
         if (fRating !== 'All' && rating !== fRating) return false;
         if (search && !matCode.toLowerCase().includes(search) &&
@@ -1369,7 +1376,8 @@ function _buildStockRows(forcedCats) {
         let cat = mData.category && mData.category !== '-' ? mData.category : window.getCategory(mData.itemDesc, matCode);
         if (cat === 'Valve' && valveTagCatMap[matCode]) cat = valveTagCatMap[matCode];
         const item    = mData.itemDesc || '-';
-        const matl    = (matCode.split('-')[1]) || '-';
+        const m12     = getMat12WithFallback(matCode, masterMap, _stockMat12Map || {});
+        const mat1    = m12.mat1 || '-', mat2 = m12.mat2 || '-';
         const fullDesc = db.bomDesc[matCode] || recDescMap[matCode] || '-';
         const size    = sizeOverride || window.getEffectiveSize(matCode, fullDesc, mData.size1);
         const unitStr = bomLookup[matCode]?.unit || 'EA';
@@ -1378,7 +1386,7 @@ function _buildStockRows(forcedCats) {
         const pkgs    = pkgMap[key] ? [...pkgMap[key]].sort() : [];
 
         const subQty = subDelta[matCode] || 0;   // 승인된 대체로 더해지거나(+) 빠진(−) 수량
-        return { key, matCode, cat, item, matl, fullDesc, size, unitStr, rating, bom, rec, inst, ong, stock, shortage, surplus, docs, pkgs, subQty };
+        return { key, matCode, cat, item, mat1, mat2, fullDesc, size, unitStr, rating, bom, rec, inst, ong, stock, shortage, surplus, docs, pkgs, subQty };
     });
     // 기존 MatCode 순서는 유지하고 Others만 맨 아래로 (Array.sort는 안정 정렬)
     const fShort = document.getElementById('stockShortFilter')?.value || 'All';
@@ -1416,7 +1424,8 @@ function renderStockTable(forcedCats, hideMatCode) {
             <td>${pkgs}</td>
             <td style="${hideMatCode ? 'padding:0;width:0;overflow:hidden;' : 'font-weight:600;color:var(--color-primary);'}">${hideMatCode ? '' : r.matCode}</td>
             <td>${r.item}</td>
-            <td>${r.matl}</td>
+            <td>${r.mat1}</td>
+            <td>${r.mat2}</td>
             <td>${r.size}</td>
             <td style="text-align:center;">${r.rating}</td>
             <td>${r.unitStr}</td>
@@ -1481,10 +1490,10 @@ function _setStockMatCodeCol(visible) {
     const ths  = document.querySelectorAll('#stockTable thead th');
     if (!cols.length) return;
     // null = auto(width 미지정), 0 = 0px(완전 숨김), 숫자 = 해당 px
-    // 순서: PKG NO, MatCode, Item, Material, Size, Rating, Unit, BOM, Received, Installed, Ongoing, Stock, Shortage, Surplus, Status
+    // 순서: PKG NO, MatCode, Item, Mat 1, Mat 2, Size, Rating, Unit, BOM, Received, Installed, Ongoing, Stock, Shortage, Surplus, Status
     const W = visible
-        ? [175, 175,  90, 65, 55, 65, 45, 65, 70, 70, 70, 70, 70, 70, 95]
-        : [190,   0, 110, 75, 60, 70, 50, 70, 75, 75, 75, 75, 75, 75, 95];
+        ? [165, 165,  90, 70, 95, 55, 60, 45, 60, 65, 65, 65, 65, 65, 65, 90]
+        : [180,   0, 105, 75, 110, 60, 65, 45, 65, 70, 70, 70, 70, 70, 70, 90];
     cols.forEach((c, i) => { c.style.width = W[i] === null ? '' : W[i] + 'px'; });
     // display:none 대신 width:0+padding:0으로 처리 (헤더/데이터 정렬 유지)
     if (ths[1]) {
@@ -1517,12 +1526,12 @@ function renderActiveStockTab() {
     }
     // MatCode는 자재 매칭용 키일 뿐이라 화면에서는 숨김(검색·Export에는 계속 사용)
     _setStockMatCodeCol(false);
-    if (!_installQtyMap || !_subsCache) {
+    if (!_installQtyMap || !_subsCache || !_stockMat12Map) {
         const tbody = document.querySelector('#stockTable tbody');
-        if (tbody) tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#888;">Loading installation status...</td></tr>';
-        Promise.all([ensureInstallQtyMap(), ensureSubstitutions()]).then(renderActiveStockTab).catch(err => {
+        if (tbody) tbody.innerHTML = '<tr><td colspan="16" style="text-align:center;color:#888;">Loading installation status...</td></tr>';
+        Promise.all([ensureInstallQtyMap(), ensureSubstitutions(), ensureStockMat12Map()]).then(() => { initStockFilters(); renderActiveStockTab(); }).catch(err => {
             console.error('v_mat_install_qty load failed:', err);
-            if (tbody) tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#e53935;">Failed to load installation status. Reopen the tab to retry.</td></tr>';
+            if (tbody) tbody.innerHTML = '<tr><td colspan="16" style="text-align:center;color:#e53935;">Failed to load installation status. Reopen the tab to retry.</td></tr>';
         });
         return;
     }
