@@ -632,7 +632,6 @@ function initNavigation() {
         ms_piping:           'piping',
         ms_valve:            'valve',
         ms_speciality:       'speciality',
-        ms_others:           'others',
         material_datahealth: 'datahealth',
     };
 
@@ -1117,7 +1116,7 @@ function initStockFilters() {
     };
     sel('stockDocFilter', docs, 'All DOCs');
     sel('stockPkgFilter', pkgs, 'All PKGs');
-    sel('stockCatFilter', cats, 'All Categories');
+    sel('stockCatFilter', ['Pipe', 'Fitting', 'Others'], 'All Categories');  // Piping / Others 통합 화면 전용
 
     function stockGetItemsForCat(cat) {
         const src = cat === 'All' ? db.receiving : db.receiving.filter(r => (r.category || '') === cat);
@@ -1213,7 +1212,7 @@ function initStockFilters() {
     if (btnExportStock) {
         btnExportStock.addEventListener('click', async () => {
             // 화면에 보이는 Stock 서브탭(Piping/Others)과 동일한 카테고리·필터만 내보냄
-            const forcedCats = _stActiveBulkTab === 'others' ? ['Others'] : ['Pipe', 'Fitting'];
+            const forcedCats = STOCK_BULK_CATS;
             await ensureInstallQtyMap();
             const rows = _buildStockRows(forcedCats).map(r => ({
                 'PKG NO':          r.pkgs.length ? r.pkgs.join(', ') : '-',
@@ -1237,7 +1236,7 @@ function initStockFilters() {
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Stock');
             const today = new Date().toISOString().split('T')[0];
-            const tabLabel = _stActiveBulkTab === 'others' ? 'Others' : 'PipeFitting';
+            const tabLabel = 'PipingOthers';
             XLSX.writeFile(wb, `Stock_${tabLabel}_Export_${today}.xlsx`);
         });
     }
@@ -1264,6 +1263,8 @@ function buildRecvMaps(filterFn) {
 
 // Material Stock (Piping/Others 공용) 필터+집계 — 화면 렌더러와 Export 버튼이 동일하게 사용해
 // "화면엔 카테고리/필터 걸었는데 Export는 전체가 나오는" 불일치를 원천 차단
+// Material Status "Piping / Others" 통합 화면 대상 카테고리 (Others는 조회 빈도가 낮아 표 맨 아래로 정렬)
+const STOCK_BULK_CATS = ['Pipe', 'Fitting', 'Others'];
 function _buildStockRows(forcedCats) {
     // Filter values
     const search   = (document.getElementById('stockSearch')    ?.value || '').toLowerCase();
@@ -1319,7 +1320,7 @@ function _buildStockRows(forcedCats) {
         const fullDesc = db.bomDesc[matCode] || recDescMap[matCode] || '-';
         const size = sizeOverride || window.getEffectiveSize(matCode, fullDesc, mData.size1);
         const rating = getRatingForMatCode(matCode, masterMap);
-        if (!Array.isArray(forcedCats) && fCat !== 'All' && cat !== fCat) return false;
+        if (fCat !== 'All' && cat !== fCat) return false;
         if (fItem !== 'All' && item !== fItem)  return false;
         if (fMatl !== 'All' && matl !== fMatl)  return false;
         if (fSize !== 'All' && size !== fSize)  return false;
@@ -1329,7 +1330,7 @@ function _buildStockRows(forcedCats) {
         return true;
     });
 
-    return filtered.map(key => {
+    const rows = filtered.map(key => {
         const { matCode, sizeOverride } = window.parseStockKey(key);
         const rec  = recMap[key] || 0;
         // ipcs-control Joint Master 용접 진행 기준 — matCode 단위 (ISO 전체 완료=Installed, 일부 완료=Ongoing)
@@ -1354,6 +1355,8 @@ function _buildStockRows(forcedCats) {
 
         return { key, matCode, cat, item, matl, fullDesc, size, unitStr, rating, bom, rec, inst, ong, stock, shortage, surplus, docs, pkgs };
     });
+    // 기존 MatCode 순서는 유지하고 Others만 맨 아래로 (Array.sort는 안정 정렬)
+    return rows.sort((x, y) => (x.cat === 'Others') - (y.cat === 'Others'));
 }
 
 // Material Status 공용: 수량은 정수 표시, Shortage(빨강)/Surplus(파랑)는 해당될 때만 값 표시
@@ -1498,13 +1501,8 @@ function renderActiveStockTab() {
         });
         return;
     }
-    if (_stActiveBulkTab === 'piping') {
-        if (title) title.innerHTML = '<i class="fas fa-warehouse"></i> Stock — Pipe & Fitting';
-        renderStockTable(['Pipe', 'Fitting'], false);
-    } else {
-        if (title) title.innerHTML = '<i class="fas fa-warehouse"></i> Stock — Others';
-        renderStockTable(['Others'], false);
-    }
+    if (title) title.innerHTML = '<i class="fas fa-warehouse"></i> Stock — Pipe, Fitting & Others';
+    renderStockTable(STOCK_BULK_CATS, false);
 }
 
 // --- Stock (Valve/Speciality — Tag 기준, MatCode 없음) ---
@@ -1734,7 +1732,7 @@ const MS_PAGE_INFO = {
     shortage:   { title: 'Material Shortage', sub: 'Items where Received quantity falls short of BOM.' },
     surplus:    { title: 'Material Surplus',  sub: 'Items where Received quantity exceeds BOM.' },
 };
-const MS_CAT_LABEL = { piping: 'Piping', valve: 'Valve', speciality: 'Speciality', others: 'Others' };
+const MS_CAT_LABEL = { piping: 'Piping / Others', valve: 'Valve', speciality: 'Speciality' };
 function switchMaterialStatusTab(tab) {
     _msActiveTab = tab;
     document.getElementById('msPanelStock').style.display      = tab === 'stock'      ? '' : 'none';
