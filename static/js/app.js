@@ -1397,6 +1397,24 @@ function ensureInstallQtyMap() {
     }
     return _installQtyPromise;
 }
+// ISO → 'Installed'|'Ongoing' — v_iso_install_status(construction.joint_master 용접완료 기준) 1회 로드 후 캐시 (Valve Stock용)
+let _isoInstallStatus = null, _isoInstallPromise = null;
+function ensureIsoInstallStatus() {
+    if (_isoInstallStatus) return Promise.resolve(_isoInstallStatus);
+    if (!_isoInstallPromise) {
+        _isoInstallPromise = fetchWithRetry(() => supabaseClient.from('v_iso_install_status')
+            .select('iso_dwg_no,install_status').limit(9000), 'v_iso_install_status')
+            .then(res => {
+                if (res.error) throw res.error;
+                const map = {};
+                (res.data || []).forEach(r => { map[r.iso_dwg_no] = r.install_status; });
+                _isoInstallStatus = map;
+                return map;
+            })
+            .finally(() => { _isoInstallPromise = null; });  // 실패 시 다음 진입에서 재시도
+    }
+    return _isoInstallPromise;
+}
 window._stockGoPage = function(p) { _stockPage = p; renderActiveStockTab(); };
 
 let _stActiveBulkTab = 'piping', _stTabsInited = false;
@@ -1532,10 +1550,17 @@ function initStockValveFilters() {
 async function renderValveStockTable() {
     const tbody = document.querySelector('#stockValveTable tbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
-    const bomRows = await loadTagStockBom('Valve');
-    const { recMap, issMap } = buildTagRecvMaps('Valve', bomRows);
+    let bomRows, isoStatus;
+    try {
+        [bomRows, isoStatus] = await Promise.all([loadTagStockBom('Valve'), ensureIsoInstallStatus()]);
+    } catch (err) {
+        console.error('Valve stock load failed:', err);
+        tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;color:#e53935;">Failed to load installation status. Reopen the tab to retry.</td></tr>';
+        return;
+    }
+    const { recMap } = buildTagRecvMaps('Valve', bomRows);
 
     const search   = (document.getElementById('stockValveSearch')?.value || '').trim().toUpperCase();
     const itemF    = document.getElementById('stockValveItemFilter')?.value || 'All';
@@ -1560,8 +1585,13 @@ async function renderValveStockTable() {
 
     tbody.innerHTML = display.map(b => {
         const rec = recMap[b.tag] || 0;
-        const iss = issMap[b.tag] || 0;
-        const stock = Math.max(0, rec - iss);
+        // 해당 Tag의 ISO 용접 진행 상태 — 전체 완료=Installed, 일부 완료=Ongoing (BOM 수량 기준)
+        const st   = isoStatus[b.iso_dwg_no];
+        const bq   = parseFloat(b.qty) || 0;
+        const inst = st === 'Installed' ? bq : 0;
+        const ong  = st === 'Ongoing'   ? bq : 0;
+        const stock = Math.max(0, rec - (inst + ong));
+        const badge = stock > 0 ? '<span class="status-badge ok">In Stock</span>' : '<span class="status-badge err">Out of Stock</span>';
         const item = window.extractItemFromDesc(b.full_description);
         const rating = getRatingForMatCode(null, null, b.full_description);
         const size = window.extractDnSizeFromDesc(b.full_description) || '-';
@@ -1576,7 +1606,10 @@ async function renderValveStockTable() {
             <td style="text-align:center;">${size}</td>
             <td style="text-align:center;">${rating}</td>
             <td style="text-align:center;">${rec.toFixed(2)}</td>
+            <td style="text-align:center;">${inst.toFixed(2)}</td>
+            <td style="text-align:center;">${ong.toFixed(2)}</td>
             <td style="text-align:center;font-weight:700;">${stock.toFixed(2)}</td>
+            <td style="text-align:center;">${badge}</td>
         </tr>`;
     }).join('');
 
