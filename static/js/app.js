@@ -632,6 +632,7 @@ function initNavigation() {
         ms_piping:           'piping',
         ms_valve:            'valve',
         ms_speciality:       'speciality',
+        ms_support:          'support',
         material_datahealth: 'datahealth',
     };
 
@@ -670,7 +671,6 @@ function initNavigation() {
         if(targetId === 'issue') renderIssueOptions();
         if(targetId === 'piping_bom') { initBomTabs(); renderActiveBomTab(); }
         if(targetId === 'receiving') { initReceivingTabs(); renderActiveReceivingTab(); }
-        if(targetId === 'material_summary') initMssTabs();
         if(targetId === 'shipping') initShipping();
 
         if (shortageRefreshTimer) {
@@ -1474,12 +1474,22 @@ function renderActiveStockTab() {
     const defaultTablePanel  = document.getElementById('stTablePanel');
     const valvePanel         = document.getElementById('stockValvePanel');
     const specialityPanel    = document.getElementById('stockSpecialityPanel');
+    const supportPanel       = document.getElementById('stockSupportPanel');
     const isValve = _stActiveBulkTab === 'valve';
     const isSpeciality = _stActiveBulkTab === 'speciality';
-    if (defaultFilterPanel) defaultFilterPanel.style.display = (isValve || isSpeciality) ? 'none' : '';
-    if (defaultTablePanel)  defaultTablePanel.style.display  = (isValve || isSpeciality) ? 'none' : '';
+    const isSupport = _stActiveBulkTab === 'support';
+    const isTagView = isValve || isSpeciality || isSupport;
+    if (defaultFilterPanel) defaultFilterPanel.style.display = isTagView ? 'none' : '';
+    if (defaultTablePanel)  defaultTablePanel.style.display  = isTagView ? 'none' : '';
     if (valvePanel)         valvePanel.style.display         = isValve ? '' : 'none';
     if (specialityPanel)    specialityPanel.style.display    = isSpeciality ? '' : 'none';
+    if (supportPanel)       supportPanel.style.display       = isSupport ? '' : 'none';
+
+    if (isSupport) {
+        initStockSupportFilters();
+        renderSupportStockTable();
+        return;
+    }
 
     if (isValve) {
         initStockValveFilters();
@@ -1724,6 +1734,109 @@ async function renderSpecialityStockTable() {
     renderPagination('stockSpecialityPagination', _stockPage, totalPages, '_stockGoPage');
 }
 
+// --- Stock (Support — Tag+Part 기준) ---
+// BOM↔입고 매칭은 support_tag::part_no (기존 Material Summary Support와 같은 기준), Tag 없는 Bulk 구조재 제외.
+// Installed/Ongoing은 해당 행 ISO의 용접 진행 상태(v_iso_install_status)를 BOM 수량에 적용
+let _stockSupportFiltersInited = false;
+function initStockSupportFilters() {
+    const sysEl  = document.getElementById('stockSupportSystemFilter');
+    const itemEl = document.getElementById('stockSupportItemFilter');
+    if ((sysEl && sysEl.dataset.filled !== '1') || (itemEl && itemEl.dataset.filled !== '1')) {
+        loadSupportBomTagRows().then(rows => {
+            const fill = (el, key, allLabel) => {
+                if (!el || el.dataset.filled === '1') return;
+                const vals = [...new Set(rows.map(r => r[key]).filter(Boolean))].sort();
+                el.innerHTML = `<option value="All">${allLabel}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+                el.dataset.filled = '1';
+            };
+            fill(sysEl, 'system', 'All Systems');
+            fill(itemEl, 'item', 'All Items');
+        }).catch(err => console.error('Support filter options load failed:', err));  // 표 쪽에서 오류 안내
+    }
+    if (!_stockSupportFiltersInited) {
+        _stockSupportFiltersInited = true;
+        document.getElementById('btnStockSupportSearch')?.addEventListener('click', () => { _stockPage = 1; renderSupportStockTable(); });
+        document.getElementById('btnStockSupportClear')?.addEventListener('click', () => {
+            document.getElementById('stockSupportSearch').value = '';
+            if (sysEl) sysEl.value = 'All';
+            if (itemEl) itemEl.value = 'All';
+            _stockPage = 1; renderSupportStockTable();
+        });
+    }
+}
+
+async function renderSupportStockTable() {
+    const tbody = document.querySelector('#stockSupportTable tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="16" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+
+    let bomRows, recvRows, isoStatus;
+    try {
+        [bomRows, recvRows, isoStatus] = await Promise.all([loadSupportBomTagRows(), loadSupportReceivingRows(), ensureIsoInstallStatus()]);
+    } catch (err) {
+        console.error('Support stock load failed:', err);
+        tbody.innerHTML = '<tr><td colspan="16" style="text-align:center;padding:20px;color:#e53935;">Failed to load data. Reopen the tab to retry.</td></tr>';
+        return;
+    }
+
+    const recvMap = {};
+    recvRows.forEach(r => {
+        const k = `${r.support_tag}::${r.part_no}`;
+        recvMap[k] = (recvMap[k] || 0) + (parseFloat(r.qty) || 0);
+    });
+    // 같은 Tag+Part가 BOM에 여러 행이면 수량 합산(표시 정보는 첫 행)
+    const agg = new Map();
+    bomRows.forEach(b => {
+        const k = `${b.support_tag}::${b.part_no}`;
+        const cur = agg.get(k);
+        if (cur) cur.bom += parseFloat(b.qty) || 0;
+        else agg.set(k, { ...b, key: k, bom: parseFloat(b.qty) || 0 });
+    });
+
+    const search = (document.getElementById('stockSupportSearch')?.value || '').trim().toUpperCase();
+    const sysF   = document.getElementById('stockSupportSystemFilter')?.value || 'All';
+    const itemF  = document.getElementById('stockSupportItemFilter')?.value || 'All';
+    const filtered = [...agg.values()].filter(r => {
+        if (sysF !== 'All' && r.system !== sysF) return false;
+        if (itemF !== 'All' && r.item !== itemF) return false;
+        if (search && ![r.support_tag, r.iso_dwg_no, r.item].some(v => (v || '').toUpperCase().includes(search))) return false;
+        return true;
+    });
+
+    const label = document.getElementById('stockSupportCountLabel');
+    if (label) label.textContent = `(${filtered.length.toLocaleString()} items)`;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    if (_stockPage > totalPages) _stockPage = 1;
+    const start = (_stockPage - 1) * PAGE_SIZE;
+
+    tbody.innerHTML = filtered.slice(start, start + PAGE_SIZE).map(r => {
+        const rec  = recvMap[r.key] || 0;
+        const st   = isoStatus[r.iso_dwg_no];
+        const inst = st === 'Installed' ? r.bom : 0;
+        const ong  = st === 'Ongoing'   ? r.bom : 0;
+        const stock = Math.max(0, rec - (inst + ong));
+        const badge = stock > 0 ? '<span class="status-badge ok">In Stock</span>' : '<span class="status-badge err">Out of Stock</span>';
+        return `<tr>
+            <td style="text-align:center;font-weight:600;">${esc(r.support_tag)}</td>
+            <td style="text-align:center;">${esc(r.part_no || '-')}</td>
+            <td style="text-align:center;">${esc(r.system || '-')}</td>
+            <td style="text-align:center;">${esc(r.iso_dwg_no || '-')}</td>
+            <td style="text-align:center;">${esc(r.type || '-')}</td>
+            <td style="text-align:center;">${esc(r.item || '-')}</td>
+            <td style="text-align:center;">${esc(r.matl || '-')}</td>
+            <td style="text-align:center;">${esc(r.size_or_type || '-')}</td>
+            <td style="text-align:center;">${_qty(r.bom)}</td>
+            <td style="text-align:center;">${_qty(rec)}</td>
+            <td style="text-align:center;">${_qty(inst)}</td>
+            <td style="text-align:center;">${_qty(ong)}</td>
+            <td style="text-align:center;font-weight:700;">${_qty(stock)}</td>
+            ${_shortSurplusCells(Math.max(0, r.bom - rec), Math.max(0, rec - r.bom))}
+            <td style="text-align:center;">${badge}</td>
+        </tr>`;
+    }).join('');
+    renderPagination('stockSupportPagination', _stockPage, totalPages, '_stockGoPage');
+}
+
 let _msActiveTab = 'stock'; // 'stock' | 'datahealth' ('shortage'/'surplus' 패널은 사이드바 메뉴 삭제로 현재 진입 경로 없음)
 // 사이드바 진입 경로(카테고리/Data Health)에 맞게 페이지 제목을 바꿔준다 — 물리적으로는 #material_status 섹션 하나를 공유.
 const MS_PAGE_INFO = {
@@ -1732,7 +1845,7 @@ const MS_PAGE_INFO = {
     shortage:   { title: 'Material Shortage', sub: 'Items where Received quantity falls short of BOM.' },
     surplus:    { title: 'Material Surplus',  sub: 'Items where Received quantity exceeds BOM.' },
 };
-const MS_CAT_LABEL = { piping: 'Piping / Others', valve: 'Valve', speciality: 'Speciality' };
+const MS_CAT_LABEL = { piping: 'Piping / Others', valve: 'Valve', speciality: 'Speciality', support: 'Support' };
 function switchMaterialStatusTab(tab) {
     _msActiveTab = tab;
     document.getElementById('msPanelStock').style.display      = tab === 'stock'      ? '' : 'none';
@@ -1764,32 +1877,6 @@ function switchMaterialStatusTab(tab) {
         clearInterval(shortageRefreshTimer);
         shortageRefreshTimer = null;
     }
-}
-
-// --- Material Summary (독립 사이드바 섹션, Item 단위 현황: Piping/Fitting/Valve/Speciality/Support/Others) ---
-let currentMssPage = 1;
-let _mssActiveTab = 'piping'; // 'piping' | 'fitting' | 'valve' | 'speciality' | 'support' | 'others'
-
-// BOM 대비 Received 과부족(diff = received - bomQty)을 Shortage/Surplus 두 열로 나눠 표시 — 전 서브탭 공용.
-// 필터링이 열 단위로 명확하도록 각 열은 해당 상태일 때만 값을 채우고 아니면 '-'.
-function _mssShortageCellHtml(diff) {
-    const v = Math.round(diff * 100) / 100;
-    return v < 0
-        ? `<td style="text-align:center;font-weight:700;white-space:nowrap;color:#d32f2f;">${Math.abs(v).toFixed(2)}</td>`
-        : `<td style="text-align:center;color:#ccc;">-</td>`;
-}
-function _mssSurplusCellHtml(diff) {
-    const v = Math.round(diff * 100) / 100;
-    return v > 0
-        ? `<td style="text-align:center;font-weight:700;white-space:nowrap;color:#1c7a4a;">${v.toFixed(2)}</td>`
-        : `<td style="text-align:center;color:#ccc;">-</td>`;
-}
-// diff 값과 Status 필터값('All'/'Shortage'/'Surplus'/'Balanced')을 비교
-function _mssMatchesStatus(diff, statusF) {
-    if (statusF === 'Shortage') return diff < 0;
-    if (statusF === 'Surplus')  return diff > 0;
-    if (statusF === 'Balanced') return diff === 0;
-    return true;
 }
 
 // bom_detail(Pipe/Fitting/Others)을 MatCode 단위로 집계(BOM Qty 합산)해 1회 캐싱.
@@ -1832,693 +1919,39 @@ async function _loadMssItemAggFetch() {
     return result;
 }
 
-// 현재 서브탭+필터를 적용한 Item 단위 현황 리스트 (renderMssTable/Export 공용)
-async function getMssFilteredRows() {
-    const TAB_CAT = { piping: 'Pipe', fitting: 'Fitting', others: 'Others' };
-    const cat = TAB_CAT[_mssActiveTab] || 'Pipe';
-    const agg = await loadMssItemAgg();
-
-    const search = (document.getElementById('mssSearch')?.value || '').trim().toUpperCase();
-    const item    = document.getElementById('mssItemFilter')?.value || 'All';
-    const mat1    = document.getElementById('mssMat1Filter')?.value || 'All';
-    const mat2    = document.getElementById('mssMat2Filter')?.value || 'All';
-    const size    = document.getElementById('mssSizeFilter')?.value || 'All';
-    const rating  = document.getElementById('mssRatingFilter')?.value || 'All';
-    const statusF = document.getElementById('mssStatusFilter')?.value || 'All';
-
-    const { recMap } = buildRecvMaps(r =>
-        isCountableReceiving(r) && isKpiReceiving(r) &&
-        ['Pipe', 'Fitting', 'Others'].includes(r.category)
-    );
-    const issMap = getIssuedQtyMap(r => ['Pipe', 'Fitting', 'Others'].includes(r.category));
-    const masterMap = _buildMasterMap();
-
-    const rows = agg.filter(r => r.category === cat).map(r => {
-        const matUpper = r.matCode;
-        const itemName = window.extractItemFromMatCode(matUpper) || '-';
-        const sz = (matUpper.startsWith('GSKT') || matUpper.startsWith('STB'))
-            ? window.extractSizeLengthFromMatCode(matUpper)
-            : window.extractSizeFromMatCode(matUpper);
-        const recQty = recMap[matUpper] || 0;
-        const issQty = issMap[matUpper] || 0;
-        return {
-            matCode: matUpper, item: itemName, mat1: r.mat1 || '-', mat2: r.mat2 || '-',
-            size: sz, rating: getRatingForMatCode(matUpper, masterMap), unit: r.unit, bomQty: r.bomQty, recQty, issQty,
-            stockQty: Math.max(0, recQty - issQty), diff: recQty - r.bomQty,
-        };
-    }).filter(r => {
-        if (item !== 'All' && r.item !== item) return false;
-        if (mat1 !== 'All' && r.mat1 !== mat1) return false;
-        if (mat2 !== 'All' && r.mat2 !== mat2) return false;
-        if (size !== 'All' && r.size !== size) return false;
-        if (rating !== 'All' && r.rating !== rating) return false;
-        if (!_mssMatchesStatus(r.diff, statusF)) return false;
-        if (search && !(`${r.item} ${r.mat1} ${r.mat2} ${r.size}`).toUpperCase().includes(search)) return false;
-        return true;
-    });
-
-    rows.sort((a, b) => {
-        const ia = a.item.toUpperCase(), ib = b.item.toUpperCase();
-        if (ia !== ib) return ia.localeCompare(ib);
-        return (parseFloat((a.size || '0').replace(/[^0-9.]/g, '')) || 0) -
-               (parseFloat((b.size || '0').replace(/[^0-9.]/g, '')) || 0);
-    });
-
-    return rows;
-}
-
-async function renderMssTable() {
-    let tbody = document.querySelector('#mssTable tbody');
-    if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
-
-    const rows = await getMssFilteredRows();
-
-    const label = document.getElementById('mssCountLabel');
-    if (label) label.textContent = `(${rows.length.toLocaleString()} items)`;
-
-    if (rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:#888;padding:20px;">No items found.</td></tr>';
-        const pg = document.getElementById('mssPagination'); if (pg) pg.innerHTML = '';
-        return;
-    }
-
-    const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-    if (currentMssPage > totalPages) currentMssPage = 1;
-    const start = (currentMssPage - 1) * PAGE_SIZE;
-    const display = rows.slice(start, start + PAGE_SIZE);
-
-    tbody.innerHTML = display.map(r => `<tr>
-        <td style="text-align:center;font-weight:600;white-space:nowrap;">${r.item}</td>
-        <td style="text-align:center;white-space:nowrap;">${r.mat1}</td>
-        <td style="text-align:center;white-space:nowrap;">${r.mat2}</td>
-        <td style="text-align:center;font-weight:600;">${r.size}</td>
-        <td style="text-align:center;white-space:nowrap;">${r.rating}</td>
-        <td style="text-align:center;white-space:nowrap;">${r.unit}</td>
-        <td style="text-align:center;white-space:nowrap;">${r.bomQty.toFixed(2)}</td>
-        <td style="text-align:center;white-space:nowrap;">${r.recQty.toFixed(2)}</td>
-        ${_mssShortageCellHtml(r.diff)}
-        ${_mssSurplusCellHtml(r.diff)}
-        <td style="text-align:center;white-space:nowrap;">${r.issQty.toFixed(2)}</td>
-        <td style="text-align:center;white-space:nowrap;font-weight:700;">${r.stockQty.toFixed(2)}</td>
-    </tr>`).join('');
-
-    renderPagination('mssPagination', currentMssPage, totalPages, '_mssGoPage');
-}
-window._mssGoPage = function(p) { currentMssPage = p; renderMssTable(); };
-
-function renderActiveMssTab() {
-    const defaultFilterPanel = document.getElementById('mssDefaultFilterPanel');
-    const defaultTablePanel  = document.getElementById('mssDefaultTablePanel');
-    const valvePanel         = document.getElementById('mssValvePanel');
-    const specialityPanel    = document.getElementById('mssSpecialityPanel');
-    const supportPanel       = document.getElementById('mssSupportPanel');
-    const isValve = _mssActiveTab === 'valve';
-    const isSpeciality = _mssActiveTab === 'speciality';
-    const isSupport = _mssActiveTab === 'support';
-    const isCustom = isValve || isSpeciality || isSupport;
-    if (defaultFilterPanel) defaultFilterPanel.style.display = isCustom ? 'none' : '';
-    if (defaultTablePanel)  defaultTablePanel.style.display  = isCustom ? 'none' : '';
-    if (valvePanel)         valvePanel.style.display         = isValve ? '' : 'none';
-    if (specialityPanel)    specialityPanel.style.display    = isSpeciality ? '' : 'none';
-    if (supportPanel)       supportPanel.style.display       = isSupport ? '' : 'none';
-
-    if (isValve) {
-        initMssValveFilters();
-        renderMssValveTable();
-        return;
-    }
-    if (isSpeciality) {
-        initMssSpecialityFilters();
-        renderMssSpecialityTable();
-        return;
-    }
-    if (isSupport) {
-        initMssSupportFilters();
-        renderMssSupportTable();
-        return;
-    }
-    const title = document.getElementById('mssPanelTitle');
-    const TAB_LABEL = { piping: 'Piping', fitting: 'Fitting', others: 'Others' };
-    if (title) title.innerHTML = `<i class="fas fa-list-check"></i> Material Summary — ${TAB_LABEL[_mssActiveTab] || 'Piping'}`;
-    currentMssPage = 1;
-    refreshMssItemFilter();
-    renderMssTable();
-}
-
-// --- Material Summary (Valve — 순수 Item 기준 통합, Tag/System/ISO/Line 미표시) ---
-// 같은 Item+Mat1+Mat2+Size+Rating이면 여러 Tag를 하나의 행으로 합산(BOM Qty/Received/Issued/Stock).
-let currentMssValvePage = 1;
-let _mssValveFiltersInited = false;
-function _valveAggKey(b) {
-    const item = window.extractItemFromDesc(b.full_description);
-    const rating = getRatingForMatCode(null, null, b.full_description);
-    const size = window.extractDnSizeFromDesc(b.full_description) || '-';
-    return { item, mat1: b.mat1 || '-', mat2: b.mat2 || '-', size, rating };
-}
-
-function initMssValveFilters() {
-    const itemEl = document.getElementById('mssValveItemFilter');
-    if (itemEl && itemEl.options.length <= 1) {
-        itemEl.innerHTML = '<option value="All">All Items</option>'
-            + getValveItems().map(i => `<option value="${i}">${i}</option>`).join('');
-    }
-    const ratingEl = document.getElementById('mssValveRatingFilter');
-    if (ratingEl && ratingEl.options.length <= 1) {
-        ratingEl.innerHTML = '<option value="All">All Ratings</option>'
-            + getValveRatings().map(r => `<option value="${r}">${r}</option>`).join('');
-    }
-    const mat1El = document.getElementById('mssValveMat1Filter');
-    const mat2El = document.getElementById('mssValveMat2Filter');
-    const sizeEl = document.getElementById('mssValveSizeFilter');
-    if ((mat1El && mat1El.dataset.filled !== '1') || (mat2El && mat2El.dataset.filled !== '1') || (sizeEl && sizeEl.dataset.filled !== '1')) {
-        loadTagStockBom('Valve').then(bomRows => {
-            const keys = bomRows.map(_valveAggKey);
-            if (mat1El && mat1El.dataset.filled !== '1') {
-                const vals = [...new Set(keys.map(k => k.mat1).filter(v => v && v !== '-'))].sort();
-                mat1El.innerHTML = '<option value="All">All Mat 1</option>' + vals.map(v => `<option value="${v.replace(/"/g,'&quot;')}">${v}</option>`).join('');
-                mat1El.dataset.filled = '1';
-            }
-            if (mat2El && mat2El.dataset.filled !== '1') {
-                const vals = [...new Set(keys.map(k => k.mat2).filter(v => v && v !== '-'))].sort();
-                mat2El.innerHTML = '<option value="All">All Mat 2</option>' + vals.map(v => `<option value="${v.replace(/"/g,'&quot;')}">${v}</option>`).join('');
-                mat2El.dataset.filled = '1';
-            }
-            if (sizeEl && sizeEl.dataset.filled !== '1') {
-                const sizes = [...new Set(keys.map(k => k.size).filter(v => v && v !== '-'))]
-                    .sort((a, b) => parseFloat(a.replace(/\D/g, '')) - parseFloat(b.replace(/\D/g, '')));
-                sizeEl.innerHTML = '<option value="All">All Sizes</option>' + sizes.map(s => `<option value="${s.replace(/"/g,'&quot;')}">${s}</option>`).join('');
-                sizeEl.dataset.filled = '1';
-            }
-        });
-    }
-    if (!_mssValveFiltersInited) {
-        _mssValveFiltersInited = true;
-        document.getElementById('btnFilterMssValve')?.addEventListener('click', () => { currentMssValvePage = 1; renderMssValveTable(); });
-        document.getElementById('btnClearMssValveFilters')?.addEventListener('click', () => {
-            document.getElementById('mssValveSearch').value = '';
-            if (itemEl) itemEl.value = 'All';
-            if (mat1El) mat1El.value = 'All';
-            if (mat2El) mat2El.value = 'All';
-            if (sizeEl) sizeEl.value = 'All';
-            if (ratingEl) ratingEl.value = 'All';
-            const statusEl = document.getElementById('mssValveStatusFilter'); if (statusEl) statusEl.value = 'All';
-            currentMssValvePage = 1; renderMssValveTable();
-        });
-    }
-}
-
-async function renderMssValveTable() {
-    const tbody = document.querySelector('#mssValveTable tbody');
-    if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
-
-    const bomRows = await loadTagStockBom('Valve');
-    const { recMap, issMap } = buildTagRecvMaps('Valve', bomRows);
-
-    // Tag 단위 BOM을 Item/Mat1/Mat2/Size/Rating 기준으로 집계 — System/ISO/Line은 이 탭에서 다루지 않음
-    const agg = {};
-    bomRows.forEach(b => {
-        const k = _valveAggKey(b);
-        const key = [k.item, k.mat1, k.mat2, k.size, k.rating].join('__');
-        if (!agg[key]) agg[key] = { ...k, bomQty: 0, received: 0, issued: 0 };
-        agg[key].bomQty += (b.qty || 0);
-        agg[key].received += recMap[b.tag] || 0;
-        agg[key].issued += issMap[b.tag] || 0;
-    });
-
-    const search  = (document.getElementById('mssValveSearch')?.value || '').trim().toUpperCase();
-    const itemF   = document.getElementById('mssValveItemFilter')?.value || 'All';
-    const mat1F   = document.getElementById('mssValveMat1Filter')?.value || 'All';
-    const mat2F   = document.getElementById('mssValveMat2Filter')?.value || 'All';
-    const sizeF   = document.getElementById('mssValveSizeFilter')?.value || 'All';
-    const ratingF = document.getElementById('mssValveRatingFilter')?.value || 'All';
-    const statusF = document.getElementById('mssValveStatusFilter')?.value || 'All';
-
-    const filtered = Object.values(agg).map(row => ({ ...row, diff: row.received - row.bomQty })).filter(row => {
-        if (itemF   !== 'All' && row.item   !== itemF)   return false;
-        if (mat1F   !== 'All' && row.mat1   !== mat1F)   return false;
-        if (mat2F   !== 'All' && row.mat2   !== mat2F)   return false;
-        if (sizeF   !== 'All' && row.size   !== sizeF)   return false;
-        if (ratingF !== 'All' && row.rating !== ratingF) return false;
-        if (!_mssMatchesStatus(row.diff, statusF)) return false;
-        if (search && ![row.item, row.mat1, row.mat2, row.size].some(v => (v || '').toUpperCase().includes(search))) return false;
-        return true;
-    }).sort((a, b) => a.item.localeCompare(b.item) || a.mat1.localeCompare(b.mat1) || a.mat2.localeCompare(b.mat2)
-        || (parseFloat(a.size.replace(/\D/g, '')) || 0) - (parseFloat(b.size.replace(/\D/g, '')) || 0));
-
-    const label = document.getElementById('mssValveCountLabel');
-    if (label) label.textContent = `(${filtered.length.toLocaleString()} items)`;
-
-    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    if (currentMssValvePage > totalPages) currentMssValvePage = 1;
-    const start = (currentMssValvePage - 1) * PAGE_SIZE;
-    const display = filtered.slice(start, start + PAGE_SIZE);
-
-    tbody.innerHTML = display.map(row => {
-        const stock = Math.max(0, row.received - row.issued);
-        return `<tr>
-            <td style="text-align:center;font-weight:600;">${row.item}</td>
-            <td style="text-align:center;">${row.mat1}</td>
-            <td style="text-align:center;">${row.mat2}</td>
-            <td style="text-align:center;">${row.size}</td>
-            <td style="text-align:center;">${row.rating}</td>
-            <td style="text-align:center;">EA</td>
-            <td style="text-align:center;">${row.bomQty.toFixed(2)}</td>
-            <td style="text-align:center;">${row.received.toFixed(2)}</td>
-            ${_mssShortageCellHtml(row.diff)}
-            ${_mssSurplusCellHtml(row.diff)}
-            <td style="text-align:center;">${row.issued.toFixed(2)}</td>
-            <td style="text-align:center;font-weight:700;">${stock.toFixed(2)}</td>
-        </tr>`;
-    }).join('');
-
-    renderPagination('mssValvePagination', currentMssValvePage, totalPages, '_mssValveGoPage');
-}
-window._mssValveGoPage = function(p) { currentMssValvePage = p; renderMssValveTable(); };
-
-// --- Material Summary (Speciality — 순수 Item 기준 통합) — Valve와 동일 패턴 ---
-let currentMssSpecialityPage = 1;
-let _mssSpecialityFiltersInited = false;
-function _specialityAggKey(b) {
-    const item = window.extractItemFromDesc(b.full_description);
-    const { size, rating } = window.parseSpecialityDesc(b.full_description);
-    return { item, mat1: b.mat1 || '-', mat2: b.mat2 || '-', size, rating };
-}
-
-function initMssSpecialityFilters() {
-    const itemEl = document.getElementById('mssSpecialityItemFilter');
-    if (itemEl && itemEl.options.length <= 1) {
-        const items = db.specialityItems || [];
-        itemEl.innerHTML = '<option value="All">All Items</option>'
-            + items.map(i => `<option value="${i.replace(/"/g, '&quot;')}">${i}</option>`).join('');
-    }
-    const mat1El = document.getElementById('mssSpecialityMat1Filter');
-    const mat2El = document.getElementById('mssSpecialityMat2Filter');
-    const sizeEl = document.getElementById('mssSpecialitySizeFilter');
-    const ratingEl = document.getElementById('mssSpecialityRatingFilter');
-    if ((mat1El && mat1El.dataset.filled !== '1') || (mat2El && mat2El.dataset.filled !== '1')
-        || (sizeEl && sizeEl.dataset.filled !== '1') || (ratingEl && ratingEl.dataset.filled !== '1')) {
-        loadTagStockBom('Speciality').then(bomRows => {
-            const keys = bomRows.map(_specialityAggKey);
-            if (mat1El && mat1El.dataset.filled !== '1') {
-                const vals = [...new Set(keys.map(k => k.mat1).filter(v => v && v !== '-'))].sort();
-                mat1El.innerHTML = '<option value="All">All Mat 1</option>' + vals.map(v => `<option value="${v.replace(/"/g,'&quot;')}">${v}</option>`).join('');
-                mat1El.dataset.filled = '1';
-            }
-            if (mat2El && mat2El.dataset.filled !== '1') {
-                const vals = [...new Set(keys.map(k => k.mat2).filter(v => v && v !== '-'))].sort();
-                mat2El.innerHTML = '<option value="All">All Mat 2</option>' + vals.map(v => `<option value="${v.replace(/"/g,'&quot;')}">${v}</option>`).join('');
-                mat2El.dataset.filled = '1';
-            }
-            if (sizeEl && sizeEl.dataset.filled !== '1') {
-                const sizes = [...new Set(keys.map(k => k.size).filter(v => v && v !== '-'))]
-                    .sort((a, b) => (parseFloat(a.replace(/\D/g, '')) || 0) - (parseFloat(b.replace(/\D/g, '')) || 0));
-                sizeEl.innerHTML = '<option value="All">All Sizes</option>' + sizes.map(s => `<option value="${s.replace(/"/g,'&quot;')}">${s}</option>`).join('');
-                sizeEl.dataset.filled = '1';
-            }
-            if (ratingEl && ratingEl.dataset.filled !== '1') {
-                const vals = [...new Set(keys.map(k => k.rating).filter(v => v && v !== '-'))].sort();
-                ratingEl.innerHTML = '<option value="All">All Ratings</option>' + vals.map(v => `<option value="${v.replace(/"/g,'&quot;')}">${v}</option>`).join('');
-                ratingEl.dataset.filled = '1';
-            }
-        });
-    }
-    if (!_mssSpecialityFiltersInited) {
-        _mssSpecialityFiltersInited = true;
-        document.getElementById('btnFilterMssSpeciality')?.addEventListener('click', () => { currentMssSpecialityPage = 1; renderMssSpecialityTable(); });
-        document.getElementById('btnClearMssSpecialityFilters')?.addEventListener('click', () => {
-            document.getElementById('mssSpecialitySearch').value = '';
-            if (itemEl) itemEl.value = 'All';
-            if (mat1El) mat1El.value = 'All';
-            if (mat2El) mat2El.value = 'All';
-            if (sizeEl) sizeEl.value = 'All';
-            if (ratingEl) ratingEl.value = 'All';
-            const statusEl = document.getElementById('mssSpecialityStatusFilter'); if (statusEl) statusEl.value = 'All';
-            currentMssSpecialityPage = 1; renderMssSpecialityTable();
-        });
-    }
-}
-
-async function renderMssSpecialityTable() {
-    const tbody = document.querySelector('#mssSpecialityTable tbody');
-    if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
-
-    const bomRows = await loadTagStockBom('Speciality');
-    const { recMap, issMap } = buildTagRecvMaps('Speciality', bomRows);
-
-    const agg = {};
-    bomRows.forEach(b => {
-        const k = _specialityAggKey(b);
-        const key = [k.item, k.mat1, k.mat2, k.size, k.rating].join('__');
-        if (!agg[key]) agg[key] = { ...k, bomQty: 0, received: 0, issued: 0 };
-        agg[key].bomQty += (b.qty || 0);
-        agg[key].received += recMap[b.tag] || 0;
-        agg[key].issued += issMap[b.tag] || 0;
-    });
-
-    const search  = (document.getElementById('mssSpecialitySearch')?.value || '').trim().toUpperCase();
-    const itemF   = document.getElementById('mssSpecialityItemFilter')?.value || 'All';
-    const mat1F   = document.getElementById('mssSpecialityMat1Filter')?.value || 'All';
-    const mat2F   = document.getElementById('mssSpecialityMat2Filter')?.value || 'All';
-    const sizeF   = document.getElementById('mssSpecialitySizeFilter')?.value || 'All';
-    const ratingF = document.getElementById('mssSpecialityRatingFilter')?.value || 'All';
-    const statusF = document.getElementById('mssSpecialityStatusFilter')?.value || 'All';
-
-    const filtered = Object.values(agg).map(row => ({ ...row, diff: row.received - row.bomQty })).filter(row => {
-        if (itemF   !== 'All' && row.item   !== itemF)   return false;
-        if (mat1F   !== 'All' && row.mat1   !== mat1F)   return false;
-        if (mat2F   !== 'All' && row.mat2   !== mat2F)   return false;
-        if (sizeF   !== 'All' && row.size   !== sizeF)   return false;
-        if (ratingF !== 'All' && row.rating !== ratingF) return false;
-        if (!_mssMatchesStatus(row.diff, statusF)) return false;
-        if (search && ![row.item, row.mat1, row.mat2, row.size].some(v => (v || '').toUpperCase().includes(search))) return false;
-        return true;
-    }).sort((a, b) => a.item.localeCompare(b.item) || a.mat1.localeCompare(b.mat1) || a.mat2.localeCompare(b.mat2)
-        || (parseFloat(a.size.replace(/\D/g, '')) || 0) - (parseFloat(b.size.replace(/\D/g, '')) || 0));
-
-    const label = document.getElementById('mssSpecialityCountLabel');
-    if (label) label.textContent = `(${filtered.length.toLocaleString()} items)`;
-
-    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    if (currentMssSpecialityPage > totalPages) currentMssSpecialityPage = 1;
-    const start = (currentMssSpecialityPage - 1) * PAGE_SIZE;
-    const display = filtered.slice(start, start + PAGE_SIZE);
-
-    tbody.innerHTML = display.map(row => {
-        const stock = Math.max(0, row.received - row.issued);
-        return `<tr>
-            <td style="text-align:center;font-weight:600;">${row.item}</td>
-            <td style="text-align:center;">${row.mat1}</td>
-            <td style="text-align:center;">${row.mat2}</td>
-            <td style="text-align:center;">${row.size}</td>
-            <td style="text-align:center;">${row.rating}</td>
-            <td style="text-align:center;">EA</td>
-            <td style="text-align:center;">${row.bomQty.toFixed(2)}</td>
-            <td style="text-align:center;">${row.received.toFixed(2)}</td>
-            ${_mssShortageCellHtml(row.diff)}
-            ${_mssSurplusCellHtml(row.diff)}
-            <td style="text-align:center;">${row.issued.toFixed(2)}</td>
-            <td style="text-align:center;font-weight:700;">${stock.toFixed(2)}</td>
-        </tr>`;
-    }).join('');
-
-    renderPagination('mssSpecialityPagination', currentMssSpecialityPage, totalPages, '_mssSpecialityGoPage');
-}
-window._mssSpecialityGoPage = function(p) { currentMssSpecialityPage = p; renderMssSpecialityTable(); };
-
-// --- Material Summary (Support — support_bom/support_receiving 전용, Item 기준 통합) ---
-// Support는 bom/receiving 공용 테이블이 아니라 별도 테이블(support_bom/support_receiving)을 쓰고
-// Mat1/Mat2 분리, Rating 개념이 없다(단일 MATL 필드) — Mat1=matl, Mat2/Rating은 '-' 고정.
-// Tag 없는 Bulk 구조재(support_tag 공란)는 v_support_kpi와 동일하게 이 집계에서 제외한다.
-let currentMssSupportPage = 1;
-let _mssSupportFiltersInited = false;
+// --- Support BOM/Receiving 로더 (Material Status Support 화면용) ---
+// Support는 bom/receiving 공용 테이블이 아니라 별도 테이블(support_bom/support_receiving)을 쓴다.
+// Tag 없는 Bulk 구조재(support_tag 공란)는 v_support_kpi와 동일하게 제외한다.
 let _mssSupportBomCache = null;
 let _mssSupportRecvCache = null;
 
+// 행 수를 먼저 확인한 뒤 5,000행 구간을 병렬 조회 — id 정렬로 구간 사이 누락/중복 방지 (PostgREST 행 상한 10,000 이하)
+async function _fetchTableParallel(table, cols, step = 5000) {
+    const head = await fetchWithRetry(() => supabaseClient.from(table).select('id', { count: 'exact', head: true }), `${table}(count)`);
+    if (head.error) throw head.error;
+    const total = head.count || 0;
+    const parts = await Promise.all(Array.from({ length: Math.ceil(total / step) }, (_, i) =>
+        fetchWithRetry(() => supabaseClient.from(table).select(cols).order('id', { ascending: true })
+            .range(i * step, i * step + step - 1), `${table} offset ${i * step}`)));
+    const bad = parts.find(p => p.error);
+    if (bad) throw bad.error;
+    return parts.flatMap(p => p.data || []);
+}
+
 async function loadSupportBomTagRows() {
     if (_mssSupportBomCache) return _mssSupportBomCache;
-    let all = [];
-    let from = 0;
-    const step = 2000;
-    let ok = true;
-    while (true) {
-        const { data, error } = await supabaseClient.from('support_bom')
-            .select('support_tag, part_no, item, matl, size_or_type, qty')
-            .range(from, from + step - 1);
-        if (error) { console.error('loadSupportBomTagRows 조회 실패:', error); ok = false; break; }
-        if (!data || data.length === 0) break;
-        all = all.concat(data);
-        if (data.length < step) break;
-        from += step;
-    }
-    const filtered = all.filter(r => r.support_tag && r.support_tag.trim() !== '' && r.support_tag !== '-');
-    if (ok) _mssSupportBomCache = filtered; // 실패 시 캐싱하지 않아야 다음 호출에서 재시도됨(빈 배열도 truthy라 캐시되면 영구 고착)
-    return filtered;
+    const all = await _fetchTableParallel('support_bom', 'support_tag, part_no, system, iso_dwg_no, type, item, matl, size_or_type, qty');
+    // 실패 시 예외가 올라가 캐시되지 않으므로 다음 호출에서 재시도됨
+    _mssSupportBomCache = all.filter(r => r.support_tag && r.support_tag.trim() !== '' && r.support_tag !== '-');
+    return _mssSupportBomCache;
 }
 
 async function loadSupportReceivingRows() {
     if (_mssSupportRecvCache) return _mssSupportRecvCache;
-    let all = [];
-    let from = 0;
-    const step = 2000;
-    let ok = true;
-    while (true) {
-        const { data, error } = await supabaseClient.from('support_receiving')
-            .select('support_tag, part_no, package_no, qty')
-            .range(from, from + step - 1);
-        if (error) { console.error('loadSupportReceivingRows 조회 실패:', error); ok = false; break; }
-        if (!data || data.length === 0) break;
-        all = all.concat(data);
-        if (data.length < step) break;
-        from += step;
-    }
-    if (ok) _mssSupportRecvCache = all; // 실패 시 캐싱하지 않아야 다음 호출에서 재시도됨
-    return all;
+    _mssSupportRecvCache = await _fetchTableParallel('support_receiving', 'support_tag, part_no, package_no, qty');
+    return _mssSupportRecvCache;
 }
 
-function _supportAggKey(b) {
-    return { item: b.item || '-', mat1: b.matl || '-', mat2: '-', size: b.size_or_type || '-', rating: '-' };
-}
-
-function initMssSupportFilters() {
-    const itemEl = document.getElementById('mssSupportItemFilter');
-    const mat1El = document.getElementById('mssSupportMat1Filter');
-    const sizeEl = document.getElementById('mssSupportSizeFilter');
-    if ((itemEl && itemEl.dataset.filled !== '1') || (mat1El && mat1El.dataset.filled !== '1') || (sizeEl && sizeEl.dataset.filled !== '1')) {
-        loadSupportBomTagRows().then(bomRows => {
-            if (itemEl && itemEl.dataset.filled !== '1') {
-                const vals = [...new Set(bomRows.map(r => r.item).filter(Boolean))].sort();
-                itemEl.innerHTML = '<option value="All">All Items</option>' + vals.map(v => `<option value="${v.replace(/"/g,'&quot;')}">${v}</option>`).join('');
-                itemEl.dataset.filled = '1';
-            }
-            if (mat1El && mat1El.dataset.filled !== '1') {
-                const vals = [...new Set(bomRows.map(r => r.matl).filter(Boolean))].sort();
-                mat1El.innerHTML = '<option value="All">All Mat 1</option>' + vals.map(v => `<option value="${v.replace(/"/g,'&quot;')}">${v}</option>`).join('');
-                mat1El.dataset.filled = '1';
-            }
-            if (sizeEl && sizeEl.dataset.filled !== '1') {
-                const vals = [...new Set(bomRows.map(r => r.size_or_type).filter(Boolean))].sort();
-                sizeEl.innerHTML = '<option value="All">All Sizes</option>' + vals.map(v => `<option value="${v.replace(/"/g,'&quot;')}">${v}</option>`).join('');
-                sizeEl.dataset.filled = '1';
-            }
-        });
-    }
-    if (!_mssSupportFiltersInited) {
-        _mssSupportFiltersInited = true;
-        document.getElementById('btnFilterMssSupport')?.addEventListener('click', () => { currentMssSupportPage = 1; renderMssSupportTable(); });
-        document.getElementById('btnClearMssSupportFilters')?.addEventListener('click', () => {
-            document.getElementById('mssSupportSearch').value = '';
-            if (itemEl) itemEl.value = 'All';
-            if (mat1El) mat1El.value = 'All';
-            if (sizeEl) sizeEl.value = 'All';
-            const statusEl = document.getElementById('mssSupportStatusFilter'); if (statusEl) statusEl.value = 'All';
-            currentMssSupportPage = 1; renderMssSupportTable();
-        });
-    }
-}
-
-async function renderMssSupportTable() {
-    const tbody = document.querySelector('#mssSupportTable tbody');
-    if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
-
-    const [bomRows, recvRows] = await Promise.all([loadSupportBomTagRows(), loadSupportReceivingRows()]);
-
-    const recvByKey = {};
-    recvRows.forEach(r => {
-        const key = `${r.support_tag}::${r.part_no}`;
-        if (!recvByKey[key]) recvByKey[key] = {};
-        recvByKey[key][r.package_no] = (recvByKey[key][r.package_no] || 0) + (r.qty || 0);
-    });
-
-    const agg = {};
-    bomRows.forEach(b => {
-        const k = _supportAggKey(b);
-        const key = [k.item, k.mat1, k.size].join('__');
-        if (!agg[key]) agg[key] = { ...k, bomQty: 0, received: 0, issued: 0 };
-        agg[key].bomQty += (b.qty || 0);
-        const pkgMap = recvByKey[`${b.support_tag}::${b.part_no}`] || {};
-        Object.entries(pkgMap).forEach(([pkg, qty]) => {
-            agg[key].received += qty;
-            if (isPkgIssued(pkg)) agg[key].issued += qty;
-        });
-    });
-
-    const search  = (document.getElementById('mssSupportSearch')?.value || '').trim().toUpperCase();
-    const itemF   = document.getElementById('mssSupportItemFilter')?.value || 'All';
-    const mat1F   = document.getElementById('mssSupportMat1Filter')?.value || 'All';
-    const sizeF   = document.getElementById('mssSupportSizeFilter')?.value || 'All';
-    const statusF = document.getElementById('mssSupportStatusFilter')?.value || 'All';
-
-    const filtered = Object.values(agg).map(row => ({ ...row, diff: row.received - row.bomQty })).filter(row => {
-        if (itemF !== 'All' && row.item !== itemF) return false;
-        if (mat1F !== 'All' && row.mat1 !== mat1F) return false;
-        if (sizeF !== 'All' && row.size !== sizeF) return false;
-        if (!_mssMatchesStatus(row.diff, statusF)) return false;
-        if (search && ![row.item, row.mat1, row.size].some(v => (v || '').toUpperCase().includes(search))) return false;
-        return true;
-    }).sort((a, b) => a.item.localeCompare(b.item) || a.mat1.localeCompare(b.mat1)
-        || (parseFloat(a.size.replace(/\D/g, '')) || 0) - (parseFloat(b.size.replace(/\D/g, '')) || 0));
-
-    const label = document.getElementById('mssSupportCountLabel');
-    if (label) label.textContent = `(${filtered.length.toLocaleString()} items)`;
-
-    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    if (currentMssSupportPage > totalPages) currentMssSupportPage = 1;
-    const start = (currentMssSupportPage - 1) * PAGE_SIZE;
-    const display = filtered.slice(start, start + PAGE_SIZE);
-
-    tbody.innerHTML = display.map(row => {
-        const stock = Math.max(0, row.received - row.issued);
-        return `<tr>
-            <td style="text-align:center;font-weight:600;">${row.item}</td>
-            <td style="text-align:center;">${row.mat1}</td>
-            <td style="text-align:center;">${row.mat2}</td>
-            <td style="text-align:center;">${row.size}</td>
-            <td style="text-align:center;">${row.rating}</td>
-            <td style="text-align:center;">EA</td>
-            <td style="text-align:center;">${row.bomQty.toFixed(2)}</td>
-            <td style="text-align:center;">${row.received.toFixed(2)}</td>
-            ${_mssShortageCellHtml(row.diff)}
-            ${_mssSurplusCellHtml(row.diff)}
-            <td style="text-align:center;">${row.issued.toFixed(2)}</td>
-            <td style="text-align:center;font-weight:700;">${stock.toFixed(2)}</td>
-        </tr>`;
-    }).join('');
-
-    renderPagination('mssSupportPagination', currentMssSupportPage, totalPages, '_mssSupportGoPage');
-}
-window._mssSupportGoPage = function(p) { currentMssSupportPage = p; renderMssSupportTable(); };
-
-let _mssTabsInited = false;
-function initMssTabs() {
-    if (_mssTabsInited) { renderActiveMssTab(); return; }
-    _mssTabsInited = true;
-    initMssFilters();
-    document.querySelectorAll('.mss-bulk-tab').forEach(btn => {
-        btn.addEventListener('click', () => {
-            _mssActiveTab = btn.dataset.tab;
-            document.querySelectorAll('.mss-bulk-tab').forEach(b => {
-                b.classList.toggle('active', b === btn);
-            });
-            renderActiveMssTab();
-        });
-    });
-    renderActiveMssTab();
-}
-
-async function refreshMssItemFilter() {
-    const TAB_CAT = { piping: 'Pipe', fitting: 'Fitting', others: 'Others' };
-    const cat = TAB_CAT[_mssActiveTab] || 'Pipe';
-
-    const itemEl = document.getElementById('mssItemFilter');
-    if (itemEl) {
-        const items = getBomItemsForCat(cat);
-        itemEl.innerHTML = '<option value="All">All Items</option>'
-            + items.map(i => `<option value="${i.replace(/"/g, '&quot;')}">${i}</option>`).join('');
-    }
-
-    const agg = await loadMssItemAgg();
-    const catRows = agg.filter(r => r.category === cat);
-
-    const mat1El = document.getElementById('mssMat1Filter');
-    if (mat1El) {
-        const vals1 = [...new Set(catRows.map(r => r.mat1).filter(Boolean))].sort();
-        mat1El.innerHTML = '<option value="All">All Mat 1</option>'
-            + vals1.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
-    }
-    const mat2El = document.getElementById('mssMat2Filter');
-    if (mat2El) {
-        const vals2 = [...new Set(catRows.map(r => r.mat2).filter(Boolean))].sort();
-        mat2El.innerHTML = '<option value="All">All Mat 2</option>'
-            + vals2.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
-    }
-    const sizeEl = document.getElementById('mssSizeFilter');
-    if (sizeEl) {
-        const sizes = cat === 'Others'
-            ? [...new Set(catRows.map(r => window.extractSizeLengthFromMatCode(r.matCode)).filter(v => v && v !== '-'))]
-                .sort((a, b) => parseSizeSortKey(a) - parseSizeSortKey(b))
-            : getBomSizesForCatItem(cat, 'All');
-        sizeEl.innerHTML = '<option value="All">All Sizes</option>'
-            + sizes.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
-    }
-    const ratingEl = document.getElementById('mssRatingFilter');
-    if (ratingEl) {
-        const ratings = Object.keys(getRatingMatCodesForCat(cat)).sort();
-        ratingEl.innerHTML = '<option value="All">All Ratings</option>'
-            + ratings.map(r => `<option value="${r.replace(/"/g, '&quot;')}">${r}</option>`).join('');
-    }
-}
-
-let _mssFiltersInited = false;
-function initMssFilters() {
-    if (_mssFiltersInited) return;
-    _mssFiltersInited = true;
-
-    const itemEl = document.getElementById('mssItemFilter');
-    if (itemEl) {
-        itemEl.addEventListener('change', () => {
-            const TAB_CAT = { piping: 'Pipe', fitting: 'Fitting', others: 'Others' };
-            const cat = TAB_CAT[_mssActiveTab] || 'Pipe';
-            const sizes = getBomSizesForCatItem(cat, itemEl.value);
-            const sizeEl = document.getElementById('mssSizeFilter');
-            if (sizeEl) sizeEl.innerHTML = '<option value="All">All Sizes</option>'
-                + sizes.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
-        });
-    }
-
-    document.getElementById('btnFilterMss')?.addEventListener('click', () => { currentMssPage = 1; renderMssTable(); });
-    document.getElementById('btnClearMssFilters')?.addEventListener('click', () => {
-        const searchEl = document.getElementById('mssSearch'); if (searchEl) searchEl.value = '';
-        ['mssItemFilter', 'mssMat1Filter', 'mssMat2Filter', 'mssSizeFilter', 'mssRatingFilter', 'mssStatusFilter'].forEach(id => {
-            const el = document.getElementById(id); if (el) el.value = 'All';
-        });
-        currentMssPage = 1;
-        renderMssTable();
-    });
-
-    const btnExportMss = document.getElementById('btnExportMss');
-    if (btnExportMss) {
-        btnExportMss.addEventListener('click', async () => {
-            btnExportMss.disabled = true;
-            btnExportMss.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
-            try {
-                const TAB_CAT = { piping: 'Pipe', fitting: 'Fitting', others: 'Others' };
-                const cat = TAB_CAT[_mssActiveTab] || 'Pipe';
-                const rows = await getMssFilteredRows();
-
-                const exportRows = rows.map(r => ({
-                    'Item':     r.item,
-                    'Mat 1':    r.mat1,
-                    'Mat 2':    r.mat2,
-                    'Size':     r.size,
-                    'Rating':   r.rating,
-                    'Unit':     r.unit,
-                    'BOM Qty':  r.bomQty,
-                    'Received': r.recQty,
-                    'Shortage': r.diff < 0 ? Math.abs(r.diff) : 0,
-                    'Surplus':  r.diff > 0 ? r.diff : 0,
-                    'Issued':   r.issQty,
-                    'Stock':    r.stockQty,
-                }));
-
-                const ws = XLSX.utils.json_to_sheet(exportRows);
-                ws['!cols'] = [16, 12, 14, 12, 10, 6, 10, 10, 10, 10, 10, 10].map(w => ({ wch: w }));
-                const wb = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(wb, ws, 'Material Summary');
-                const today = new Date().toISOString().split('T')[0];
-                XLSX.writeFile(wb, `Material_Summary_Export_${today}_${cat}.xlsx`);
-            } catch (e) {
-                alert('Export failed: ' + e.message);
-            } finally {
-                btnExportMss.disabled = false;
-                btnExportMss.innerHTML = '<i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export Excel';
-            }
-        });
-    }
-}
 
 // 시공 우선순위: CCW → RW → SW → FG → HW → AS → FO 순, 그 외 System은 전부 그 다음(동순위)
 // Material Finding FIFO 배분 · Shortage의 Need System · Material-Ready ISO 목록이 공유
