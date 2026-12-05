@@ -35,6 +35,7 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 - `SB BULK-N` 같은 무태그 행: `system='BULK'`, `support_tag=NULL`, 원본 식별자는 `id_no`.
 - System/ISO/Type은 Tag 문자열에서 파싱 불가 → ipcs-drawing `drawing.support_latest`와 Tag 매칭으로 채움.
 - Bulk 자재는 Item+Matl+Size 텍스트 완전일치로 집계되므로 표기를 기존 BOM과 맞춤.
+- Support BOM도 ipcs-drawing에서 VOID인 ISO에 속한 행은 제외(2026-12-05 적용, 23장/254행 삭제). 이미 입고된 Tag는 Surplus로 남음.
 
 ## 2. BOM 등록 (전체 교체)
 - **ISO 유효성 기준: ipcs-control(Joint Master) 또는 ipcs-drawing(최신 Rev)에 있는 ISO가 정답.**
