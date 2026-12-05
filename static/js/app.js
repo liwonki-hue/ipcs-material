@@ -626,12 +626,14 @@ function initNavigation() {
         rec_tag_spare:      { sec: 'tag',  tab: 'spare' },
     };
 
-    // Material Status 계열 — Shortage/Surplus를 별도 사이드바 항목으로 분리(2026-08-07)하면서도
+    // Material Status 계열 — 카테고리별(Piping/Valve/Speciality/Others) 사이드바 항목과 Data Health가
     // 물리적으로는 하나의 #material_status 섹션을 공유(receiving 섹션의 REC_TAB_MAP과 동일 패턴)
     const MS_TAB_MAP = {
-        material_stock:    'stock',
-        material_shortage: 'shortage',
-        material_surplus:  'surplus',
+        ms_piping:           'piping',
+        ms_valve:            'valve',
+        ms_speciality:       'speciality',
+        ms_others:           'others',
+        material_datahealth: 'datahealth',
     };
 
     window.showSection = function(targetId) {
@@ -651,8 +653,14 @@ function initNavigation() {
 
         if (MS_TAB_MAP[targetId]) {
             document.getElementById('material_status').classList.add('active');
-            initMaterialStatusTabs();
-            switchMaterialStatusTab(MS_TAB_MAP[targetId]);
+            const t = MS_TAB_MAP[targetId];
+            if (t === 'datahealth') {
+                switchMaterialStatusTab('datahealth');
+            } else {
+                _stActiveBulkTab = t;
+                _stockPage = 1;
+                switchMaterialStatusTab('stock');
+            }
             return;
         }
 
@@ -1208,7 +1216,6 @@ function initStockFilters() {
             const forcedCats = _stActiveBulkTab === 'others' ? ['Others'] : ['Pipe', 'Fitting'];
             await ensureInstallQtyMap();
             const rows = _buildStockRows(forcedCats).map(r => ({
-                'PKG':             r.docs.length ? r.docs.join(', ') : '-',
                 'PKG NO':          r.pkgs.length ? r.pkgs.join(', ') : '-',
                 'MatCode':         r.matCode,
                 'Full Description': r.fullDesc,
@@ -1216,14 +1223,17 @@ function initStockFilters() {
                 'Size':            r.size,
                 'Rating':          r.rating,
                 'Unit':            r.unitStr,
-                'Total Received':  r.rec,
-                'Installed':       r.inst,
-                'Ongoing':         r.ong,
-                'Stock (Balance)': r.stock,
+                'BOM':             Math.round(r.bom),
+                'Total Received':  Math.round(r.rec),
+                'Installed':       Math.round(r.inst),
+                'Ongoing':         Math.round(r.ong),
+                'Stock (Balance)': Math.round(r.stock),
+                'Shortage':        Math.round(r.shortage),
+                'Surplus':         Math.round(r.surplus),
                 'Status':          r.stock > 0 ? 'In Stock' : 'Out of Stock',
             }));
             const ws = XLSX.utils.json_to_sheet(rows);
-            ws['!cols'] = [18, 28, 26, 40, 14, 8, 10, 6, 14, 12, 12, 14, 12].map(w => ({ wch: w }));
+            ws['!cols'] = [28, 26, 40, 14, 8, 10, 6, 10, 14, 12, 12, 14, 10, 10, 12].map(w => ({ wch: w }));
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Stock');
             const today = new Date().toISOString().split('T')[0];
@@ -1279,8 +1289,15 @@ function _buildStockRows(forcedCats) {
         (!Array.isArray(forcedCats) || forcedCats.includes(r.category))
     );
 
-    // activeCodes: recMap 기준 (issued만 있는 항목은 재고 0 → 표시 불필요)
-    const activeCodes = [...new Set(Object.keys(recMap))].sort();
+    // BOM 수량(Shortage/Surplus 계산용) — 기존 Material Shortage 화면과 같은 bom_agg 기준(_buildBomMap)
+    const bomMap = _buildBomMap();
+    // activeCodes: 입고된 항목 + 아직 입고 안 된 BOM 항목(Received 0, 전량 Shortage).
+    // PKG/DOC 필터가 걸려 있으면 미입고 항목은 해당 PKG와 무관하므로 제외
+    const unreceived = (fDoc === 'All' && fPkg === 'All')
+        ? Object.keys(bomMap).filter(k => !(k in recMap) && bomMap[k].qty > 0 &&
+            (!Array.isArray(forcedCats) || forcedCats.includes(bomMap[k].category)))
+        : [];
+    const activeCodes = [...new Set([...Object.keys(recMap), ...unreceived])].sort();
 
     // pre-build receiving desc fallback map (O(n) 1회)
     const recDescMap = {};
@@ -1319,6 +1336,9 @@ function _buildStockRows(forcedCats) {
         const inst = _installQtyMap?.[matCode]?.installed || 0;
         const ong  = _installQtyMap?.[matCode]?.ongoing   || 0;
         const stock = Math.max(0, rec - (inst + ong));
+        const bom   = bomMap[matCode]?.qty || 0;
+        const shortage = Math.max(0, bom - rec);
+        const surplus  = Math.max(0, rec - bom);
 
         const mData = masterMap[matCode] || { category: '-', itemDesc: '-', size1: '-' };
         let cat = mData.category && mData.category !== '-' ? mData.category : window.getCategory(mData.itemDesc, matCode);
@@ -1332,8 +1352,16 @@ function _buildStockRows(forcedCats) {
         const docs    = docMap[key] ? [...docMap[key]].sort() : [];
         const pkgs    = pkgMap[key] ? [...pkgMap[key]].sort() : [];
 
-        return { key, matCode, cat, item, matl, fullDesc, size, unitStr, rating, rec, inst, ong, stock, docs, pkgs };
+        return { key, matCode, cat, item, matl, fullDesc, size, unitStr, rating, bom, rec, inst, ong, stock, shortage, surplus, docs, pkgs };
     });
+}
+
+// Material Status 공용: 수량은 정수 표시, Shortage(빨강)/Surplus(파랑)는 해당될 때만 값 표시
+const _qty = n => Math.round(n || 0).toLocaleString();
+function _shortSurplusCells(shortage, surplus) {
+    const sh = Math.round(shortage), su = Math.round(surplus);
+    return `<td style="text-align:center;${sh > 0 ? 'color:#d32f2f;font-weight:700;' : 'color:#999;'}">${sh > 0 ? sh.toLocaleString() : '-'}</td>
+            <td style="text-align:center;${su > 0 ? 'color:#1976d2;font-weight:700;' : 'color:#999;'}">${su > 0 ? su.toLocaleString() : '-'}</td>`;
 }
 
 function renderStockTable(forcedCats, hideMatCode) {
@@ -1353,11 +1381,9 @@ function renderStockTable(forcedCats, hideMatCode) {
 
     const stockRows = display.map(r => {
         const badge = r.stock > 0 ? '<span class="status-badge ok">In Stock</span>' : '<span class="status-badge err">Out of Stock</span>';
-        const docs  = r.docs.length ? r.docs.join('<br>') : '-';
         const pkgs  = r.pkgs.length ? r.pkgs.join('<br>') : '-';
 
         return `<tr>
-            <td>${docs}</td>
             <td>${pkgs}</td>
             <td style="${hideMatCode ? 'padding:0;width:0;overflow:hidden;' : 'font-weight:600;color:var(--color-primary);'}">${hideMatCode ? '' : r.matCode}</td>
             <td>${r.item}</td>
@@ -1365,11 +1391,13 @@ function renderStockTable(forcedCats, hideMatCode) {
             <td>${r.size}</td>
             <td style="text-align:center;">${r.rating}</td>
             <td>${r.unitStr}</td>
-            <td style="text-align:center;">${r.rec.toFixed(2)}</td>
-            <td style="text-align:center;">${r.inst.toFixed(2)}</td>
-            <td style="text-align:center;">${r.ong.toFixed(2)}</td>
-            <td style="font-weight:700;text-align:center;">${r.stock.toFixed(2)}</td>
-            <td>${badge}</td>
+            <td style="text-align:center;">${_qty(r.bom)}</td>
+            <td style="text-align:center;">${_qty(r.rec)}</td>
+            <td style="text-align:center;">${_qty(r.inst)}</td>
+            <td style="text-align:center;">${_qty(r.ong)}</td>
+            <td style="font-weight:700;text-align:center;">${_qty(r.stock)}</td>
+            ${_shortSurplusCells(r.shortage, r.surplus)}
+            <td style="text-align:center;">${badge}</td>
         </tr>`;
     });
     tbody.innerHTML = stockRows.join('');
@@ -1417,23 +1445,23 @@ function ensureIsoInstallStatus() {
 }
 window._stockGoPage = function(p) { _stockPage = p; renderActiveStockTab(); };
 
-let _stActiveBulkTab = 'piping', _stTabsInited = false;
+let _stActiveBulkTab = 'piping';
 
 function _setStockMatCodeCol(visible) {
     const cols = document.querySelectorAll('#stockTable colgroup col');
     const ths  = document.querySelectorAll('#stockTable thead th');
     if (!cols.length) return;
     // null = auto(width 미지정), 0 = 0px(완전 숨김), 숫자 = 해당 px
-    // 순서: PKG, PKG NO, MatCode, Item, Material, Size, Rating, Unit, Received, Installed, Ongoing, Stock, Status
+    // 순서: PKG NO, MatCode, Item, Material, Size, Rating, Unit, BOM, Received, Installed, Ongoing, Stock, Shortage, Surplus, Status
     const W = visible
-        ? [90,  150, 140,  95, 70, 55, 55, 50, 75, 70, 70, 75, 75]
-        : [ 90, 165,   0, 110, 80, 65, 65, 55, 80, 75, 75, 80, 85];
+        ? [175, 175,  90, 65, 55, 65, 45, 65, 70, 70, 70, 70, 70, 70, 95]
+        : [190,   0, 110, 75, 60, 70, 50, 70, 75, 75, 75, 75, 75, 75, 95];
     cols.forEach((c, i) => { c.style.width = W[i] === null ? '' : W[i] + 'px'; });
     // display:none 대신 width:0+padding:0으로 처리 (헤더/데이터 정렬 유지)
-    if (ths[2]) {
-        ths[2].style.padding  = visible ? '' : '0';
-        ths[2].style.overflow = 'hidden';
-        ths[2].textContent    = visible ? 'MatCode' : '';
+    if (ths[1]) {
+        ths[1].style.padding  = visible ? '' : '0';
+        ths[1].style.overflow = 'hidden';
+        ths[1].textContent    = visible ? 'MatCode' : '';
     }
 }
 
@@ -1463,10 +1491,10 @@ function renderActiveStockTab() {
     _setStockMatCodeCol(true);
     if (!_installQtyMap) {
         const tbody = document.querySelector('#stockTable tbody');
-        if (tbody) tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#888;">Loading installation status...</td></tr>';
+        if (tbody) tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#888;">Loading installation status...</td></tr>';
         ensureInstallQtyMap().then(renderActiveStockTab).catch(err => {
             console.error('v_mat_install_qty load failed:', err);
-            if (tbody) tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#e53935;">Failed to load installation status. Reopen the tab to retry.</td></tr>';
+            if (tbody) tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#e53935;">Failed to load installation status. Reopen the tab to retry.</td></tr>';
         });
         return;
     }
@@ -1547,17 +1575,47 @@ function initStockValveFilters() {
     }
 }
 
+// Valve/Speciality 공용 행 — Tag의 ISO 용접 진행 상태(전체 완료=Installed, 일부=Ongoing)를 BOM 수량에 적용,
+// Stock = Received − (Installed + Ongoing), Shortage/Surplus = BOM 대비 Received 과부족
+function _tagStockRowHtml(b, recMap, isoStatus, item, size, rating) {
+    const rec  = recMap[b.tag] || 0;
+    const bom  = parseFloat(b.qty) || 0;
+    const st   = isoStatus[b.iso_dwg_no];
+    const inst = st === 'Installed' ? bom : 0;
+    const ong  = st === 'Ongoing'   ? bom : 0;
+    const stock = Math.max(0, rec - (inst + ong));
+    const badge = stock > 0 ? '<span class="status-badge ok">In Stock</span>' : '<span class="status-badge err">Out of Stock</span>';
+    return `<tr>
+            <td style="text-align:center;font-weight:600;">${b.tag || '-'}</td>
+            <td style="text-align:center;">${b.system || '-'}</td>
+            <td style="text-align:center;">${b.iso_dwg_no || '-'}</td>
+            <td style="text-align:center;">${b.line_no || '-'}</td>
+            <td style="text-align:center;">${item}</td>
+            <td style="text-align:center;">${b.mat1 || '-'}</td>
+            <td style="text-align:center;">${b.mat2 || '-'}</td>
+            <td style="text-align:center;">${size}</td>
+            <td style="text-align:center;">${rating}</td>
+            <td style="text-align:center;">${_qty(bom)}</td>
+            <td style="text-align:center;">${_qty(rec)}</td>
+            <td style="text-align:center;">${_qty(inst)}</td>
+            <td style="text-align:center;">${_qty(ong)}</td>
+            <td style="text-align:center;font-weight:700;">${_qty(stock)}</td>
+            ${_shortSurplusCells(Math.max(0, bom - rec), Math.max(0, rec - bom))}
+            <td style="text-align:center;">${badge}</td>
+        </tr>`;
+}
+
 async function renderValveStockTable() {
     const tbody = document.querySelector('#stockValveTable tbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="17" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
     let bomRows, isoStatus;
     try {
         [bomRows, isoStatus] = await Promise.all([loadTagStockBom('Valve'), ensureIsoInstallStatus()]);
     } catch (err) {
         console.error('Valve stock load failed:', err);
-        tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;color:#e53935;">Failed to load installation status. Reopen the tab to retry.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="17" style="text-align:center;padding:20px;color:#e53935;">Failed to load installation status. Reopen the tab to retry.</td></tr>';
         return;
     }
     const { recMap } = buildTagRecvMaps('Valve', bomRows);
@@ -1583,35 +1641,10 @@ async function renderValveStockTable() {
     const start = (_stockPage - 1) * PAGE_SIZE;
     const display = filtered.slice(start, start + PAGE_SIZE);
 
-    tbody.innerHTML = display.map(b => {
-        const rec = recMap[b.tag] || 0;
-        // 해당 Tag의 ISO 용접 진행 상태 — 전체 완료=Installed, 일부 완료=Ongoing (BOM 수량 기준)
-        const st   = isoStatus[b.iso_dwg_no];
-        const bq   = parseFloat(b.qty) || 0;
-        const inst = st === 'Installed' ? bq : 0;
-        const ong  = st === 'Ongoing'   ? bq : 0;
-        const stock = Math.max(0, rec - (inst + ong));
-        const badge = stock > 0 ? '<span class="status-badge ok">In Stock</span>' : '<span class="status-badge err">Out of Stock</span>';
-        const item = window.extractItemFromDesc(b.full_description);
-        const rating = getRatingForMatCode(null, null, b.full_description);
-        const size = window.extractDnSizeFromDesc(b.full_description) || '-';
-        return `<tr>
-            <td style="text-align:center;font-weight:600;">${b.tag || '-'}</td>
-            <td style="text-align:center;">${b.system || '-'}</td>
-            <td style="text-align:center;">${b.iso_dwg_no || '-'}</td>
-            <td style="text-align:center;">${b.line_no || '-'}</td>
-            <td style="text-align:center;">${item}</td>
-            <td style="text-align:center;">${b.mat1 || '-'}</td>
-            <td style="text-align:center;">${b.mat2 || '-'}</td>
-            <td style="text-align:center;">${size}</td>
-            <td style="text-align:center;">${rating}</td>
-            <td style="text-align:center;">${rec.toFixed(2)}</td>
-            <td style="text-align:center;">${inst.toFixed(2)}</td>
-            <td style="text-align:center;">${ong.toFixed(2)}</td>
-            <td style="text-align:center;font-weight:700;">${stock.toFixed(2)}</td>
-            <td style="text-align:center;">${badge}</td>
-        </tr>`;
-    }).join('');
+    tbody.innerHTML = display.map(b => _tagStockRowHtml(b, recMap, isoStatus,
+        window.extractItemFromDesc(b.full_description),
+        window.extractDnSizeFromDesc(b.full_description) || '-',
+        getRatingForMatCode(null, null, b.full_description))).join('');
 
     renderPagination('stockValvePagination', _stockPage, totalPages, '_stockGoPage');
 }
@@ -1649,10 +1682,17 @@ function initStockSpecialityFilters() {
 async function renderSpecialityStockTable() {
     const tbody = document.querySelector('#stockSpecialityTable tbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="17" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
-    const bomRows = await loadTagStockBom('Speciality');
-    const { recMap, issMap } = buildTagRecvMaps('Speciality', bomRows);
+    let bomRows, isoStatus;
+    try {
+        [bomRows, isoStatus] = await Promise.all([loadTagStockBom('Speciality'), ensureIsoInstallStatus()]);
+    } catch (err) {
+        console.error('Speciality stock load failed:', err);
+        tbody.innerHTML = '<tr><td colspan="17" style="text-align:center;padding:20px;color:#e53935;">Failed to load installation status. Reopen the tab to retry.</td></tr>';
+        return;
+    }
+    const { recMap } = buildTagRecvMaps('Speciality', bomRows);
 
     const search  = (document.getElementById('stockSpecialitySearch')?.value || '').trim().toUpperCase();
     const itemF   = document.getElementById('stockSpecialityItemFilter')?.value || 'All';
@@ -1676,51 +1716,24 @@ async function renderSpecialityStockTable() {
     const display = filtered.slice(start, start + PAGE_SIZE);
 
     tbody.innerHTML = display.map(b => {
-        const rec = recMap[b.tag] || 0;
-        const iss = issMap[b.tag] || 0;
-        const stock = Math.max(0, rec - iss);
-        const item = window.extractItemFromDesc(b.full_description);
         const { size, rating } = window.parseSpecialityDesc(b.full_description);
-        return `<tr>
-            <td style="text-align:center;font-weight:600;">${b.tag || '-'}</td>
-            <td style="text-align:center;">${b.system || '-'}</td>
-            <td style="text-align:center;">${b.iso_dwg_no || '-'}</td>
-            <td style="text-align:center;">${b.line_no || '-'}</td>
-            <td style="text-align:center;">${item}</td>
-            <td style="text-align:center;">${b.mat1 || '-'}</td>
-            <td style="text-align:center;">${b.mat2 || '-'}</td>
-            <td style="text-align:center;">${size}</td>
-            <td style="text-align:center;">${rating}</td>
-            <td style="text-align:center;">${rec.toFixed(2)}</td>
-            <td style="text-align:center;font-weight:700;">${stock.toFixed(2)}</td>
-        </tr>`;
+        return _tagStockRowHtml(b, recMap, isoStatus, window.extractItemFromDesc(b.full_description), size, rating);
     }).join('');
 
     renderPagination('stockSpecialityPagination', _stockPage, totalPages, '_stockGoPage');
 }
 
-let _msActiveTab = 'stock'; // 'stock' | 'shortage' | 'surplus' | 'datahealth'
-let _msTabsInited = false;
-function initMaterialStatusTabs() {
-    if (_msTabsInited) return;
-    _msTabsInited = true;
-    document.querySelectorAll('.ms-tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => switchMaterialStatusTab(btn.dataset.tab));
-    });
-}
-// Shortage/Surplus는 별도 사이드바 항목(2026-08-07)이라 STOCK/DATA HEALTH 탭바를 숨기고
-// 페이지 제목도 진입 경로에 맞게 바꿔준다 — 물리적으로는 #material_status 섹션 하나를 공유.
+let _msActiveTab = 'stock'; // 'stock' | 'datahealth' ('shortage'/'surplus' 패널은 사이드바 메뉴 삭제로 현재 진입 경로 없음)
+// 사이드바 진입 경로(카테고리/Data Health)에 맞게 페이지 제목을 바꿔준다 — 물리적으로는 #material_status 섹션 하나를 공유.
 const MS_PAGE_INFO = {
-    stock:      { title: 'Material Stock',    sub: 'BOM vs Received/Issued/Stock status.', showTabBar: true },
-    datahealth: { title: 'Material Stock',    sub: 'Data quality checks — Tag matching, bucket-tag regression, unregistered MatCode, PKG without status.', showTabBar: true },
-    shortage:   { title: 'Material Shortage', sub: 'Items where Received quantity falls short of BOM.', showTabBar: false },
-    surplus:    { title: 'Material Surplus',  sub: 'Items where Received quantity exceeds BOM.', showTabBar: false },
+    stock:      { title: 'Material Status', sub: 'BOM vs Received / Installed / Stock status.' },
+    datahealth: { title: 'Data Health',     sub: 'Data quality checks — Tag matching, bucket-tag regression, unregistered MatCode, PKG without status.' },
+    shortage:   { title: 'Material Shortage', sub: 'Items where Received quantity falls short of BOM.' },
+    surplus:    { title: 'Material Surplus',  sub: 'Items where Received quantity exceeds BOM.' },
 };
+const MS_CAT_LABEL = { piping: 'Piping', valve: 'Valve', speciality: 'Speciality', others: 'Others' };
 function switchMaterialStatusTab(tab) {
     _msActiveTab = tab;
-    document.querySelectorAll('.ms-tab-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.tab === tab);
-    });
     document.getElementById('msPanelStock').style.display      = tab === 'stock'      ? '' : 'none';
     document.getElementById('msPanelShortage').style.display   = tab === 'shortage'   ? '' : 'none';
     document.getElementById('msPanelSurplus').style.display    = tab === 'surplus'    ? '' : 'none';
@@ -1729,14 +1742,12 @@ function switchMaterialStatusTab(tab) {
     const info = MS_PAGE_INFO[tab] || MS_PAGE_INFO.stock;
     const titleEl = document.getElementById('msPageTitle');
     const subEl   = document.getElementById('msPageSubtitle');
-    const tabBar  = document.getElementById('msTabBar');
-    if (titleEl) titleEl.textContent = info.title;
+    if (titleEl) titleEl.textContent = tab === 'stock' ? `${info.title} — ${MS_CAT_LABEL[_stActiveBulkTab] || ''}` : info.title;
     if (subEl)   subEl.textContent   = info.sub;
-    if (tabBar)  tabBar.style.display = info.showTabBar ? '' : 'none';
 
     if (tab === 'stock') {
         initStockFilters();
-        initStockTabs();
+        renderActiveStockTab();
     } else if (tab === 'shortage') {
         syncShortageData();
         if (!shortageRefreshTimer) {
@@ -1752,20 +1763,6 @@ function switchMaterialStatusTab(tab) {
         clearInterval(shortageRefreshTimer);
         shortageRefreshTimer = null;
     }
-}
-function initStockTabs() {
-    if (_stTabsInited) { renderActiveStockTab(); return; }
-    _stTabsInited = true;
-    document.querySelectorAll('.st-bulk-tab').forEach(btn => {
-        btn.addEventListener('click', () => {
-            _stActiveBulkTab = btn.dataset.tab;
-            document.querySelectorAll('.st-bulk-tab').forEach(b => {
-                b.classList.toggle('active', b === btn);
-            });
-            _stockPage = 1; renderActiveStockTab();
-        });
-    });
-    renderActiveStockTab();
 }
 
 // --- Material Summary (독립 사이드바 섹션, Item 단위 현황: Piping/Fitting/Valve/Speciality/Support/Others) ---

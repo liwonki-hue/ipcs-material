@@ -36,6 +36,13 @@
                  <div class="section-title">Dashboard</div>
                  <div class="nav-item active" data-target="dashboard"><i class="fas fa-chart-pie"></i> Overview</div>
 
+                 <div class="section-title">Material Status</div>
+                 <div class="nav-item" data-target="material_summary"><i class="fas fa-list-check"></i> Material Summary</div>
+                 <div class="nav-item" data-target="ms_piping"><i class="fas fa-stream"></i> Piping</div>
+                 <div class="nav-item" data-target="ms_valve"><i class="fas fa-faucet"></i> Valve</div>
+                 <div class="nav-item" data-target="ms_speciality"><i class="fas fa-star"></i> Speciality</div>
+                 <div class="nav-item" data-target="ms_others"><i class="fas fa-bolt"></i> Others</div>
+
                  <div class="section-title">Finding</div>
                  <div class="nav-item" data-target="issue"><i class="fas fa-file-signature"></i> Material Finding</div>
 
@@ -54,14 +61,11 @@
                  <div class="nav-item" data-target="rec_tag_support"><i class="fas fa-tools"></i> Support</div>
                  <div class="nav-item" data-target="rec_tag_spare"><i class="fas fa-box-archive"></i> Spare</div>
 
-                 <div class="section-title">Material Status</div>
-                 <div class="nav-item" data-target="material_summary"><i class="fas fa-list-check"></i> Material Summary</div>
-                 <div class="nav-item" data-target="material_stock"><i class="fas fa-warehouse"></i> Material Stock</div>
-                 <div class="nav-item" data-target="material_shortage"><i class="fas fa-exclamation-triangle"></i> Material Shortage</div>
-                 <div class="nav-item" data-target="material_surplus"><i class="fas fa-boxes"></i> Material Surplus</div>
-
                  <div class="section-title">Logistics</div>
                  <div class="nav-item" data-target="shipping"><i class="fas fa-ship"></i> Shipping / Custom Clearance</div>
+
+                 <div class="section-title">Data Check</div>
+                 <div class="nav-item" data-target="material_datahealth"><i class="fas fa-heart-pulse"></i> Data Health</div>
              </div>
 
          </aside>
@@ -1617,15 +1621,9 @@
             <section id="material_status" class="view-section">
                 <div class="page-header">
                      <div>
-                         <h1 id="msPageTitle">Material Stock</h1>
-                         <p class="subtitle" id="msPageSubtitle">BOM vs Received/Issued/Stock status.</p>
+                         <h1 id="msPageTitle">Material Status</h1>
+                         <p class="subtitle" id="msPageSubtitle">BOM vs Received / Installed / Stock status.</p>
                      </div>
-                 </div>
-
-                 <!-- Material Status Tab bar (Stock/Data Health만 — Shortage/Surplus는 별도 사이드바 항목으로 분리됨) -->
-                 <div id="msTabBar" class="tab-bar">
-                     <button class="ms-tab-btn tab-btn active" data-tab="stock">STOCK</button>
-                     <button class="ms-tab-btn tab-btn" data-tab="datahealth">DATA HEALTH</button>
                  </div>
 
                  <div id="msPanelStock">
@@ -1680,14 +1678,6 @@
                      </div>
                  </div>
 
-                 <!-- Bulk Sub-tabs: Piping | Others | Valve -->
-                 <div class="tab-bar tab-bar-sub">
-                     <button class="st-bulk-tab tab-btn tab-btn-sub active" data-tab="piping">Piping</button>
-                     <button class="st-bulk-tab tab-btn tab-btn-sub" data-tab="others">Others</button>
-                     <button class="st-bulk-tab tab-btn tab-btn-sub" data-tab="valve">Valve</button>
-                     <button class="st-bulk-tab tab-btn tab-btn-sub" data-tab="speciality">Speciality</button>
-                 </div>
-
                  <!-- Stock Table Panel (Piping/Others) -->
                  <div id="stTablePanel" class="panel data-panel">
                      <div class="panel-header">
@@ -1697,23 +1687,11 @@
                      <div class="table-responsive">
                          <table class="data-table" id="stockTable" style="table-layout:fixed;width:100%;">
                              <colgroup>
-                                 <col style="width:90px;">
-                                 <col style="width:150px;">
-                                 <col style="width:140px;">
-                                 <col style="width:70px;">
-                                 <col style="width:95px;">
-                                 <col style="width:70px;">
-                                 <col style="width:55px;">
-                                 <col style="width:55px;">
-                                 <col style="width:50px;">
-                                 <col style="width:75px;">
-                                 <col style="width:70px;">
-                                 <col style="width:75px;">
-                                 <col style="width:75px;">
+                                 <col><col><col><col><col><col><col><col>
+                                 <col><col><col><col><col><col><col>
                              </colgroup>
                              <thead>
                                  <tr>
-                                     <th>PKG</th>
                                      <th>PKG NO</th>
                                      <th>MatCode</th>
                                      <th>Item</th>
@@ -1721,11 +1699,14 @@
                                      <th>Size</th>
                                      <th>Rating</th>
                                      <th>Unit</th>
+                                     <th style="text-align:center;">BOM</th>
                                      <th style="white-space:normal;text-align:center;">Total<br>Received</th>
                                      <th style="text-align:center;">Installed</th>
                                      <th style="text-align:center;">Ongoing</th>
                                      <th style="white-space:normal;text-align:center;">Stock<br>(Balance)</th>
-                                     <th>Status</th>
+                                     <th style="text-align:center;">Shortage</th>
+                                     <th style="text-align:center;">Surplus</th>
+                                     <th style="text-align:center;">Status</th>
                                  </tr>
                              </thead>
                              <tbody></tbody>
@@ -1768,14 +1749,7 @@
                          <span id="stockValveCountLabel" style="font-size:11px; color:#666;"></span>
                      </div>
                      <div class="table-responsive">
-                         <table class="data-table" id="stockValveTable" style="table-layout:fixed;width:100%;font-size:0.85em;">
-                             <colgroup>
-                                 <col style="width:8%;"><col style="width:5%;"><col style="width:12%;">
-                                 <col style="width:10%;"><col style="width:9%;"><col style="width:6%;">
-                                 <col style="width:7%;"><col style="width:5%;"><col style="width:6%;">
-                                 <col style="width:6%;"><col style="width:6%;"><col style="width:6%;">
-                                 <col style="width:6%;"><col style="width:8%;">
-                             </colgroup>
+                         <table class="data-table tag-stock-table" id="stockValveTable" style="width:100%;font-size:0.85em;">
                              <thead>
                                  <tr>
                                      <th style="text-align:center;">Tag</th>
@@ -1787,10 +1761,13 @@
                                      <th style="text-align:center;">Mat 2</th>
                                      <th style="text-align:center;">Size</th>
                                      <th style="text-align:center;">Rating</th>
+                                     <th style="text-align:center;">BOM</th>
                                      <th style="text-align:center;">Received</th>
                                      <th style="text-align:center;">Installed</th>
                                      <th style="text-align:center;">Ongoing</th>
                                      <th style="text-align:center;">Stock</th>
+                                     <th style="text-align:center;">Shortage</th>
+                                     <th style="text-align:center;">Surplus</th>
                                      <th style="text-align:center;">Status</th>
                                  </tr>
                              </thead>
@@ -1835,13 +1812,7 @@
                          <span id="stockSpecialityCountLabel" style="font-size:11px; color:#666;"></span>
                      </div>
                      <div class="table-responsive">
-                         <table class="data-table" id="stockSpecialityTable" style="table-layout:fixed;width:100%;font-size:0.85em;">
-                             <colgroup>
-                                 <col style="width:9%;"><col style="width:5%;"><col style="width:12%;">
-                                 <col style="width:9%;"><col style="width:10%;"><col style="width:7%;">
-                                 <col style="width:8%;"><col style="width:6%;"><col style="width:7%;">
-                                 <col style="width:13%;"><col style="width:14%;">
-                             </colgroup>
+                         <table class="data-table tag-stock-table" id="stockSpecialityTable" style="width:100%;font-size:0.85em;">
                              <thead>
                                  <tr>
                                      <th style="text-align:center;">Tag</th>
@@ -1853,8 +1824,14 @@
                                      <th style="text-align:center;">Mat 2</th>
                                      <th style="text-align:center;">Size</th>
                                      <th style="text-align:center;">Rating</th>
+                                     <th style="text-align:center;">BOM</th>
                                      <th style="text-align:center;">Received</th>
+                                     <th style="text-align:center;">Installed</th>
+                                     <th style="text-align:center;">Ongoing</th>
                                      <th style="text-align:center;">Stock</th>
+                                     <th style="text-align:center;">Shortage</th>
+                                     <th style="text-align:center;">Surplus</th>
+                                     <th style="text-align:center;">Status</th>
                                  </tr>
                              </thead>
                              <tbody></tbody>
