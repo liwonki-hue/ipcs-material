@@ -1,0 +1,48 @@
+# Packing List / BOM 등록 규칙 (누적 정리, 2026-12-05 기준)
+
+Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB에 등록한다. 새로 결정된 규칙은 이 문서에 추가한다.
+모든 쓰기 작업은 **백업(xlsx) → 반영 → 건수 검증 → Data Check 카드 확인** 순서로 하고, 스크립트는 `scratch/`에 남긴다.
+
+## 0. 공통
+- DB 쓰기는 `.env`의 `SUPABASE_DB_URL`(psycopg2, 파라미터 바인딩). 정규식·백슬래시가 들어간 SQL은 `python -c`로 실행하지 말고 `.py` 파일로 실행.
+- 판단이 필요한 값(플랜지 RF/FF, 신규 MatCode, 대체 자재)은 추정하지 말고 사용자 확인.
+
+## 1. Packing List 등록
+### 1-1. 공통
+- 패키지 접두어로 카테고리 판별: `SUR`=Support, `EP`=Speciality(미태그 부속), `SBP`/`LBP`=Pipe·Fitting·Others, `VLV`=Valve.
+- `receiving.doc_no`는 항상 `PGU-DE-XXXX` 전체 포맷, `pkg_no`도 원본 전체 포맷.
+- `receiving.id`는 auto-increment가 아님 → `max(id)+1`부터 수동 채번.
+- 등록 후 Shipping 화면에 패키지가 보이는지 확인(상태 입력은 사용자).
+
+### 1-2. Pipe / Fitting / Others (MatCode 매칭)
+1. `python tools/matcode_gate.py check <PL.xlsx> --desc-col <설명열> [--code-col <코드열>]` → `<PL>_MATCODE_CHECK.xlsx`
+2. REVIEW 행만 사용자 확인. 신규 코드는 `matcode_master`에 추가(마스터 규칙: `ITEM-MATL-SIZE-RATING-ET`, D코드=인치×10, 플랜지는 항상 Class, GSKT/STB 전용 포맷).
+3. 등록 후 `python tools/matcode_gate.py learn`(대응표 `matcode_alias` 갱신).
+- 플랜지 RF/FF: 설명에 표기 없으면 Supply List에서 Tag 조회(최신 배치 Tag가 파일에 있는지 먼저 확인), 없으면 사용자 확인.
+- L-grade(304L/316L) 입고분이 일반 grade(304/316) BOM에 대응되면 일반 grade 코드로 등록(304L→304 대용 인정, 2026-12-05). **반대 방향(일반 grade를 L-grade BOM에)은 설계 승인 없이는 같은 코드로 합치지 않음.**
+- Insulation Kit은 MatCode 불필요.
+- `rating` 열도 채움(예: `SCH 40`, `CL150`).
+
+### 1-3. Valve / Speciality (Tag 매칭, MatCode 미생성)
+- `mat_code`는 항상 NULL, Tag로만 BOM과 매칭.
+- Tag 없는 부속품은 `{PKG NO}-ACC-{nnn}` 유니크 Tag, `parent_tag`=PKG NO.
+- Speciality의 Tagged/Untagged 구분은 `parent_tag IS NULL` 기준.
+- Shortage가 이상하면 Tag 오류보다 Packing List 누락부터 패키지 단위로 대조.
+
+### 1-4. Support
+- `support_receiving`과 함께 `support_packing_list`에 패키지당 1행(description, qty 합계, unit) 필수 — 빠지면 Shipping에서만 안 보임.
+- 불변식: `support_receiving`의 모든 행은 pkg를 가짐(NULL이면 버그).
+- `SB BULK-N` 같은 무태그 행: `system='BULK'`, `support_tag=NULL`, 원본 식별자는 `id_no`.
+- System/ISO/Type은 Tag 문자열에서 파싱 불가 → ipcs-drawing `drawing.support_latest`와 Tag 매칭으로 채움.
+- Bulk 자재는 Item+Matl+Size 텍스트 완전일치로 집계되므로 표기를 기존 BOM과 맞춤.
+
+## 2. BOM 등록 (전체 교체)
+- **ISO 유효성 기준: ipcs-control(Joint Master) 또는 ipcs-drawing(최신 Rev)에 있는 ISO가 정답.**
+  - ipcs-drawing에서 최신 Rev가 **VOID인 도면은 삭제된 도면 → BOM에서 제외**.
+  - ISO 이름은 시트번호(`-1`, `-2`…)까지 정확히 일치해야 함. 시트번호가 빠진 경우 해당 ISO의 시트가 1장뿐이면 그 시트로 확정, 여러 장이면 도면 OCR(Tag 정확일치)로 확정 — 라인번호만으로 추정 금지.
+  - 두 곳 모두에 없는 ISO(예: `(TEMP)`)는 등록 전 목록으로 사용자 확인.
+- **교체 시 이전 BOM에서 보정한 값 재적용**: Valve/Speciality Tag→ISO(도면 OCR 매칭 결과 `match_result.json`), Speciality 시트번호 보정. 새 BOM 원본이 같은 오류를 갖고 있으면 그대로 다시 들어오므로 등록 스크립트에서 다시 적용.
+- MatCode: Pipe/Fitting/Others는 `tools/matcode_gate.py`의 `Gate.review()`로 설명과 대조, Valve/Speciality는 NULL.
+- mat1/mat2: mat1=재질등급(Pipe/Fitting: CS/SS/ALLOY, Others: S/S(304)/S/S(316)/HDG/ALLOY), mat2=실규격.
+- 등록 후 확인: `v_iso_joint_unmatched`(Data Check "ISO vs Joint Master"), Material Status Shortage/Surplus 건수 변화, `bom_mat12_agg`(일반 뷰, 자동 반영).
+- 기존 BOM은 반드시 전체 백업 후 교체.
