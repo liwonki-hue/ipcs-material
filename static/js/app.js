@@ -1141,7 +1141,8 @@ function initStockFilters() {
     function refreshStockMatlOptions(cat) {
         if (!stockMatlEl) return;
         const src = cat === 'All' ? db.receiving : db.receiving.filter(r => (r.category || '') === cat);
-        const matls = [...new Set(src.map(r => (r.matCode || '').split('-')[1]).filter(Boolean))].sort();
+        const order = ['CS', 'SS', 'ALLOY'];
+        const matls = [...new Set(src.map(r => stockMaterialClass(r.matCode)).filter(Boolean))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
         stockMatlEl.innerHTML = '<option value="All">All Materials</option>' + matls.map(m => `<option value="${m}">${m}</option>`).join('');
     }
     function refreshStockSizeOptions(cat, item) {
@@ -1266,6 +1267,21 @@ function buildRecvMaps(filterFn) {
 // "화면엔 카테고리/필터 걸었는데 Export는 전체가 나오는" 불일치를 원천 차단
 // Material Status "Piping" 통합 화면(Pipe/Fitting/Others) 대상 카테고리 (Others는 조회 빈도가 낮아 표 맨 아래로 정렬)
 const STOCK_BULK_CATS = ['Pipe', 'Fitting', 'Others'];
+// MatCode 재질 세그먼트 → 재질 구분(CS/SS/ALLOY). 볼트(STB-A193-Bxxx)는 등급으로 판단: B7=CS, B8/B8M=SS, B16=ALLOY
+function stockMaterialClass(matCode) {
+    const seg = (matCode || '').split('-');
+    const m = seg[1] || '';
+    if (m === 'A193') {
+        const g = seg[2] || '';
+        if (g.startsWith('B8')) return 'SS';
+        if (g.startsWith('B16')) return 'ALLOY';
+        return g ? 'CS' : '';
+    }
+    if (m.startsWith('CS') || m === 'A53B') return 'CS';
+    if (m.startsWith('SS') || m.startsWith('SW3') || /^S\d/.test(m)) return 'SS';
+    if (m.startsWith('AS')) return 'ALLOY';
+    return '';
+}
 function _buildStockRows(forcedCats) {
     // Filter values
     const search   = (document.getElementById('stockSearch')    ?.value || '').toLowerCase();
@@ -1324,7 +1340,7 @@ function _buildStockRows(forcedCats) {
         const mData = masterMap[matCode] || {};
         let cat  = mData.category && mData.category !== '-' ? mData.category : window.getCategory(mData.itemDesc, matCode);
         const item = window.extractItemFromMatCode(matCode);
-        const matl = (matCode.split('-')[1]) || '-';
+        const matl = stockMaterialClass(matCode) || '-';
         const fullDesc = db.bomDesc[matCode] || recDescMap[matCode] || '-';
         const size = sizeOverride || window.getEffectiveSize(matCode, fullDesc, mData.size1);
         const rating = getRatingForMatCode(matCode, masterMap);
@@ -1774,7 +1790,7 @@ const MS_PAGE_INFO = {
     shortage:   { title: 'Material Shortage', sub: 'Items where Received quantity falls short of BOM.' },
     surplus:    { title: 'Material Surplus',  sub: 'Items where Received quantity exceeds BOM.' },
 };
-const MS_CAT_LABEL = { piping: 'Piping', valve: 'Valve', speciality: 'Speciality', support: 'Support' };
+const MS_CAT_LABEL = { piping: 'Piping/Fitting/Others', valve: 'Valve', speciality: 'Speciality', support: 'Support' };
 function switchMaterialStatusTab(tab) {
     _msActiveTab = tab;
     document.getElementById('msPanelStock').style.display      = tab === 'stock'      ? '' : 'none';
