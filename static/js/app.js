@@ -1144,7 +1144,7 @@ function initStockFilters() {
         // Mat 1/Mat 2 후보는 BOM(bom_mat12_agg) 기준 — 맵이 아직 없으면 빈 목록(로드 후 재호출됨)
         const src = cat === 'All' ? db.receiving : db.receiving.filter(r => (r.category || '') === cat);
         const masterMap = _buildMasterMap();
-        const m12s = src.map(r => getMat12WithFallback(r.matCode, masterMap, _stockMat12Map || {}));
+        const m12s = src.map(r => _stockMat12(r.matCode, masterMap));
         const opts = (el, key) => {
             if (!el) return;
             const vals = [...new Set(m12s.map(m => m[key]).filter(v => v && v !== '-'))].sort();
@@ -1287,6 +1287,16 @@ async function ensureStockMat12Map() {
     _stockMat12Map = m;
     return m;
 }
+// Material Status 전용 Mat 1/Mat 2: Others의 Mat 1을 CS/SS 두 가지로 묶음
+// (S/S (304·316)→SS, HDG(A193-B7 도금 볼트)→CS). Mat 2가 빈 가스켓은 304/316 구분을 Mat 2(SS304/SS316)에 남김
+function _stockMat12(matCode, masterMap) {
+    const r = getMat12WithFallback(matCode, masterMap, _stockMat12Map || {});
+    let mat1 = r.mat1 || '-', mat2 = r.mat2 || '-';
+    const ss = /^S\/S\s*\((\d+)\)/.exec(mat1);
+    if (ss) { mat1 = 'SS'; if (mat2 === '-') mat2 = 'SS' + ss[1]; }
+    else if (mat1 === 'HDG') mat1 = 'CS';
+    return { mat1, mat2 };
+}
 function _buildStockRows(forcedCats) {
     // Filter values
     const search   = (document.getElementById('stockSearch')    ?.value || '').toLowerCase();
@@ -1346,7 +1356,7 @@ function _buildStockRows(forcedCats) {
         const mData = masterMap[matCode] || {};
         let cat  = mData.category && mData.category !== '-' ? mData.category : window.getCategory(mData.itemDesc, matCode);
         const item = window.extractItemFromMatCode(matCode);
-        const m12 = getMat12WithFallback(matCode, masterMap, _stockMat12Map || {});
+        const m12 = _stockMat12(matCode, masterMap);
         const fullDesc = db.bomDesc[matCode] || recDescMap[matCode] || '-';
         const size = sizeOverride || window.getEffectiveSize(matCode, fullDesc, mData.size1);
         const rating = getRatingForMatCode(matCode, masterMap);
@@ -1376,8 +1386,7 @@ function _buildStockRows(forcedCats) {
         let cat = mData.category && mData.category !== '-' ? mData.category : window.getCategory(mData.itemDesc, matCode);
         if (cat === 'Valve' && valveTagCatMap[matCode]) cat = valveTagCatMap[matCode];
         const item    = mData.itemDesc || '-';
-        const m12     = getMat12WithFallback(matCode, masterMap, _stockMat12Map || {});
-        const mat1    = m12.mat1 || '-', mat2 = m12.mat2 || '-';
+        const { mat1, mat2 } = _stockMat12(matCode, masterMap);
         const fullDesc = db.bomDesc[matCode] || recDescMap[matCode] || '-';
         const size    = sizeOverride || window.getEffectiveSize(matCode, fullDesc, mData.size1);
         const unitStr = bomLookup[matCode]?.unit || 'EA';
