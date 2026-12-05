@@ -53,3 +53,16 @@ Plan: 2026-09-27 전체 점검 보고서의 개선안을 적용. 사용자 결�
 - [x] 안정성: BOM 필터 탭 빠른 전환 경쟁 조건 가드
 - [x] 전 기능 검증: 사이드바 16항목·BOM 9탭·Stock 하위탭·Data Health·Finding 검색·Shipping·Export 3종, 콘솔 오류 0
 - [x] semantic commit + push
+
+# Checklist — 매칭 보강 (2026-12-05, 추천 2-1·2-2·3-1)
+
+Plan: 설계·Vendor MatCode 불일치와 ISO 이름 불일치로 인한 Stock 오차를 줄인다.
+
+- [x] 3-1 BOM ISO vs Joint Master 불일치 원인 분석 (342장: 시트번호 누락 328, Joint Master에 없음 14)
+- [x] 3-1 시트가 1장뿐인 Speciality ISO 230장(261행) 시트번호 보정 (백업 후)
+- [x] 3-1 Data Check "ISO vs Joint Master" 카드 + `v_iso_joint_unmatched` 뷰
+- [ ] 3-1 시트가 여러 장인 98장 + ISO 없는 Valve 1,173행 → Valve OCR 스윕 완료 후 Tag로 확정
+- [x] 2-1 감사 규칙을 `tools/matcode_rules.py`로 분리 (감사 결과 동일 확인)
+- [x] 2-1 `tools/matcode_gate.py check` — PL 행별 MatCode 추천·규칙 검사 리포트
+- [x] 2-2 `matcode_alias` 대응표 + `learn` 명령 (bom/receiving 확정쌍 학습, 충돌 제외)
+- [ ] 2-2 learn 실행 결과 확인 / check CLI 시험 / 커밋

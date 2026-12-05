@@ -42,3 +42,9 @@
 - BOM 탭 전환마다 해당 카테고리 전체(Pipe 2.15만/Fitting 2.2만 행)를 재조회해 Mat1/Mat2만 뽑던 것을 `getBomFilterOpts(cat)` 캐시로 교체(동기화 시 `invalidateBomFilterOpts()`). 실패한 조회는 캐시하지 않음. 응답 순서가 뒤바뀌어 다른 탭 드롭다운을 덮는 경쟁 조건은 `_bomFilterSeq` 가드로 방지.
 - `app.py`: `/static/vendor/*`만 `Cache-Control: public, max-age=604800`. 앱 코드(app.js/style.css)는 기존대로 no-cache(+`?v=`). **라이브러리 교체 시 파일명 또는 ?v= 변경 필요.** gzip/brotli는 이미 적용 중(브라우저 기준 app.js 409KB→91KB).
 - 재조사 불필요: JS 미사용 함수 0건, `.limit()` row cap은 2026-09-28 전수 확인 완료.
+
+## 매칭 보강 (2026-12-05, 추천 2-1·2-2·3-1)
+- PL 등록은 화면 기능이 아니라 Claude가 스크립트로 처리해 왔으므로, "등록 전 검증"은 UI가 아니라 재사용 도구 `tools/matcode_gate.py`로 구현. **신규 PL 등록 절차: ① `check <PL.xlsx>`로 리포트 → REVIEW 행만 사용자 확인 → ② 등록 → ③ `learn`**.
+- 추천 순서: 대응표(`matcode_alias`, 설명을 영숫자만 남겨 정규화한 키) → 규칙(품목·재질·사이즈로 마스터 검색, Rating 완전일치 우선 → 동등 관례) → 못 정하면 추천하지 않고 REVIEW. 규칙만으로 기존 입고 704개 설명 중 658개 정확, **오추천 0건**. 미결정은 주로 플랜지 RF/FF(설명에 면 형식 표기가 없으면 근거가 없어 일부러 결정하지 않음).
+- `matcode_alias`는 스크립트(SUPABASE_DB_URL) 전용이라 RLS를 켜고 정책을 두지 않음(anon 접근 불가). 같은 설명이 서로 다른 코드로 들어간 경우는 학습에서 제외하고 충돌로 출력.
+- ISO 불일치 대부분은 Speciality ISO의 시트번호 누락. 시트 1장뿐인 것만 자동 확정, 여러 장인 것은 추정 금지(Valve와 같은 원칙) → OCR 결과로 확정 예정.
