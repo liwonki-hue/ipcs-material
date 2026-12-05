@@ -2173,7 +2173,7 @@ function exportHealthList(rows, columns, sheetName, filenamePrefix) {
     XLSX.writeFile(wb, `${filenamePrefix}_Export_${today}.xlsx`);
 }
 
-let _dhRows = { valve: [], support: [], bucket: [], newmat: [], nostatus: [] };
+let _dhRows = { valve: [], support: [], bucket: [], newmat: [], nostatus: [], isojm: [] };
 let _dhInited = false;
 
 function _dhSetCard(key, count, subText) {
@@ -2299,7 +2299,7 @@ function _dhToggle(key, columns) {
     const panel = document.getElementById(`dhDetail-${key}`);
     const isOpen = panel.style.display !== 'none';
     // 다른 상세 패널은 닫고 클릭한 것만 토글 (아코디언)
-    ['valve', 'support', 'bucket', 'newmat', 'nostatus'].forEach(k => {
+    ['valve', 'support', 'bucket', 'newmat', 'nostatus', 'isojm'].forEach(k => {
         document.getElementById(`dhDetail-${k}`).style.display = 'none';
     });
     if (!isOpen) {
@@ -2313,20 +2313,34 @@ const DH_COLUMNS = {
     support: [{header:'Support Tag',key:'supportTag'},{header:'System',key:'system'},{header:'ISO Drawing',key:'iso'},{header:'Type',key:'type'},{header:'Item',key:'item'},{header:'Matl',key:'matl'},{header:'Size/Type',key:'sizeOrType'},{header:'Qty',key:'qty'}],
     bucket:  [{header:'Tag',key:'tag'},{header:'Category',key:'category'},{header:'PKG NO',key:'plNo'},{header:'Description',key:'desc'}],
     newmat:  [{header:'MatCode',key:'matCode'},{header:'Category',key:'category'},{header:'Description',key:'desc'},{header:'Qty',key:'qty'}],
-    nostatus:[{header:'PKG',key:'docNo'},{header:'PKG NO',key:'plNo'},{header:'Category',key:'category'},{header:'Rows',key:'rows'},{header:'Qty',key:'qty'}]
+    nostatus:[{header:'PKG',key:'docNo'},{header:'PKG NO',key:'plNo'},{header:'Category',key:'category'},{header:'Rows',key:'rows'},{header:'Qty',key:'qty'}],
+    isojm:   [{header:'ISO Drawing',key:'iso'},{header:'Category',key:'category'},{header:'BOM Rows',key:'rows'},{header:'Cause',key:'cause'},{header:'Joint Master Candidates',key:'candidates'}]
 };
+
+// BOM ISO 중 Joint Master(ipcs-control) ISO와 이름이 안 맞아 Installed/Ongoing에 잡히지 않는 항목 — v_iso_joint_unmatched 뷰
+async function computeIsoJointUnmatched() {
+    const res = await fetchWithRetry(() => supabaseClient.from('v_iso_joint_unmatched')
+        .select('iso_dwg_no,categories,bom_rows,cause,candidates').limit(5000), 'v_iso_joint_unmatched');
+    const NO_ISO = '(No ISO Drawing)';
+    const rows = (res.data || []).map(r => ({
+        iso: r.iso_dwg_no, category: r.categories, rows: r.bom_rows, cause: r.cause, candidates: r.candidates || '-'
+    })).sort((a, b) => (a.iso === NO_ISO) - (b.iso === NO_ISO) || a.cause.localeCompare(b.cause) || a.iso.localeCompare(b.iso));
+    return { rows, isoCount: rows.filter(r => r.iso !== NO_ISO).length,
+             noIsoRows: rows.filter(r => r.iso === NO_ISO).reduce((s, r) => s + (r.rows || 0), 0) };
+}
 
 async function renderDataHealthCards() {
     const valveResult  = computeValveTagMismatch();
     const bucketResult = computeBucketTagRegression();
     const newmatResult = computeNewMatUnregistered();
-    const supportResult = await computeSupportUnmatched();
+    const [supportResult, isojmResult] = await Promise.all([computeSupportUnmatched(), computeIsoJointUnmatched()]);
 
     _dhRows.valve   = valveResult.unmatchedRows;
     _dhRows.bucket  = bucketResult.rows;
     _dhRows.newmat  = newmatResult.rows;
     _dhRows.support = supportResult.rows;
     _dhRows.nostatus = computeNoStatusPkgs().rows;
+    _dhRows.isojm = isojmResult.rows;
 
     _dhSetCard('valve', _dhRows.valve.length,
         `${_dhRows.valve.length} of ${valveResult.totalBomTags} BOM Tags unmatched`);
@@ -2338,9 +2352,11 @@ async function renderDataHealthCards() {
         `${_dhRows.newmat.length} unregistered MatCode`);
     _dhSetCard('nostatus', _dhRows.nostatus.length,
         `${_dhRows.nostatus.length} PKG counted as received without status`);
+    _dhSetCard('isojm', isojmResult.isoCount,
+        `${isojmResult.isoCount} ISO unmatched · ${isojmResult.noIsoRows} BOM rows without ISO`);
 
     // 열려있는 상세 패널이 있으면 새 데이터로 다시 그림
-    ['valve', 'support', 'bucket', 'newmat', 'nostatus'].forEach(key => {
+    ['valve', 'support', 'bucket', 'newmat', 'nostatus', 'isojm'].forEach(key => {
         const panel = document.getElementById(`dhDetail-${key}`);
         if (panel && panel.style.display !== 'none') _dhRenderTable(key, DH_COLUMNS[key]);
     });
@@ -2352,12 +2368,14 @@ async function renderDataHealthCards() {
         document.getElementById('dhCard-bucket').addEventListener('click', () => _dhToggle('bucket', DH_COLUMNS.bucket));
         document.getElementById('dhCard-newmat').addEventListener('click', () => _dhToggle('newmat', DH_COLUMNS.newmat));
         document.getElementById('dhCard-nostatus').addEventListener('click', () => _dhToggle('nostatus', DH_COLUMNS.nostatus));
+        document.getElementById('dhCard-isojm').addEventListener('click', () => _dhToggle('isojm', DH_COLUMNS.isojm));
 
         document.getElementById('dhExport-valve').addEventListener('click', () => exportHealthList(_dhRows.valve, DH_COLUMNS.valve.filter(c => c.key !== 'action'), 'Valve Tag Mismatch', 'DataHealth_ValveTag'));
         document.getElementById('dhExport-support').addEventListener('click', () => exportHealthList(_dhRows.support, DH_COLUMNS.support, 'Support Unmatched', 'DataHealth_Support'));
         document.getElementById('dhExport-bucket').addEventListener('click', () => exportHealthList(_dhRows.bucket, DH_COLUMNS.bucket, 'Bucket Tag Regression', 'DataHealth_BucketTag'));
         document.getElementById('dhExport-newmat').addEventListener('click', () => exportHealthList(_dhRows.newmat, DH_COLUMNS.newmat, 'Unregistered MatCode', 'DataHealth_NewMat'));
         document.getElementById('dhExport-nostatus').addEventListener('click', () => exportHealthList(_dhRows.nostatus, DH_COLUMNS.nostatus, 'PKG without Status', 'DataHealth_NoStatus'));
+        document.getElementById('dhExport-isojm').addEventListener('click', () => exportHealthList(_dhRows.isojm, DH_COLUMNS.isojm, 'ISO vs Joint Master', 'DataHealth_IsoJointMaster'));
     }
 }
 
