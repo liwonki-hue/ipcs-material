@@ -1,0 +1,181 @@
+# 입고된 Valve Tag 전체(4,562)를 도면 직접 확인용 Excel로 정리 — 기존 검토 파일에 없는 Tag를 구분별 시트로, 도면 PDF 링크·후보 도면 포함 (DB 쓰기 없음)
+import os, sys, json, glob, re, collections
+import psycopg2
+import openpyxl
+from openpyxl.styles import Font, PatternFill, Alignment
+from openpyxl.utils import get_column_letter
+from dotenv import load_dotenv
+
+sys.stdout.reconfigure(encoding='utf-8')
+load_dotenv('.env')
+W = sys.argv[1]
+match = {r['tag']: r for r in json.load(open(f'{W}/match_result.json', encoding='utf-8')) if r['category'] == 'Valve'}
+iso = {r['drawing_no']: r for r in json.load(open(f'{W}/iso_latest.json', encoding='utf-8'))}
+
+# --- 도면 OCR 색인: 보정 글자(O/0 혼동 제거) + 단독 숫자 5자리 ---
+def tn(t): return re.sub(r'[^A-Z0-9]', '', (t or '').upper()).replace('O', '0')
+
+
+tok = collections.defaultdict(set); num_tok = collections.defaultdict(set)
+for f in glob.glob(f'{W}/ocr_out/*.json'):
+    d = json.load(open(f, encoding='utf-8'))
+    for t in d['texts']:
+        tok[tn(t)].add(d['drawing_no'])
+        s = re.sub(r'[\s()]', '', t)
+        if re.fullmatch(r'\d{5}', s):
+            num_tok[s].add(d['drawing_no'])
+idx = collections.defaultdict(set)
+for k in tok:
+    for i in range(len(k) - 5):
+        idx[k[i:i + 6]].add(k)
+
+
+def by_text(tag):
+    t = tn(tag)
+    if len(t) < 7:
+        return set()
+    if t in tok:
+        return set(tok[t])
+    hits = set()
+    for k in idx.get(t[:6], ()):
+        p = k.find(t)
+        if p >= 0 and not k[p + len(t):p + len(t) + 1].isdigit():
+            hits |= tok[k]
+    return hits
+
+
+def by_number(tag):
+    m = re.match(r'B([0-2])-[A-Z]+-((\d{2})\d{3})', tag or '')
+    if not m:
+        return set()
+    return {d for d in num_tok.get(m.group(2), ()) if re.match(rf'CCP-W-B{m.group(1)}{m.group(3)}-', d)}
+
+
+def candidates(tag):
+    h = by_text(tag)
+    if h:
+        return sorted(h), 'Tag text (O/0 corrected)'
+    h = by_number(tag)
+    return (sorted(h), 'Tag number + unit/area') if h else ([], '')
+
+
+# --- 입고 Tag (Tag 단위 합산) ---
+conn = psycopg2.connect(os.environ['SUPABASE_DB_URL']); c = conn.cursor()
+c.execute("""select tag, string_agg(distinct pkg_no, ', '), max(full_description), max(valve_type), max(size), max(rating),
+                    max(parent_tag), sum(qty)
+             from public.receiving where category = 'Valve' and coalesce(tag, '') not in ('', '-') group by tag order by tag""")
+recv = c.fetchall()
+c.execute("select tag, line_no, iso_dwg_no from public.bom where category = 'Valve'")
+bom = {t: (ln, i) for t, ln, i in c.fetchall()}
+conn.close()
+
+HOWMAP = {'override': ('VALVE_ISO_OCR_REVIEW', '1_Override'), 'line+ocr': ('VALVE_ISO_OCR_REVIEW', '2_Fill'),
+          'ocr': ('VALVE_ISO_OCR_REVIEW', '2_Fill'), 'ambiguous': ('VALVE_ISO_OCR_REVIEW', '3_Ambiguous'),
+          'keep-ambiguous': ('VALVE_ISO_OCR_REVIEW', '3_Ambiguous'), 'confirm': ('this file', '3_Confirmed'),
+          'not-found': ('this file', '1_NoISO_NotFound'), 'keep-not-found': ('this file', '2_HasISO_NotFound')}
+
+
+def group(tag):
+    if '-ACC-' in tag:
+        return 'ACC'
+    if '-SPARE-' in tag.upper():
+        return 'SPARE'
+    if tag not in bom:
+        return 'NOT_IN_BOM'
+    return match[tag]['how']
+
+
+SHEET_OF = {'ACC': '5_ACC_Accessory', 'SPARE': '6_Spare', 'NOT_IN_BOM': '4_Not_In_BOM'}
+data = collections.defaultdict(list); index = []
+for tag, pkg, desc, vtype, size, rating, parent, qty in recv:
+    g = group(tag)
+    ln, cur = bom.get(tag, ('', ''))
+    m = match.get(tag, {})
+    f, s = HOWMAP.get(g, ('this file', SHEET_OF.get(g)))
+    index.append([tag, pkg, desc, float(qty or 0), 'Y' if tag in bom else 'N', ln or '', cur or '', m.get('iso') or '', f, s])
+    data[g].append(dict(tag=tag, pkg=pkg, desc=desc, vtype=vtype, size=size, rating=rating, parent=parent,
+                        qty=float(qty or 0), line=ln or '', cur=cur or ''))
+
+HDR = PatternFill('solid', fgColor='1F4E78'); INP = PatternFill('solid', fgColor='E2EFDA')
+LINK = Font(color='0563C1', underline='single')
+
+
+def sheet(wb, title, header, rows, widths, link_cols=(), input_cols=()):
+    ws = wb.create_sheet(title); ws.append(header)
+    for c_ in ws[1]:
+        c_.font = Font(bold=True, color='FFFFFF'); c_.fill = HDR
+        c_.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+    for r in rows:
+        ws.append(r)
+        rr = ws.max_row
+        for col in link_cols:   # 도면 번호 셀에 PDF 링크
+            cell = ws.cell(rr, col); d = iso.get(cell.value)
+            if d and d.get('file_link'):
+                cell.hyperlink = d['file_link']; cell.font = LINK
+        for col in input_cols:
+            ws.cell(rr, col).fill = INP
+    for i, w in enumerate(widths, 1):
+        ws.column_dimensions[get_column_letter(i)].width = w
+    ws.freeze_panes = 'A2'; ws.auto_filter.ref = ws.dimensions
+    return ws
+
+
+def cand_cols(t):
+    cands, basis = candidates(t['tag'])
+    return [cands[0] if cands else '', len(cands), ', '.join(cands[1:6]) + (' ...' if len(cands) > 6 else ''), basis]
+
+
+wb = openpyxl.Workbook(); sm = wb.active; sm.title = 'Summary'
+summary = [
+    ('Received Valve tags (total)', len(recv), ''),
+    ('In VALVE_ISO_OCR_REVIEW_20261205.xlsx (Override/Fill/Ambiguous)', sum(len(data[k]) for k in ('override', 'line+ocr', 'ocr', 'ambiguous', 'keep-ambiguous')), 'review in that file'),
+    ('1_NoISO_NotFound - BOM ISO empty, tag not found by first OCR pass', len(data['not-found']), 'enter ISO after checking drawing'),
+    ('2_HasISO_NotFound - BOM ISO exists, tag not found by first OCR pass', len(data['keep-not-found']), 'confirm current ISO (Y/N)'),
+    ('3_Confirmed - BOM ISO = OCR ISO', len(data['confirm']), 'reference (spot check)'),
+    ('4_Not_In_BOM - valve tag format, not in BOM', len(data['NOT_IN_BOM']), 'check design change / BOM missing'),
+    ('5_ACC_Accessory - untagged accessories ({PKG}-ACC-nnn)', len(data['ACC']), 'not ISO items (reference)'),
+    ('6_Spare - spare items', len(data['SPARE']), 'not ISO items (reference)'),
+]
+sm.append(['Valve received tag check (2026-12-05)', '', '']); sm['A1'].font = Font(bold=True, size=13)
+sm.append(['Group', 'Tags', 'Action'])
+for r in summary:
+    sm.append(list(r))
+sm.append(['', '', ''])
+sm.append(['Drawing links', 'Blue ISO numbers open the latest-revision PDF from ipcs-drawing.', ''])
+sm.append(['Candidate drawings', 'Second OCR pass: tag text with O/0 correction, or the 5-digit tag number + same unit/area in the drawing number.', ''])
+sm.append(['Input columns', 'Green columns are for your input.', ''])
+for col, w in zip('ABC', (70, 12, 40)):
+    sm.column_dimensions[col].width = w
+
+sheet(wb, '0_All_Received', ['Tag', 'PKG NO', 'Description', 'Qty', 'In BOM', 'BOM Line No', 'BOM ISO', 'OCR ISO (1st pass)', 'File', 'Sheet'],
+      index, [24, 30, 50, 6, 7, 30, 30, 30, 26, 20], link_cols=(7, 8))
+sheet(wb, '1_NoISO_NotFound',
+      ['Tag', 'PKG NO', 'Description', 'Valve Type', 'Size', 'Rating', 'BOM Line No', 'Candidate ISO (2nd pass)', 'No. of Candidates',
+       'Other Candidates', 'Candidate Basis', 'Correct ISO (input)', 'Remark'],
+      [[t['tag'], t['pkg'], t['desc'], t['vtype'], t['size'], t['rating'], t['line']] + cand_cols(t) + ['', ''] for t in data['not-found']],
+      [24, 30, 45, 14, 8, 10, 30, 30, 8, 45, 22, 30, 25], link_cols=(8,), input_cols=(12, 13))
+sheet(wb, '2_HasISO_NotFound',
+      ['Tag', 'PKG NO', 'Description', 'Valve Type', 'Size', 'BOM Line No', 'Current ISO', 'Current ISO Line No', 'Candidate ISO (2nd pass)',
+       'No. of Candidates', 'Other Candidates', 'Candidate Basis', 'Current ISO OK? (Y/N)', 'Correct ISO if N', 'Remark'],
+      [[t['tag'], t['pkg'], t['desc'], t['vtype'], t['size'], t['line'], t['cur'], (iso.get(t['cur']) or {}).get('line_no', '(not in Drawing DB)')]
+       + cand_cols(t) + ['', '', ''] for t in data['keep-not-found']],
+      [24, 30, 45, 14, 8, 30, 30, 30, 30, 8, 45, 22, 12, 30, 25], link_cols=(7, 9), input_cols=(13, 14, 15))
+sheet(wb, '3_Confirmed', ['Tag', 'PKG NO', 'Description', 'BOM Line No', 'ISO (BOM = OCR)'],
+      [[t['tag'], t['pkg'], t['desc'], t['line'], t['cur']] for t in data['confirm']], [24, 30, 50, 30, 30], link_cols=(5,))
+sheet(wb, '4_Not_In_BOM',
+      ['Tag', 'Parent Tag', 'PKG NO', 'Description', 'Valve Type', 'Size', 'Qty', 'Candidate ISO (2nd pass)', 'No. of Candidates',
+       'Other Candidates', 'Candidate Basis', 'Remark'],
+      [[t['tag'], t['parent'], t['pkg'], t['desc'], t['vtype'], t['size'], t['qty']] + cand_cols(t) + [''] for t in data['NOT_IN_BOM']],
+      [24, 22, 30, 45, 14, 8, 6, 30, 8, 45, 22, 30], link_cols=(8,), input_cols=(12,))
+for key, title in (('ACC', '5_ACC_Accessory'), ('SPARE', '6_Spare')):
+    sheet(wb, title, ['Tag', 'Parent Tag', 'PKG NO', 'Description', 'Valve Type', 'Size', 'Qty'],
+          [[t['tag'], t['parent'], t['pkg'], t['desc'], t['vtype'], t['size'], t['qty']] for t in data[key]], [34, 26, 30, 55, 14, 8, 6])
+
+out = 'scratch/VALVE_RECEIVED_TAG_CHECK_20261205.xlsx'
+wb.save(out)
+print(out)
+for r in summary:
+    print(f'  {r[1]:>5}  {r[0]}')
+for key in ('not-found', 'keep-not-found', 'NOT_IN_BOM'):
+    cnt = collections.Counter(min(len(candidates(t['tag'])[0]), 2) for t in data[key])
+    print(f'  2nd pass candidates [{key}]: 0={cnt[0]} 1={cnt[1]} 2+={cnt[2]}')
