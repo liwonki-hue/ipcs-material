@@ -1551,12 +1551,15 @@ function buildTagRecvMaps(category, bomRows) {
     return { recMap, issMap };
 }
 
+// Valve 화면은 전부 Valve라 Item 표시에서 끝의 " VALVE"를 생략 (GLOBE VALVE → GLOBE). 필터 비교값은 원본 유지
+const _valveItemLabel = item => (item || '').replace(/\s+VALVE$/i, '') || item;
+
 let _stockValveFiltersInited = false;
 function initStockValveFilters() {
     const itemEl = document.getElementById('stockValveItemFilter');
     if (itemEl && itemEl.options.length <= 1) {
         itemEl.innerHTML = '<option value="All">All Items</option>'
-            + getValveItems().map(i => `<option value="${i}">${i}</option>`).join('');
+            + getValveItems().map(i => `<option value="${i}">${_valveItemLabel(i)}</option>`).join('');
     }
     const ratingEl = document.getElementById('stockValveRatingFilter');
     if (ratingEl && ratingEl.options.length <= 1) {
@@ -1642,7 +1645,7 @@ async function renderValveStockTable() {
     const display = filtered.slice(start, start + PAGE_SIZE);
 
     tbody.innerHTML = display.map(b => _tagStockRowHtml(b, recMap, isoStatus,
-        window.extractItemFromDesc(b.full_description),
+        _valveItemLabel(window.extractItemFromDesc(b.full_description)),
         window.extractDnSizeFromDesc(b.full_description) || '-',
         getRatingForMatCode(null, null, b.full_description))).join('');
 
