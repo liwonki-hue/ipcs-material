@@ -1203,26 +1203,27 @@ function initStockFilters() {
 
     const btnExportStock = document.getElementById('btnExportStock');
     if (btnExportStock) {
-        btnExportStock.addEventListener('click', () => {
+        btnExportStock.addEventListener('click', async () => {
             // 화면에 보이는 Stock 서브탭(Piping/Others)과 동일한 카테고리·필터만 내보냄
             const forcedCats = _stActiveBulkTab === 'others' ? ['Others'] : ['Pipe', 'Fitting'];
+            await ensureInstallQtyMap();
             const rows = _buildStockRows(forcedCats).map(r => ({
                 'PKG':             r.docs.length ? r.docs.join(', ') : '-',
                 'PKG NO':          r.pkgs.length ? r.pkgs.join(', ') : '-',
                 'MatCode':         r.matCode,
-                'Category':        r.cat,
                 'Full Description': r.fullDesc,
                 'Item':            r.item,
                 'Size':            r.size,
                 'Rating':          r.rating,
                 'Unit':            r.unitStr,
                 'Total Received':  r.rec,
-                'Total Issued':    r.iss,
+                'Installed':       r.inst,
+                'Ongoing':         r.ong,
                 'Stock (Balance)': r.stock,
                 'Status':          r.stock > 0 ? 'In Stock' : 'Out of Stock',
             }));
             const ws = XLSX.utils.json_to_sheet(rows);
-            ws['!cols'] = [18, 28, 26, 12, 40, 14, 8, 10, 6, 14, 12, 14, 12].map(w => ({ wch: w }));
+            ws['!cols'] = [18, 28, 26, 40, 14, 8, 10, 6, 14, 12, 12, 14, 12].map(w => ({ wch: w }));
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Stock');
             const today = new Date().toISOString().split('T')[0];
@@ -1278,15 +1279,6 @@ function _buildStockRows(forcedCats) {
         (!Array.isArray(forcedCats) || forcedCats.includes(r.category))
     );
 
-    // Aggregate Issued per MatCode — PKG Issue Date 기준 (pl_updates.issue_date 존재 여부)
-    const issMap = getIssuedQtyMap(r => {
-        const mData = masterMap[r.matCode] || {};
-        const cat = mData.category && mData.category !== '-'
-            ? mData.category
-            : window.getCategory(mData.itemDesc, r.matCode);
-        return !Array.isArray(forcedCats) || forcedCats.includes(cat);
-    });
-
     // activeCodes: recMap 기준 (issued만 있는 항목은 재고 0 → 표시 불필요)
     const activeCodes = [...new Set(Object.keys(recMap))].sort();
 
@@ -1322,9 +1314,11 @@ function _buildStockRows(forcedCats) {
 
     return filtered.map(key => {
         const { matCode, sizeOverride } = window.parseStockKey(key);
-        let rec   = recMap[key] || 0;
-        let iss   = issMap[matCode] || 0;  // matCode 기준 (복합키 제거)
-        let stock = Math.max(0, rec - iss);
+        const rec  = recMap[key] || 0;
+        // ipcs-control Joint Master 용접 진행 기준 — matCode 단위 (ISO 전체 완료=Installed, 일부 완료=Ongoing)
+        const inst = _installQtyMap?.[matCode]?.installed || 0;
+        const ong  = _installQtyMap?.[matCode]?.ongoing   || 0;
+        const stock = Math.max(0, rec - (inst + ong));
 
         const mData = masterMap[matCode] || { category: '-', itemDesc: '-', size1: '-' };
         let cat = mData.category && mData.category !== '-' ? mData.category : window.getCategory(mData.itemDesc, matCode);
@@ -1338,7 +1332,7 @@ function _buildStockRows(forcedCats) {
         const docs    = docMap[key] ? [...docMap[key]].sort() : [];
         const pkgs    = pkgMap[key] ? [...pkgMap[key]].sort() : [];
 
-        return { key, matCode, cat, item, matl, fullDesc, size, unitStr, rating, rec, iss, stock, docs, pkgs };
+        return { key, matCode, cat, item, matl, fullDesc, size, unitStr, rating, rec, inst, ong, stock, docs, pkgs };
     });
 }
 
@@ -1366,14 +1360,14 @@ function renderStockTable(forcedCats, hideMatCode) {
             <td>${docs}</td>
             <td>${pkgs}</td>
             <td style="${hideMatCode ? 'padding:0;width:0;overflow:hidden;' : 'font-weight:600;color:var(--color-primary);'}">${hideMatCode ? '' : r.matCode}</td>
-            <td><strong>${r.cat}</strong></td>
             <td>${r.item}</td>
             <td>${r.matl}</td>
             <td>${r.size}</td>
             <td style="text-align:center;">${r.rating}</td>
             <td>${r.unitStr}</td>
             <td style="text-align:center;">${r.rec.toFixed(2)}</td>
-            <td style="text-align:center;">${r.iss.toFixed(2)}</td>
+            <td style="text-align:center;">${r.inst.toFixed(2)}</td>
+            <td style="text-align:center;">${r.ong.toFixed(2)}</td>
             <td style="font-weight:700;text-align:center;">${r.stock.toFixed(2)}</td>
             <td>${badge}</td>
         </tr>`;
@@ -1382,6 +1376,27 @@ function renderStockTable(forcedCats, hideMatCode) {
     renderPagination('stockPagination', _stockPage, stTotalPages, '_stockGoPage');
 }
 let _stockPage = 1;
+
+// MatCode → {installed, ongoing} — v_mat_install_qty(BOM ISO × construction.joint_master 용접완료 상태) 1회 로드 후 캐시
+let _installQtyMap = null, _installQtyPromise = null;
+function ensureInstallQtyMap() {
+    if (_installQtyMap) return Promise.resolve(_installQtyMap);
+    if (!_installQtyPromise) {
+        _installQtyPromise = fetchWithRetry(() => supabaseClient.from('v_mat_install_qty')
+            .select('mat_code,installed_qty,ongoing_qty').limit(5000), 'v_mat_install_qty')
+            .then(res => {
+                if (res.error) throw res.error;
+                const map = {};
+                (res.data || []).forEach(r => {
+                    map[r.mat_code] = { installed: parseFloat(r.installed_qty) || 0, ongoing: parseFloat(r.ongoing_qty) || 0 };
+                });
+                _installQtyMap = map;
+                return map;
+            })
+            .finally(() => { _installQtyPromise = null; });  // 실패 시 다음 진입에서 재시도 (캐시 고착 방지)
+    }
+    return _installQtyPromise;
+}
 window._stockGoPage = function(p) { _stockPage = p; renderActiveStockTab(); };
 
 let _stActiveBulkTab = 'piping', _stTabsInited = false;
@@ -1391,10 +1406,10 @@ function _setStockMatCodeCol(visible) {
     const ths  = document.querySelectorAll('#stockTable thead th');
     if (!cols.length) return;
     // null = auto(width 미지정), 0 = 0px(완전 숨김), 숫자 = 해당 px
-    // 순서: PKG, PKG NO, MatCode, Category, Item, Material, Size, Rating, Unit, Received, Issued, Stock, Status
+    // 순서: PKG, PKG NO, MatCode, Item, Material, Size, Rating, Unit, Received, Installed, Ongoing, Stock, Status
     const W = visible
-        ? [90,  150, 140,  70,  95, 70, 55, 55, 50, 75, 70, 75, 75]
-        : [ 90, 165,   0,  75, 110, 80, 65, 65, 55, 80, 75, 80, 85];
+        ? [90,  150, 140,  95, 70, 55, 55, 50, 75, 70, 70, 75, 75]
+        : [ 90, 165,   0, 110, 80, 65, 65, 55, 80, 75, 75, 80, 85];
     cols.forEach((c, i) => { c.style.width = W[i] === null ? '' : W[i] + 'px'; });
     // display:none 대신 width:0+padding:0으로 처리 (헤더/데이터 정렬 유지)
     if (ths[2]) {
@@ -1428,6 +1443,15 @@ function renderActiveStockTab() {
         return;
     }
     _setStockMatCodeCol(true);
+    if (!_installQtyMap) {
+        const tbody = document.querySelector('#stockTable tbody');
+        if (tbody) tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#888;">Loading installation status...</td></tr>';
+        ensureInstallQtyMap().then(renderActiveStockTab).catch(err => {
+            console.error('v_mat_install_qty load failed:', err);
+            if (tbody) tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#e53935;">Failed to load installation status. Reopen the tab to retry.</td></tr>';
+        });
+        return;
+    }
     if (_stActiveBulkTab === 'piping') {
         if (title) title.innerHTML = '<i class="fas fa-warehouse"></i> Stock — Pipe & Fitting';
         renderStockTable(['Pipe', 'Fitting'], false);
