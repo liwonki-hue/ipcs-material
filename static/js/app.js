@@ -3528,6 +3528,9 @@ function renderActiveBomTab() {
     // Valve/Speciality는 MatCode 대신 Tag로 매칭 — 첫 컬럼 헤더 표기 전환
     const col1Header = document.getElementById('bomCol1Header');
     if (col1Header) col1Header.textContent = (_bomActiveTab === 'valve' || _bomActiveTab === 'speciality') ? 'Tag' : 'Mat Code';
+    // MatCode는 매칭용 내부 키라 화면에서 숨김(Tag 탭은 표시) — style.css #bomTable.hide-mc
+    const isTagTab = _bomActiveTab === 'valve' || _bomActiveTab === 'speciality';
+    document.getElementById('bomTable')?.classList.toggle('hide-mc', !isTagTab);
 
     if (_bomActiveTab === 'matcode') { renderMatCodeMaster(); return; }
     if (_bomActiveTab === 'vendor') { initVendorFilters(); renderVendorTable(); return; }
@@ -5718,7 +5721,7 @@ function attachEventListeners() {
                     <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
                     <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${b.iso_dwg_no||''}">${b.iso_dwg_no || '-'}</td>
                     <td style="text-align:center;"><span style="font-size:11px;font-weight:600;color:${catColor};background:${catColor}18;padding:2px 7px;border-radius:10px;white-space:nowrap;">${category}</span></td>
-                    <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${mat}"><strong>${mat}</strong></td>
+                    <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" >-</td>
                     <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${safeDesc}">${safeDesc.length > 40 ? safeDesc.substring(0,40)+'...' : safeDesc}</td>
                     <td style="text-align:center;">${b.uom || 'EA'}</td>
                     <td style="text-align:center;">${qty.toFixed(2)}</td>

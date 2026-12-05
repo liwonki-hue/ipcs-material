@@ -340,3 +340,10 @@ ul { list-style: none; }
 /* Material Status Valve/Speciality 표 — ISO Drawing/Line No 등이 줄바꿈 없이 한 줄로 보이도록 (넘치면 가로 스크롤) */
 .tag-stock-table th,
 .tag-stock-table td { white-space: nowrap; padding: 8px 6px; }
+
+/* MatCode 열 숨김 — 자재 매칭용 내부 키라 화면에서만 감춤(검색·Export·데이터는 유지) */
+#bomTable.hide-mc col:nth-child(1), #bomTable.hide-mc tr > :nth-child(1):not([colspan]),
+#vendorTable col:nth-child(1), #vendorTable tr > :nth-child(1):not([colspan]),
+#plTable col:nth-child(3), #plTable tr > :nth-child(3),
+#fitTable col:nth-child(3), #fitTable tr > :nth-child(3),
+#othTable col:nth-child(3), #othTable tr > :nth-child(3) { display: none; }
