@@ -17,20 +17,20 @@ iso = {r['drawing_no']: r for r in json.load(open(f'{W}/iso_latest.json', encodi
 def tn(t): return re.sub(r'[^A-Z0-9]', '', (t or '').upper()).replace('O', '0')
 
 
-tok = collections.defaultdict(set); num_tok = collections.defaultdict(set)
-typ_tok = collections.defaultdict(set); pair_tok = collections.defaultdict(set)
+tok = collections.defaultdict(set)
+type_num = collections.defaultdict(set)   # (밸브 종류, 숫자) → 도면: 숫자 바로 앞뒤(±2 토큰)에 종류 약어가 있을 때만
 for f in glob.glob(f'{W}/ocr_out/*.json'):
     d = json.load(open(f, encoding='utf-8'))
-    for t in d['texts']:
+    ts = [re.sub(r'[\s()]', '', t.upper()) for t in d['texts']]
+    for i, (t, s) in enumerate(zip(d['texts'], ts)):
         tok[tn(t)].add(d['drawing_no'])
-        s = re.sub(r'[\s()]', '', t.upper())
         m = re.fullmatch(r'([A-Z]{2,4})-?(\d{5}[A-Z]?)', s)   # 'MOV 26004'처럼 한 덩어리로 읽힌 경우
         if m:
-            pair_tok[(m.group(1), m.group(2))].add(d['drawing_no'])
+            type_num[m.groups()].add(d['drawing_no'])
         elif re.fullmatch(r'\d{5}[A-Z]?', s):
-            num_tok[s].add(d['drawing_no'])
-        elif re.fullmatch(r'[A-Z]{2,4}', s):
-            typ_tok[s].add(d['drawing_no'])
+            for x in ts[max(0, i - 2):i + 3]:
+                if re.fullmatch(r'[A-Z]{2,4}', x):
+                    type_num[(x, s)].add(d['drawing_no'])
 idx = collections.defaultdict(set)
 for k in tok:
     for i in range(len(k) - 5):
@@ -52,20 +52,13 @@ def by_text(tag):
 
 
 def by_type_number(tag):
-    # 밸브 종류 + 숫자가 같은 도면 중 도면 번호 Unit이 Tag Unit과 같은 것
+    # 숫자 옆에 같은 밸브 종류가 표기된 도면 중 도면 번호 Unit이 Tag Unit과 같은 것
+    # (숫자만 맞추는 방식은 PG 35001 같은 계기 번호와 혼동돼 사용하지 않음)
     m = re.match(r'B(\d)-([A-Z]+)-(\d{5}[A-Z]?)$', tag or '')
     if not m:
         return set()
     u, t, n = m.groups()
-    return {d for d in (num_tok.get(n, set()) & typ_tok.get(t, set())) | pair_tok.get((t, n), set())
-            if re.match(rf'CCP-W-B{u}\d{{2}}-', d)}
-
-
-def by_number(tag):
-    m = re.match(r'B([0-2])-[A-Z]+-((\d{2})\d{3})', tag or '')
-    if not m:
-        return set()
-    return {d for d in num_tok.get(m.group(2), ()) if re.match(rf'CCP-W-B{m.group(1)}{m.group(3)}-', d)}
+    return {d for d in type_num.get((t, n), ()) if re.match(rf'CCP-W-B{u}\d{{2}}-', d)}
 
 
 def candidates(tag):
@@ -73,10 +66,7 @@ def candidates(tag):
     if h:
         return sorted(h), 'Tag text (O/0 corrected)'
     h = by_type_number(tag)
-    if h:
-        return sorted(h), 'Valve type + number, unit from ISO no.'
-    h = by_number(tag)
-    return (sorted(h), 'Number only + unit/area (weak)') if h else ([], '')
+    return (sorted(h), 'Valve type + number, unit from ISO no.') if h else ([], '')
 
 
 # --- 입고 Tag (Tag 단위 합산) ---
@@ -162,7 +152,7 @@ for r in summary:
     sm.append(list(r))
 sm.append(['', '', ''])
 sm.append(['Drawing links', 'Blue ISO numbers open the latest-revision PDF from ipcs-drawing.', ''])
-sm.append(['Candidate drawings', 'Second OCR pass, in order: (1) tag text with O/0 correction; (2) valve type + 5-digit number shown without unit (e.g. MOV 26004), unit taken from the ISO no. (CCP-W-B1xx -> B1-MOV-26004); (3) number only + same unit/area (weak - verify).', ''])
+sm.append(['Candidate drawings', 'Second OCR pass, in order: (1) tag text with O/0 correction; (2) valve type + 5-digit number shown without unit next to each other (e.g. MOV 26004), unit taken from the ISO no. (CCP-W-B1xx -> B1-MOV-26004). A number alone is not used (it can be an instrument no. such as PG 35001).', ''])
 sm.append(['Input columns', 'Green columns are for your input.', ''])
 for col, w in zip('ABC', (70, 12, 40)):
     sm.column_dimensions[col].width = w
