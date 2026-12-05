@@ -560,6 +560,7 @@ async function syncFromSupabase() {
         _supportShippingCache = null;
         // Material Summary / Bulk Receiving Mat1/Mat2/Rating 캐시·필터 옵션 무효화
         _mssItemAggCache = null;
+        _stockMat12Map = null;   // Material Status Mat 1/Mat 2 캐시(bom_mat12_agg 기반)
         invalidateBomFilterOpts();
         ['plMat1Filter','plMat2Filter','plRatingFilter',
          'fitMat1Filter','fitMat2Filter','fitRatingFilter',
