@@ -672,6 +672,7 @@ function initNavigation() {
         if(targetId === 'piping_bom') { initBomTabs(); renderActiveBomTab(); }
         if(targetId === 'receiving') { initReceivingTabs(); renderActiveReceivingTab(); }
         if(targetId === 'shipping') initShipping();
+        if(targetId === 'substitution') renderSubstitution();
 
         if (shortageRefreshTimer) {
             clearInterval(shortageRefreshTimer);
@@ -1213,7 +1214,7 @@ function initStockFilters() {
         btnExportStock.addEventListener('click', async () => {
             // 화면에 보이는 Stock 서브탭(Piping/Others)과 동일한 카테고리·필터만 내보냄
             const forcedCats = STOCK_BULK_CATS;
-            await ensureInstallQtyMap();
+            await Promise.all([ensureInstallQtyMap(), ensureSubstitutions()]);
             const rows = _buildStockRows(forcedCats).map(r => ({
                 'PKG NO':          r.pkgs.length ? r.pkgs.join(', ') : '-',
                 'MatCode':         r.matCode,
@@ -1290,6 +1291,13 @@ function _buildStockRows(forcedCats) {
         (!Array.isArray(forcedCats) || forcedCats.includes(r.category))
     );
 
+    // 설계 승인된 대체 수량 반영(Substitution 화면) — 승인은 PKG와 무관하므로 PKG/DOC 필터가 없을 때만 적용
+    const subDelta = (fDoc === 'All' && fPkg === 'All') ? _subApprovedDelta() : {};
+    Object.entries(subDelta).forEach(([code, d]) => {
+        const k = Object.keys(recMap).find(x => window.parseStockKey(x).matCode === code) || code;
+        recMap[k] = (recMap[k] || 0) + d;
+    });
+
     // BOM 수량(Shortage/Surplus 계산용) — 기존 Material Shortage 화면과 같은 bom_agg 기준(_buildBomMap)
     const bomMap = _buildBomMap();
     // activeCodes: 입고된 항목 + 아직 입고 안 된 BOM 항목(Received 0, 전량 Shortage).
@@ -1353,7 +1361,8 @@ function _buildStockRows(forcedCats) {
         const docs    = docMap[key] ? [...docMap[key]].sort() : [];
         const pkgs    = pkgMap[key] ? [...pkgMap[key]].sort() : [];
 
-        return { key, matCode, cat, item, matl, fullDesc, size, unitStr, rating, bom, rec, inst, ong, stock, shortage, surplus, docs, pkgs };
+        const subQty = subDelta[matCode] || 0;   // 승인된 대체로 더해지거나(+) 빠진(−) 수량
+        return { key, matCode, cat, item, matl, fullDesc, size, unitStr, rating, bom, rec, inst, ong, stock, shortage, surplus, docs, pkgs, subQty };
     });
     // 기존 MatCode 순서는 유지하고 Others만 맨 아래로 (Array.sort는 안정 정렬)
     return rows.sort((x, y) => (x.cat === 'Others') - (y.cat === 'Others'));
@@ -1395,7 +1404,7 @@ function renderStockTable(forcedCats, hideMatCode) {
             <td style="text-align:center;">${r.rating}</td>
             <td>${r.unitStr}</td>
             <td style="text-align:center;">${_qty(r.bom)}</td>
-            <td style="text-align:center;">${_qty(r.rec)}</td>
+            <td style="text-align:center;">${_qty(r.rec)}${r.subQty ? `<span title="Includes approved substitution ${r.subQty > 0 ? '+' : ''}${_qty(r.subQty)}" style="color:#a86400;font-weight:700;cursor:help;"> *</span>` : ''}</td>
             <td style="text-align:center;">${_qty(r.inst)}</td>
             <td style="text-align:center;">${_qty(r.ong)}</td>
             <td style="font-weight:700;text-align:center;">${_qty(r.stock)}</td>
@@ -1503,10 +1512,10 @@ function renderActiveStockTab() {
     }
     // MatCode는 자재 매칭용 키일 뿐이라 화면에서는 숨김(검색·Export에는 계속 사용)
     _setStockMatCodeCol(false);
-    if (!_installQtyMap) {
+    if (!_installQtyMap || !_subsCache) {
         const tbody = document.querySelector('#stockTable tbody');
         if (tbody) tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#888;">Loading installation status...</td></tr>';
-        ensureInstallQtyMap().then(renderActiveStockTab).catch(err => {
+        Promise.all([ensureInstallQtyMap(), ensureSubstitutions()]).then(renderActiveStockTab).catch(err => {
             console.error('v_mat_install_qty load failed:', err);
             if (tbody) tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#e53935;">Failed to load installation status. Reopen the tab to retry.</td></tr>';
         });
@@ -6831,3 +6840,218 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+// ─── Substitution: 하위 자재 부족분을 상위 잉여 자재로 대체 지정 → 설계 승인 ─────────────────
+// 승인(Approved)된 수량만 Material Status 계산에 반영(부족 코드 Received +qty, 대체 코드 Received −qty).
+// 입고(receiving) 원본은 바꾸지 않음(사용자 결정 2026-12-05) — 반려·취소하면 계산이 자동으로 원상복구된다.
+let _subsCache = null, _subsPromise = null;
+function ensureSubstitutions(force) {
+    if (_subsCache && !force) return Promise.resolve(_subsCache);
+    if (!_subsPromise) {
+        _subsPromise = fetchWithRetry(() => supabaseClient.from('material_substitution').select('*')
+            .order('id', { ascending: false }).limit(5000), 'material_substitution')
+            .then(res => { if (res.error) throw res.error; _subsCache = res.data || []; return _subsCache; })
+            .finally(() => { _subsPromise = null; });   // 실패 시 다음 진입에서 재시도
+    }
+    return _subsPromise;
+}
+
+// MatCode → 승인된 대체로 인한 Received 증감
+function _subApprovedDelta() {
+    const d = {};
+    (_subsCache || []).forEach(s => {
+        if (s.status !== 'Approved') return;
+        const q = parseFloat(s.qty) || 0;
+        d[s.short_code] = (d[s.short_code] || 0) + q;
+        d[s.sub_code]   = (d[s.sub_code]   || 0) - q;
+    });
+    return d;
+}
+
+const SUB_SCHED_RANK = { S5S: 5, S5: 5, S10S: 10, S10: 10, S20: 20, S30: 30, S40S: 40, S40: 40, S60: 60,
+                         S80S: 80, S80: 80, S100: 100, S120: 120, S140: 140, S160: 160, XXS: 200 };
+function _subRatingRank(rating, inch) {
+    const k = { C3K: 3000, C6K: 6000, C9K: 9000 }[rating];
+    if (k) return { kind: 'C', v: k };
+    const c = /^C(\d+)$/.exec(rating);
+    if (c) return { kind: 'C', v: +c[1] };
+    if (rating === 'STD') return { kind: 'S', v: inch <= 10 ? 40 : 35 };   // 12" 이상 STD(0.375")는 S40보다 얇음
+    if (rating === 'XS')  return { kind: 'S', v: inch <= 8 ? 80 : 70 };    // 10" 이상 XS(0.5")는 S80보다 얇음
+    if (rating in SUB_SCHED_RANK) return { kind: 'S', v: SUB_SCHED_RANK[rating] };
+    return null;
+}
+// 재질 대체(부족 재질 → 대체 가능 재질): 316은 304의 상위, L-grade↔일반 grade는 듀얼 인증(MTR) 확인 조건
+const SUB_MATL_OK = {
+    SS04: { SS16: 'Material upgrade (316 for 304)', S04L: 'L-grade for base grade', S16L: 'Material upgrade (316L for 304)' },
+    S04L: { SS04: 'Base grade for L-grade (check dual-cert MTR)', S16L: 'Material upgrade (316L for 304L)', SS16: '316 for 304L (check dual-cert MTR)' },
+    SS16: { S16L: 'L-grade for base grade' },
+    S16L: { SS16: 'Base grade for L-grade (check dual-cert MTR)' },
+};
+const SUB_ITEM_OK = { PIW: { PIS: 'Seamless for welded' } };
+
+function _subParse(code) {
+    const p = (code || '').split('-');
+    if (p.length < 5 || p[0] === 'GSKT' || p[0] === 'STB') return null;
+    const m = /^D(\d{3})/.exec(p[2]);
+    return { item: p[0], matl: p[1], size: p[2], rating: p[3], et: p[4] === 'BE' ? 'BW' : p[4], inch: m ? +m[1] / 10 : 0 };
+}
+
+// 부족 자재별 상위 대체 후보 — 이미 제안·승인된 수량은 양쪽에서 미리 차감
+function buildSubstitutionCandidates() {
+    const bomMap = _buildBomMap();
+    const { recMap } = buildRecvMaps(r => isCountableReceiving(r) && isKpiReceiving(r) && STOCK_BULK_CATS.includes(r.category));
+    const rec = {};
+    Object.entries(recMap).forEach(([k, q]) => { const c = window.parseStockKey(k).matCode; rec[c] = (rec[c] || 0) + q; });
+    const resShort = {}, resSub = {};
+    (_subsCache || []).forEach(s => {
+        if (s.status !== 'Approved' && s.status !== 'Proposed') return;
+        const q = parseFloat(s.qty) || 0;
+        resShort[s.short_code] = (resShort[s.short_code] || 0) + q;
+        resSub[s.sub_code] = (resSub[s.sub_code] || 0) + q;
+    });
+    const codes = new Set([...Object.keys(bomMap), ...Object.keys(rec)]);
+    const shorts = [], surplusBy = {};
+    codes.forEach(code => {
+        const b = bomMap[code];
+        if (b && !STOCK_BULK_CATS.includes(b.category)) return;
+        const p = _subParse(code);
+        if (!p) return;
+        const bom = b?.qty || 0, r = rec[code] || 0;
+        const need = Math.max(0, bom - r - (resShort[code] || 0));
+        const avail = Math.max(0, r - bom - (resSub[code] || 0));
+        if (need > 0.0001) shorts.push({ code, p, need, unit: b?.uom || 'EA', category: b?.category || '-' });
+        if (avail > 0.0001) (surplusBy[`${p.size}|${p.et}`] ||= []).push({ code, p, avail });
+    });
+    const out = [];
+    shorts.forEach(s => {
+        (surplusBy[`${s.p.size}|${s.p.et}`] || []).forEach(t => {
+            const basis = [];
+            if (t.p.item !== s.p.item) { const why = SUB_ITEM_OK[s.p.item]?.[t.p.item]; if (!why) return; basis.push(why); }
+            if (t.p.matl !== s.p.matl) { const why = SUB_MATL_OK[s.p.matl]?.[t.p.matl]; if (!why) return; basis.push(why); }
+            if (t.p.rating !== s.p.rating) {
+                const rs = _subRatingRank(s.p.rating, s.p.inch), rt = _subRatingRank(t.p.rating, t.p.inch);
+                if (!rs || !rt || rs.kind !== rt.kind || rt.v < rs.v) return;
+                basis.push(rt.v > rs.v ? `Higher ${rs.kind === 'C' ? 'class' : 'schedule'} (${s.p.rating}→${t.p.rating})`
+                                        : `Equivalent rating (${s.p.rating}/${t.p.rating})`);
+            }
+            if (!basis.length) return;
+            out.push({ shortCode: s.code, subCode: t.code, need: s.need, avail: t.avail, unit: s.unit, category: s.category,
+                       qty: Math.min(s.need, t.avail), basis: basis.join(' + ') });
+        });
+    });
+    return out.sort((a, b) => b.need - a.need || b.qty - a.qty);
+}
+
+function _subLabel(code, masterMap) {
+    const m = masterMap[code] || {};
+    return {
+        item: m.itemDesc && m.itemDesc !== '-' ? m.itemDesc : window.extractItemFromMatCode(code),
+        matl: m.matlDesc && m.matlDesc !== '-' ? m.matlDesc : (code.split('-')[1] || '-'),
+        size: window.getEffectiveSize(code, db.bomDesc[code] || '', m.size1),
+        rating: getRatingForMatCode(code, masterMap),
+    };
+}
+const _subNum = n => (Math.round((n || 0) * 100) / 100).toLocaleString();
+
+let _subInited = false;
+async function renderSubstitution() {
+    const candBody = document.querySelector('#subCandTable tbody');
+    const reqBody = document.querySelector('#subReqTable tbody');
+    if (!candBody || !reqBody) return;
+    if (!_subInited) {
+        _subInited = true;
+        const who = document.getElementById('subProposer');
+        if (who) { who.value = localStorage.getItem('subProposer') || ''; who.addEventListener('change', () => localStorage.setItem('subProposer', who.value.trim())); }
+        ['subSearch', 'subCatFilter', 'subStatusFilter'].forEach(id => document.getElementById(id)?.addEventListener(id === 'subSearch' ? 'input' : 'change', renderSubstitution));
+        document.getElementById('substitution').addEventListener('click', _subOnClick);
+    }
+    candBody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#888;">Loading...</td></tr>';
+    try { await ensureSubstitutions(); }
+    catch (e) {
+        candBody.innerHTML = `<tr><td colspan="11" style="text-align:center;color:#e53935;">Failed to load substitutions: ${esc(e.message || String(e))}</td></tr>`;
+        return;
+    }
+    const masterMap = _buildMasterMap();
+    const q = (document.getElementById('subSearch')?.value || '').trim().toUpperCase();
+    const cat = document.getElementById('subCatFilter')?.value || 'All';
+    const match = (...codes) => !q || codes.some(c => { const l = _subLabel(c, masterMap); return `${l.item} ${l.matl} ${l.size} ${l.rating} ${c}`.toUpperCase().includes(q); });
+
+    const cands = buildSubstitutionCandidates().filter(c => (cat === 'All' || c.category === cat) && match(c.shortCode, c.subCode));
+    document.getElementById('subCandCount').textContent = `(${cands.length.toLocaleString()} candidates)`;
+    candBody.innerHTML = cands.slice(0, 300).map(c => {
+        const a = _subLabel(c.shortCode, masterMap), b = _subLabel(c.subCode, masterMap);
+        return `<tr data-short="${esc(c.shortCode)}" data-sub="${esc(c.subCode)}" data-basis="${esc(c.basis)}">
+            <td title="${esc(c.shortCode)}">${esc(a.item)}</td><td>${esc(a.matl)}</td><td style="text-align:center;">${esc(a.size)}</td><td style="text-align:center;">${esc(a.rating)}</td>
+            <td style="text-align:center;color:#d32f2f;font-weight:700;">${_subNum(c.need)} ${esc(c.unit)}</td>
+            <td title="${esc(c.subCode)}">${esc(b.item === a.item ? b.matl : `${b.item} / ${b.matl}`)}</td><td style="text-align:center;">${esc(b.rating)}</td>
+            <td style="text-align:center;color:#1976d2;font-weight:700;">${_subNum(c.avail)}</td>
+            <td style="font-size:11px;">${esc(c.basis)}</td>
+            <td><input type="number" class="form-control sub-qty" min="0" step="any" value="${Math.round(c.qty * 100) / 100}" style="width:80px;height:28px;font-size:12px;"></td>
+            <td><button class="btn btn-primary sub-propose" style="font-size:11px;padding:2px 10px;height:28px;">Propose</button></td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="11" style="text-align:center;color:#666;padding:16px;">No substitution candidates.</td></tr>';
+
+    const st = document.getElementById('subStatusFilter')?.value || 'All';
+    const reqs = (_subsCache || []).filter(s => (st === 'All' || s.status === st) && match(s.short_code, s.sub_code));
+    const badge = { Proposed: 'warn', Approved: 'ok', Rejected: 'err', Cancelled: '' };
+    const fmt = t => t ? String(t).slice(0, 10) : '';
+    reqBody.innerHTML = reqs.map(s => {
+        const a = _subLabel(s.short_code, masterMap), b = _subLabel(s.sub_code, masterMap);
+        let action = '-';
+        if (s.status === 'Proposed') action = `<input class="form-control sub-appr-by" placeholder="Approved by" style="width:110px;height:26px;font-size:11px;display:inline-block;">
+            <input class="form-control sub-appr-ref" placeholder="Approval ref." style="width:110px;height:26px;font-size:11px;display:inline-block;">
+            <button class="btn btn-primary sub-approve" style="font-size:11px;padding:2px 8px;height:26px;">Approve</button>
+            <button class="btn btn-outline sub-reject" style="font-size:11px;padding:2px 8px;height:26px;">Reject</button>`;
+        else if (s.status === 'Approved') action = `<button class="btn btn-outline sub-cancel" style="font-size:11px;padding:2px 8px;height:26px;">Cancel</button>`;
+        return `<tr data-id="${s.id}">
+            <td style="text-align:center;">${s.id}</td>
+            <td style="text-align:center;"><span class="status-badge ${badge[s.status] || ''}">${esc(s.status)}</span></td>
+            <td title="${esc(s.short_code)}">${esc(`${a.item} / ${a.matl} / ${a.size} / ${a.rating}`)}</td>
+            <td title="${esc(s.sub_code)}">${esc(`${b.item} / ${b.matl} / ${b.rating}`)}</td>
+            <td style="text-align:center;font-weight:700;">${_subNum(s.qty)}</td>
+            <td style="font-size:11px;">${esc(s.rule || '')}</td>
+            <td style="font-size:11px;">${esc(s.proposed_by || '')}<br>${fmt(s.proposed_at)}</td>
+            <td style="font-size:11px;">${esc(s.approved_by || '')}${s.approval_ref ? ' · ' + esc(s.approval_ref) : ''}<br>${fmt(s.approved_at)}</td>
+            <td style="white-space:nowrap;">${action}</td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="9" style="text-align:center;color:#666;padding:16px;">No substitution requests.</td></tr>';
+}
+
+async function _subOnClick(e) {
+    const btn = e.target.closest('.sub-propose, .sub-approve, .sub-reject, .sub-cancel');
+    if (!btn) return;
+    const tr = btn.closest('tr');
+    const fail = msg => { alert(msg); btn.disabled = false; };
+    btn.disabled = true;
+    let res;
+    if (btn.classList.contains('sub-propose')) {
+        const qty = parseFloat(tr.querySelector('.sub-qty')?.value);
+        const who = (document.getElementById('subProposer')?.value || '').trim();
+        if (!(qty > 0)) return fail('Enter a quantity greater than 0.');
+        if (!who) return fail('Enter "Proposed by" at the top of the page.');
+        res = await supabaseClient.from('material_substitution').insert({
+            short_code: tr.dataset.short, sub_code: tr.dataset.sub, qty, rule: tr.dataset.basis, proposed_by: who
+        }).select();
+    } else {
+        const id = +tr.dataset.id;
+        const s = (_subsCache || []).find(x => x.id === id);
+        if (!s) return fail('Request not found. Reload the page.');
+        let patch, from;
+        if (btn.classList.contains('sub-approve')) {
+            const by = (tr.querySelector('.sub-appr-by')?.value || '').trim(), ref = (tr.querySelector('.sub-appr-ref')?.value || '').trim();
+            if (!by || !ref) return fail('Enter both "Approved by" and the design approval reference.');
+            patch = { status: 'Approved', approved_by: by, approval_ref: ref, approved_at: new Date().toISOString() }; from = 'Proposed';
+        } else if (btn.classList.contains('sub-reject')) {
+            patch = { status: 'Rejected' }; from = 'Proposed';
+        } else {
+            if (!confirm('Cancel this approved substitution? Material Status will no longer count it.')) { btn.disabled = false; return; }
+            patch = { status: 'Cancelled' }; from = 'Approved';
+        }
+        // 다른 사용자가 이미 상태를 바꿨으면 덮어쓰지 않음(현재 상태 조건부 갱신)
+        res = await supabaseClient.from('material_substitution').update(patch).eq('id', id).eq('status', from).select();
+        if (!res.error && !(res.data || []).length) return fail('This request was already changed by someone else. Reload the page.');
+    }
+    if (res.error) return fail('Save failed: ' + res.error.message);
+    await ensureSubstitutions(true);
+    renderSubstitution();
+}

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209b">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209c">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -41,6 +41,7 @@
                  <div class="nav-item" data-target="ms_valve"><i class="fas fa-faucet"></i> Valve</div>
                  <div class="nav-item" data-target="ms_speciality"><i class="fas fa-star"></i> Speciality</div>
                  <div class="nav-item" data-target="ms_support"><i class="fas fa-tools"></i> Support</div>
+                 <div class="nav-item" data-target="substitution"><i class="fas fa-exchange-alt"></i> Substitution</div>
 
                  <div class="section-title">Finding</div>
                  <div class="nav-item" data-target="issue"><i class="fas fa-file-signature"></i> Material Finding</div>
@@ -2255,6 +2256,55 @@
 
 
 
+            <!-- ── Substitution: 부족 자재의 상위 자재 대체 지정 → 설계 승인 ───────────── -->
+            <section id="substitution" class="view-section">
+                <div class="page-header">
+                    <div>
+                        <h1>Material Substitution</h1>
+                        <p class="subtitle">Use surplus higher-grade material for shortage items. Only design-approved quantities are counted in Material Status.</p>
+                    </div>
+                </div>
+                <div class="panel data-panel" style="margin-bottom:16px;">
+                    <div class="panel-header" style="flex-wrap:wrap;gap:8px;">
+                        <h3><i class="fas fa-search"></i> Substitute Candidates <span id="subCandCount" style="font-size:11px;color:#666;font-weight:400;"></span></h3>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <input type="text" id="subSearch" class="form-control" placeholder="Item / Material / Size..." style="width:200px;height:32px;font-size:12px;">
+                            <select id="subCatFilter" class="form-control" style="width:110px;height:32px;font-size:12px;">
+                                <option value="All">All</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
+                            </select>
+                            <input type="text" id="subProposer" class="form-control" placeholder="Proposed by" style="width:140px;height:32px;font-size:12px;">
+                        </div>
+                    </div>
+                    <div class="table-responsive" style="max-height:420px;overflow:auto;">
+                        <table class="data-table" id="subCandTable" style="font-size:12px;">
+                            <thead><tr>
+                                <th>Required Item</th><th>Required Material</th><th>Size</th><th>Rating</th><th>Shortage</th>
+                                <th>Substitute</th><th>Sub. Rating</th><th>Available</th><th>Basis</th><th>Qty</th><th></th>
+                            </tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="panel data-panel">
+                    <div class="panel-header">
+                        <h3><i class="fas fa-clipboard-check"></i> Substitution Requests</h3>
+                        <select id="subStatusFilter" class="form-control" style="width:130px;height:32px;font-size:12px;">
+                            <option value="All">All</option><option value="Proposed">Proposed</option><option value="Approved">Approved</option>
+                            <option value="Rejected">Rejected</option><option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table" id="subReqTable" style="font-size:12px;">
+                            <thead><tr>
+                                <th>ID</th><th>Status</th><th>Required (Item / Material / Size / Rating)</th><th>Substitute</th><th>Qty</th>
+                                <th>Basis</th><th>Proposed</th><th>Approval</th><th>Action</th>
+                            </tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
             <!-- ── Shipping / Custom Clearance ──────────────────────────── -->
             <section id="shipping" class="view-section">
                 <div class="page-header">
@@ -2547,7 +2597,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209b"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209c"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;
