@@ -6913,9 +6913,9 @@ function _subRatingRank(rating, inch) {
 }
 // 재질 대체(부족 재질 → 대체 가능 재질): 316은 304의 상위, L-grade↔일반 grade는 듀얼 인증(MTR) 확인 조건
 const SUB_MATL_OK = {
-    SS04: { SS16: 'Material upgrade (316 for 304)', S04L: 'L-grade for base grade', S16L: 'Material upgrade (316L for 304)' },
+    SS04: { SS16: 'Material upgrade (316 for 304)', S04L: 'L-grade for base grade', S16L: 'Material upgrade (316L for 304)', S04H: 'H-grade for base grade (check dual-cert MTR)' },
     S04L: { SS04: 'Base grade for L-grade (check dual-cert MTR)', S16L: 'Material upgrade (316L for 304L)', SS16: '316 for 304L (check dual-cert MTR)' },
-    SS16: { S16L: 'L-grade for base grade' },
+    SS16: { S16L: 'L-grade for base grade', S16H: 'H-grade for base grade (check dual-cert MTR)' },
     S16L: { SS16: 'Base grade for L-grade (check dual-cert MTR)' },
 };
 const SUB_ITEM_OK = { PIW: { PIS: 'Seamless for welded' } };
