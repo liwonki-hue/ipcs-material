@@ -6939,10 +6939,13 @@ function _fillSelect(id, values, allLabel) {
 const _uniqSorted = arr => [...new Set(arr.filter(v => v && v !== '-'))].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
 
 function renderReportTable() {
-    _fillSelect('rptMat1Filter', _uniqSorted(_rptRows.map(r => r.mat1)), 'All Mat 1');
-    _fillSelect('rptMat2Filter', _uniqSorted(_rptRows.map(r => r.mat2)), 'All Mat 2');
-    _fillSelect('rptSizeFilter', _uniqSorted(_rptRows.map(r => r.size)), 'All Sizes');
-    _fillSelect('rptRatingFilter', _uniqSorted(_rptRows.map(r => r.rating)), 'All Ratings');
+    // 선택한 Category의 값만 옵션으로 노출 — 다른 Category에 없는 이전 선택값(예: Pipe의 S-80)이 남아 목록이 비는 것을 방지
+    const catSel = document.getElementById('rptCatFilter')?.value || 'All';
+    const base = catSel === 'All' ? _rptRows : _rptRows.filter(r => r.cat === catSel);
+    _fillSelect('rptMat1Filter', _uniqSorted(base.map(r => r.mat1)), 'All Mat 1');
+    _fillSelect('rptMat2Filter', _uniqSorted(base.map(r => r.mat2)), 'All Mat 2');
+    _fillSelect('rptSizeFilter', _uniqSorted(base.map(r => r.size)), 'All Sizes');
+    _fillSelect('rptRatingFilter', _uniqSorted(base.map(r => r.rating)), 'All Ratings');
     const sBody = document.querySelector('#rptSummaryTable tbody');
     const dBody = document.querySelector('#rptTable tbody');
     if (!sBody || !dBody) return;
@@ -7075,7 +7078,8 @@ function renderRptIsoTable() {
         [...new Set(_rptIsoRows.map(e => e.system))].sort((a, b) => systemRank(a) - systemRank(b) || a.localeCompare(b))
             .forEach(s => sysSel.add(new Option(s, s)));
     }
-    const all = _rptIsoRows.flatMap(e => e.shorts);
+    const isoCat = document.getElementById('rptIsoCatFilter')?.value || 'All';
+    const all = _rptIsoRows.flatMap(e => e.shorts).filter(x => isoCat === 'All' || x.cat === isoCat);
     _fillSelect('rptIsoMatFilter', _uniqSorted(all.map(s => s.material)), 'All Materials');
     _fillSelect('rptIsoSizeFilter', _uniqSorted(all.map(s => s.size)), 'All Sizes');
     _fillSelect('rptIsoRatingFilter', _uniqSorted(all.map(s => s.rating)), 'All Ratings');
