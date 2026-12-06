@@ -346,7 +346,7 @@ window.parseSpecialityDesc = function(desc) {
 // D-code가 없는 Speciality 품목 등을 위해 description에서 인치 사이즈 파싱
 window.extractSizeFromDesc = function(desc) {
     if (!desc || desc === '-') return '-';
-    const m = desc.match(/(\d+(?:[- ]\d+\/\d+)?)"/);
+    const m = desc.match(/(\d+(?:[- ]\d+\/\d+)?|\d+\/\d+)"/);
     return m ? m[1] + '"' : '-';
 };
 
@@ -368,7 +368,7 @@ window.getEffectiveSize = function(matCode, fullDesc, size1) {
 // Speciality LINE NO 앞부분에서 사이즈 추출: "6\"-PW-..." → "6\""
 window.extractSizeFromLineNo = function(lineNo) {
     if (!lineNo) return '-';
-    const m = lineNo.match(/^(\d+(?:[- ]\d+\/\d+)?)"/);
+    const m = lineNo.match(/^(\d+(?:[- ]\d+\/\d+)?|\d+\/\d+)"/);
     return m ? m[1] + '"' : '-';
 };
 
