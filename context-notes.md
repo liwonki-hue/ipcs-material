@@ -102,3 +102,5 @@
 - Shortage Report 로딩 개선: 독립 조회 병렬화(Short Materials 11.7초→2.6초), Short ISO는 description 컬럼 제외+BOM 청크 4개 동시 조회+첫 탭 로딩 후 백그라운드 선계산(20초→약 10초, 탭 전환 시 대기 단축), ISO 목록 5분 재사용. 결과 건수는 변경 전과 동일(1,612 ISO/7,524건). v=20261209zj
 
 - Search 버튼 추가(Shortage Report 두 탭·Substitution): 입력창 옆 Search 버튼과 Enter 키로 검색 실행(입력 즉시 필터 동작 유지). v=20261209zk
+
+- Search 입력창+버튼을 필터 뒤(Export 앞)로 재배치(Report 두 탭·Substitution). v=20261209zl
