@@ -7052,7 +7052,7 @@ function renderRptIsoTable() {
             <td style="text-align:center;font-weight:600;">${i === 0 ? esc(e.iso) : ''}</td>
             <td style="text-align:center;">${i === 0 ? esc(e.status) : ''}</td>
             <td style="text-align:center;">${esc(s.cat)}</td>
-            <td style="text-align:left;">${esc(s.label)}</td>
+            <td style="text-align:center;">${esc(s.label)}</td>
             <td style="text-align:center;">${_qty(s.need)}</td>
             <td style="text-align:center;color:#d32f2f;font-weight:700;">${_qty(s.qty)}</td>
             <td style="text-align:center;">${esc(s.unit)}</td></tr>`).join('')).join('')
