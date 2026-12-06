@@ -7133,7 +7133,7 @@ const _subNum = n => (Math.round((n || 0) * 100) / 100).toLocaleString();
 let _subInited = false;
 // 화면 필터가 적용된 후보 전체(화면 표는 300건까지만 그리므로 Export/Print는 이 목록을 사용)
 let _subLastCands = [];
-const _SUB_EXPORT_HEAD = ['Category', 'Required Item', 'Required Material', 'Size', 'Rating', 'Shortage', 'Unit', 'Substitute', 'Sub. Rating', 'Available', 'Basis', 'Qty'];
+const _SUB_EXPORT_HEAD = ['Category', 'Required Item', 'Required Material', 'Size', 'Rating', 'Shortage', 'Unit', 'Substitute', 'Sub. Rating', 'Surplus', 'Basis', 'Qty'];
 async function renderSubstitution() {
     const candBody = document.querySelector('#subCandTable tbody');
     const reqBody = document.querySelector('#subReqTable tbody');

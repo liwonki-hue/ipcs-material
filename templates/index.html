@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209q">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209r">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -2390,7 +2390,7 @@
                             <option value="Valve">Valve</option><option value="Speciality">Speciality</option><option value="Support">Support</option>
                         </select>
                         <input type="text" id="rptSearch" class="form-control" placeholder="Item / Material / Size..." style="width:200px;height:32px;font-size:12px;">
-                        <button class="btn btn-outline" id="btnRptExport" style="height:32px;font-size:12px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export</button>
+                        <button class="btn btn-outline" id="btnRptExport" style="height:32px;font-size:12px;margin-left:auto;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export</button>
                         <button class="btn btn-outline" id="btnRptPrint" style="height:32px;font-size:12px;"><i class="fas fa-print"></i> Print</button>
                     </div>
                     <div class="table-responsive" style="max-height:560px;overflow:auto;">
@@ -2422,14 +2422,14 @@
                         </select>
                         <input type="text" id="subSearch" class="form-control" placeholder="Item / Material / Size..." style="width:200px;height:32px;font-size:12px;">
                         <input type="text" id="subProposer" class="form-control" placeholder="Proposed by" style="width:140px;height:32px;font-size:12px;">
-                        <button class="btn btn-outline" id="btnSubExport" style="height:32px;font-size:12px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export</button>
+                        <button class="btn btn-outline" id="btnSubExport" style="height:32px;font-size:12px;margin-left:auto;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export</button>
                         <button class="btn btn-outline" id="btnSubPrint" style="height:32px;font-size:12px;"><i class="fas fa-print"></i> Print</button>
                     </div>
                     <div class="table-responsive" style="max-height:420px;overflow:auto;">
                         <table class="data-table" id="subCandTable" style="font-size:12px;">
                             <thead><tr>
                                 <th>Required Item</th><th>Required Material</th><th>Size</th><th>Rating</th><th>Shortage</th>
-                                <th>Substitute</th><th>Sub. Rating</th><th>Available</th><th>Basis</th><th>Qty</th><th></th>
+                                <th>Substitute</th><th>Sub. Rating</th><th title="Received quantity above BOM (excluding quantities already proposed or approved)">Surplus</th><th>Basis</th><th>Qty</th><th></th>
                             </tr></thead>
                             <tbody></tbody>
                         </table>
@@ -2747,7 +2747,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209q"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209r"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;
