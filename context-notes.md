@@ -79,3 +79,5 @@
 - Material Finding Support ÅÇ(2026-12-06): Tag::Part 1:1 ¸ÅÄªÀÌ¶ó FIFO ¹èºĞ ¾øÀ½. Check »óÅÂ´Â Joint Master ½ÇÀûÀÌ ÀÖ´Â Pipe/Fitting/Others¸¸ »ç¿ë ? Support¡¤Valve/Speciality(ISO »óÅÂ ÃßÁ¤)´Â Check ¾øÀÌ ISO »óÅÂ Ç¥½Ã(Material Status¿Í °°Àº ±ÔÄ¢, ¾È ±×·¯¸é ¹ÌÀÔ°í Support ÀüºÎ Check ¿ÀÅ½). Export/Print´Â È­¸é Ç¥ ±×´ë·Î(DOM) »ç¿ë. Ä³½Ã v=20261209u.
 
 - DB `issuance` í…Œì´ë¸” ì‚­ì œ(2026-12-06, ì‚¬ìš©ì ê²°ì •, 0í–‰Â·ì½”ë“œ ì°¸ì¡° ì—†ìŒ). `v_project_summary` ë·°ê°€ ì°¸ì¡°í•´ CASCADE ëŒ€ì‹  ë·°ë¥¼ ì¬ì •ì˜(global_issued_qty=0 ê³ ì •, ì•± ë¯¸ì‚¬ìš© ë·°). êµ¬ì¡° ë°±ì—… `scratch/BACKUP_issuance_schema_20261206.txt`.
+
+- DB `issued` í…Œì´ë¸”ë„ ì‚­ì œ(2026-12-06, 0í–‰Â·ì½”ë“œ/ë·°/FK ì°¸ì¡° ì—†ìŒ). êµ¬ì¡°ëŠ” `scratch/BACKUP_issuance_schema_20261206.txt`ì— ê°™ì´ ë°±ì—….
