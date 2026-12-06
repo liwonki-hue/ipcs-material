@@ -6881,7 +6881,38 @@ function _printRows(title, subtitle, head, rows) {
 // Item+Matl+Size+Rating으로 묶어 표시. 모든 수치는 Material Status와 같은 기준(BOM − Received, 승인된 대체 수량 반영)
 const RPT_CATS = ['Pipe', 'Fitting', 'Others', 'Valve', 'Speciality', 'Support'];
 let _rptRows = [], _rptSummary = [], _rptInited = false, _rptLoading = false, _rptPage = 1;
-const RPT_PAGE_SIZE = 13, RPT_ISO_PAGE_SIZE = 13;   // 목록 1페이지 행 수
+let RPT_PAGE_SIZE = 10, RPT_ISO_PAGE_SIZE = 10;   // 목록 1페이지 행 수 — 화면 높이에 맞춰 _fitRptRows가 자동 조정
+let _rptFitting = false;
+// 화면 해상도(창 높이)에 맞춰 표가 화면 아래까지 정확히 채워지도록 1페이지 행 수를 보정한다
+function _fitRptRows(isIso) {
+    const sec = document.getElementById('report');
+    const view = document.getElementById(isIso ? 'rptViewIso' : 'rptViewMat');
+    const pager = document.getElementById(isIso ? 'rptIsoPagination' : 'rptPagination');
+    const table = document.getElementById(isIso ? 'rptIsoTable' : 'rptTable');
+    if (!sec || !view || !pager || !table || !view.offsetParent) return;
+    _rptFitting = true;
+    try {
+        for (let n = 0; n < 5; n++) {
+            const body = table.querySelector('tbody');
+            const count = body.querySelectorAll('tr[data-iso], tr:not([data-iso])').length;
+            const secRect = sec.getBoundingClientRect();
+            const bottomEl = pager.innerHTML ? pager : table.parentElement;
+            const contentBottom = bottomEl.getBoundingClientRect().bottom - secRect.top + sec.scrollTop;
+            const slack = (sec.clientHeight - 92) - contentBottom;      // 92 = 페이지 번호 아래의 패널 여백 + 섹션 하단 패딩(50) 실측값
+            const avg = Math.max(20, (body.getBoundingClientRect().height || 1) / Math.max(1, count));
+            const delta = Math.floor(slack / avg);
+            const cur = isIso ? RPT_ISO_PAGE_SIZE : RPT_PAGE_SIZE;
+            const next = Math.max(5, cur + delta);
+            if (delta === 0 || next === cur) break;
+            if (isIso) { RPT_ISO_PAGE_SIZE = next; renderRptIsoTable(true); } else { RPT_PAGE_SIZE = next; renderReportTable(true); }
+        }
+    } finally { _rptFitting = false; }
+}
+// 창 크기·레이아웃이 바뀌면(레이아웃 반영 후 호출됨) 보이는 탭의 행 수를 다시 맞춤
+new ResizeObserver(() => {
+    clearTimeout(window._rptFitTimer);
+    window._rptFitTimer = setTimeout(() => { _fitRptRows(false); _fitRptRows(true); }, 120);
+}).observe(document.getElementById('report') || document.body);
 
 async function _loadReportData() {
     // 서로 독립인 조회를 한꺼번에 시작(순차 실행 시 약 11초 → 병렬 약 2초)
@@ -7002,6 +7033,7 @@ function renderReportTable(keepPage) {
         <td style="text-align:center;font-size:11px;line-height:1.5;">${_rptRemarkHtml(r)}</td></tr>`).join('')
         : '<tr><td colspan="13" style="text-align:center;color:#888;">No shortage items.</td></tr>';
     renderPagination('rptPagination', _rptPage, pages, 'goRptPage');
+    if (!_rptFitting) requestAnimationFrame(() => _fitRptRows(false));
 }
 function goRptPage(p) { _rptPage = p; renderReportTable(true); }
 
@@ -7163,6 +7195,7 @@ function renderRptIsoTable(keepPage) {
     }).join('')
         : '<tr><td colspan="11" style="text-align:center;color:#888;">No ISO Drawings with short materials.</td></tr>';
     renderPagination('rptIsoPagination', _rptIsoPage, isoPages, 'goRptIsoPage');
+    if (!_rptFitting) requestAnimationFrame(() => _fitRptRows(true));
 }
 function goRptIsoPage(p) { _rptIsoPage = p; renderRptIsoTable(true); }
 
@@ -7188,6 +7221,7 @@ function _initRptIsoTab() {
         document.getElementById('rptViewMat').style.display = iso ? 'none' : '';
         document.getElementById('rptViewIso').style.display = iso ? '' : 'none';
         if (iso) _openRptIsoTab();
+        requestAnimationFrame(() => _fitRptRows(iso));
     }));
     ['rptIsoSearch', 'rptIsoCatFilter', 'rptIsoSysFilter', 'rptIsoMatFilter', 'rptIsoSizeFilter', 'rptIsoRatingFilter', 'rptIsoIsoFilter', 'rptIsoLineFilter'].forEach(id => {
         const el = document.getElementById(id);
