@@ -79,3 +79,5 @@ Plan: 설계·Vendor MatCode 불일치와 ISO 이름 불일치로 인한 Stock �
 - [x] FIFO: 같은 MatCode의 PKG를 On-Site 빠른 순으로 배분하되, 이미 Installed/Ongoing인 ISO가 먼저 소진 → 나머지는 System 시공 우선순위
 - [x] 검증: Installed ISO(B028-ST-443-1)·Ongoing ISO(B129-LC-046-2)·미착수 ISO 6개 확인, 콘솔 오류 0
 - [ ] (미적용) Support Material 탭은 기존 Issued 기준 그대로 — 필요 시 별도 요청
+
+- [x] (2026-12-06) Material Finding Support Material �ǵ� Installed/Ongoing/In Stock ����, Material ���� �߰�, Search��Export to Excel ���� �� �и� ��ġ(Print�� ������ ��), ISO �ǵ� ���� ��ġ+Export �߰�

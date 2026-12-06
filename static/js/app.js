@@ -4997,19 +4997,59 @@ window.updateIsoDropdown = function() {
 }
 
 
+// Material Finding 공용: Received와 ISO 시공 상태(st)로 Installed / Ongoing / In Stock 수량과 Status 셀 생성
+// (Material Status와 같은 규칙: Installed·Ongoing은 ISO 상태에 따라 라인 BOM 수량 전체, In Stock = Received − (Installed + Ongoing))
+// checkShort: Joint Master 실적이 있는 Pipe/Fitting/Others만 true — Valve/Speciality/Support는 ISO 용접 상태로 추정한 값이라
+// 시공 중인데 미입고여도 모순이 아니므로 Check 없이 ISO 상태 그대로 표시(Material Status와 같은 규칙)
+function mfStatusCells(qty, rec, st, digits, checkShort) {
+    const inst = st === 'Installed' ? qty : 0, ong = st === 'Ongoing' ? qty : 0;
+    const stock = Math.max(0, rec - (inst + ong));
+    const full = rec >= qty - 0.001;
+    let label, cls, bg = '', tip = '';
+    if (inst > 0 || ong > 0) {
+        if (full || !checkShort) { label = inst > 0 ? 'Installed' : 'Ongoing'; cls = inst > 0 ? 'info' : 'warn'; bg = inst > 0 ? '#e8f1fb' : '#fff8e1'; }
+        else { label = 'Check'; cls = 'err'; bg = '#fdecea'; tip = ' title="Installed/Ongoing in Joint Master but received quantity is less than BOM"'; }
+    } else if (full) { label = 'In Stock'; cls = 'ok'; bg = '#f1f8e9'; }
+    else if (rec > 0) { label = 'Partial'; cls = 'warn'; bg = '#fff3e0'; }
+    else { label = 'Not Received'; cls = ''; }
+    const f = v => v.toFixed(digits);
+    const num = (v, color) => `<td style="text-align:center;color:${v > 0 ? color : '#999'};">${f(v)}</td>`;
+    const badge = cls ? `<span class="status-badge ${cls}"${tip}>${label}</span>` : `<span style="color:#999;font-size:11px;">${label}</span>`;
+    return { bg, html: `${num(rec, '#222')}${num(inst, '#1565c0')}${num(ong, '#a86400')}
+                    <td style="text-align:center;"><strong style="color:${stock > 0 ? '#1c7a4a' : '#999'};">${f(stock)}</strong></td>
+                    <td style="text-align:center;">${badge}</td>` };
+}
+
+// 화면 표(#id)의 헤더/본문을 배열로 — Export·Print가 화면에 보이는 그대로를 사용 (안내용 colspan 행은 제외)
+function mfTableData(tableId) {
+    const t = document.getElementById(tableId);
+    const head = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim());
+    const rows = [...t.querySelectorAll('tbody tr')].filter(tr => tr.children.length === head.length)
+        .map(tr => [...tr.children].map(td => td.textContent.trim().replace(/\s+/g, ' ')));
+    return { head, rows };
+}
+function mfExportTable(tableId, sheetName, filePrefix) {
+    const { head, rows } = mfTableData(tableId);
+    if (!rows.length) return;
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head, ...rows]), sheetName);
+    XLSX.writeFile(wb, `${filePrefix}_${new Date().toISOString().split('T')[0]}.xlsx`);
+}
+
 let _supportTagDatalistLoaded = false;
 async function loadSupportTagDatalist() {
     if (_supportTagDatalistLoaded) return;
     const tagSel = document.getElementById('mfSupportTagFilter');
     const sysSel = document.getElementById('mfSupportSystemFilter');
     const itemSel = document.getElementById('mfSupportItemFilter');
+    const matlSel = document.getElementById('mfSupportMatlFilter');
     if (!tagSel || !supabaseClient) return;
     // support_bom은 15,000+행이라 PostgREST 서버 기본 row cap(10,000)에 걸림 -> range로 청크 분할 조회
     let data = [], from = 0;
     const CHUNK = 5000;
     while (true) {
         const { data: chunk, error } = await supabaseClient.from('support_bom')
-            .select('system, support_tag, item').not('support_tag', 'is', null).range(from, from + CHUNK - 1);
+            .select('system, support_tag, item, matl').not('support_tag', 'is', null).range(from, from + CHUNK - 1);
         if (error) { console.error('loadSupportTagDatalist failed:', error); return; }
         data = data.concat(chunk || []);
         if (!chunk || chunk.length < CHUNK) break;
@@ -5024,6 +5064,10 @@ async function loadSupportTagDatalist() {
     if (itemSel) {
         const items = [...new Set(data.map(r => r.item).filter(Boolean))].sort();
         itemSel.innerHTML = '<option value="All">All Items</option>' + items.map(i => `<option value="${i.replace(/"/g, '&quot;')}">${i}</option>`).join('');
+    }
+    if (matlSel) {
+        const matls = [...new Set(data.map(r => r.matl).filter(Boolean))].sort();
+        matlSel.innerHTML = '<option value="All">All Materials</option>' + matls.map(m => `<option value="${m.replace(/"/g, '&quot;')}">${m}</option>`).join('');
     }
     _supportTagDatalistLoaded = true;
 }
@@ -5600,26 +5644,7 @@ function attachEventListeners() {
 
             let htmlString = '';
 
-            // Received(FIFO 배분량)와 ISO 시공 상태로 Installed / Ongoing / In Stock 수량과 Status 산출
-            // (Material Status와 같은 규칙: Installed·Ongoing은 ISO 상태에 따라 라인 BOM 수량 전체, In Stock = Received − (Installed + Ongoing))
-            const lineQtyCells = (qty, rec, iso) => {
-                const st = isoStat[iso] || '';
-                const inst = st === 'Installed' ? qty : 0, ong = st === 'Ongoing' ? qty : 0;
-                const stock = Math.max(0, rec - (inst + ong));
-                const full = rec >= qty - 0.001;
-                let label, cls, bg = '', tip = '';
-                if (inst > 0 || ong > 0) {
-                    if (full) { label = inst > 0 ? 'Installed' : 'Ongoing'; cls = inst > 0 ? 'info' : 'warn'; bg = inst > 0 ? '#e8f1fb' : '#fff8e1'; }
-                    else { label = 'Check'; cls = 'err'; bg = '#fdecea'; tip = ' title="Installed/Ongoing in Joint Master but received quantity is less than BOM"'; }
-                } else if (full) { label = 'In Stock'; cls = 'ok'; bg = '#f1f8e9'; }
-                else if (rec > 0) { label = 'Partial'; cls = 'warn'; bg = '#fff3e0'; }
-                else { label = 'Not Received'; cls = ''; }
-                const num = (v, color) => `<td style="text-align:center;color:${v > 0 ? color : '#999'};">${v.toFixed(2)}</td>`;
-                const badge = cls ? `<span class="status-badge ${cls}"${tip}>${label}</span>` : `<span style="color:#999;font-size:11px;">${label}</span>`;
-                return { bg, html: `${num(rec, '#222')}${num(inst, '#1565c0')}${num(ong, '#a86400')}
-                    <td style="text-align:center;"><strong style="color:${stock > 0 ? '#1c7a4a' : '#999'};">${stock.toFixed(2)}</strong></td>
-                    <td style="text-align:center;">${badge}</td>` };
-            };
+            const lineQtyCells = (qty, rec, iso, isTag) => mfStatusCells(qty, rec, isoStat[iso] || '', 2, !isTag);
 
             // MatCode가 없는 Valve/Speciality Tag 행 렌더링 — FIFO(matCode 기반) 대신 Tag 1:1 매칭 사용
             const renderTagBasedIsoRow = (b) => {
@@ -5641,7 +5666,7 @@ function attachEventListeners() {
                 const receivedQty = Object.values(pkgMap).reduce((a, q) => a + q, 0);
                 const safeDesc = (b.full_description || '-').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
                 const catColor = catColors[category] || '#546e7a';
-                const cells = lineQtyCells(qty, receivedQty, b.iso_dwg_no);
+                const cells = lineQtyCells(qty, receivedQty, b.iso_dwg_no, true);
 
                 htmlString += `<tr style="${cells.bg ? 'background:' + cells.bg + ';' : ''}">
                     <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
@@ -5733,8 +5758,8 @@ function attachEventListeners() {
 
     // Support Material 탭 공용: support_bom + support_receiving을 조합해 BOM/Received/Stock/PKG 렌더링
     // system/iso/tag/type/item — 넘어온 값들을 전부 AND로 조합(값이 'All'/빈문자열이면 그 조건은 생략)
-    async function fetchAndRenderSupportRows({ system, iso, tag, typeFilter, item, tbodyEl, emptyMsg }) {
-        tbodyEl.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#aaa;padding:12px;">Loading...</td></tr>';
+    async function fetchAndRenderSupportRows({ system, iso, tag, typeFilter, item, matl, tbodyEl, emptyMsg }) {
+        tbodyEl.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#aaa;padding:12px;">Loading...</td></tr>';
 
         let query = supabaseClient.from('support_bom')
             .select('system, iso_dwg_no, support_tag, type, item, matl, size_or_type, qty, part_no');
@@ -5750,14 +5775,24 @@ function attachEventListeners() {
         if (typeFilter === 'SPECIAL') query = query.eq('type', 'SPECIAL');
         else if (typeFilter && typeFilter !== 'All') query = query.ilike('type', `(${typeFilter}-%`);
         if (item && item !== 'All') query = query.eq('item', item);
+        if (matl && matl !== 'All') query = query.eq('matl', matl);
 
-        const { data: suppRows, error } = await query.order('support_tag').order('part_no');
+        const { data: rawRows, error } = await query.order('support_tag').order('part_no');
 
-        if (error || !suppRows || suppRows.length === 0) {
-            tbodyEl.innerHTML = `<tr><td colspan="13" style="text-align:center;color:#aaa;padding:12px;">${emptyMsg}</td></tr>`;
+        if (error || !rawRows || rawRows.length === 0) {
+            tbodyEl.innerHTML = `<tr><td colspan="15" style="text-align:center;color:#aaa;padding:12px;">${emptyMsg}</td></tr>`;
             return;
         }
 
+        // 같은 Tag+Part가 BOM에 여러 행이면 수량 합산(Material Status Support와 같은 기준)
+        const aggMap = new Map();
+        rawRows.forEach(r => {
+            const k = `${r.support_tag}::${r.part_no}`;
+            const cur = aggMap.get(k);
+            if (cur) cur.qty = (parseFloat(cur.qty) || 0) + (parseFloat(r.qty) || 0); else aggMap.set(k, { ...r });
+        });
+        const suppRows = [...aggMap.values()];
+        const isoStat = await ensureIsoInstallStatus().catch(e => { console.error('ISO install status 로드 실패:', e); return {}; });
         const tags = [...new Set(suppRows.map(s => s.support_tag).filter(Boolean))];
         // System/Type만 넓게 걸면 tags가 수천 개까지 늘어나 .in() URL이 너무 길어져 fetch 자체가 실패함 -> 배치 분할 조회
         const TAG_BATCH = 150;
@@ -5783,12 +5818,9 @@ function attachEventListeners() {
             const key = `${s.support_tag}::${s.part_no}`;
             const pkgMap = pkgByRow[key] || {};
             const received = Object.values(pkgMap).reduce((a, b) => a + b, 0);
-            const issued = Object.entries(pkgMap)
-                .filter(([pkg]) => isPkgIssued(pkg))
-                .reduce((a, [, qty]) => a + qty, 0);
-            const stock = Math.max(0, received - issued);
-            const bomQty = s.qty ?? 0;
-            return `<tr>
+            const bomQty = parseFloat(s.qty) || 0;
+            const cells = mfStatusCells(bomQty, received, isoStat[s.iso_dwg_no] || '', 0, false);
+            return `<tr style="${cells.bg ? 'background:' + cells.bg + ';' : ''}">
                 <td style="text-align:center;white-space:nowrap;">${s.system || '-'}</td>
                 <td style="text-align:center;white-space:normal;word-break:break-all;" title="${safe(s.iso_dwg_no)}">${s.iso_dwg_no || '-'}</td>
                 <td style="text-align:center;white-space:normal;word-break:break-all;font-weight:600;" title="${safe(s.support_tag)}">${s.support_tag || '-'}</td>
@@ -5798,9 +5830,7 @@ function attachEventListeners() {
                 <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${safe(s.size_or_type)}">${s.size_or_type || '-'}</td>
                 <td style="text-align:center;">EA</td>
                 <td style="text-align:center;">${bomQty}</td>
-                <td style="text-align:center;">${received}</td>
-                <td style="text-align:center;color:${issued > 0 ? '#e65100' : '#999'};">${issued}</td>
-                <td style="text-align:center;"><strong style="color:${stock >= bomQty ? '#1c7a4a' : (stock > 0 ? '#e65100' : '#b3261e')};">${stock}</strong></td>
+                ${cells.html}
                 <td style="text-align:left;font-size:11px;line-height:1.6;">${renderPkgListCell(pkgMap)}</td>
             </tr>`;
         }).join('');
@@ -5820,7 +5850,14 @@ function attachEventListeners() {
         });
     });
 
-    // System/ISO Drawing/Support Tag/Type/Item — 선택된 필터를 전부 AND로 조합해 검색
+    document.getElementById('btnExportIso')?.addEventListener('click', () => mfExportTable('issueTable', 'ISO Material', 'Material_Finding_ISO'));
+    document.getElementById('btnExportSupportTag')?.addEventListener('click', () => mfExportTable('mfSupportTagTable', 'Support Material', 'Material_Finding_Support'));
+    document.getElementById('btnPrintSupportTag')?.addEventListener('click', () => {
+        const { head, rows } = mfTableData('mfSupportTagTable');
+        if (rows.length) _printRows('Support Material', 'Material Finding', head, rows);
+    });
+
+    // System/ISO Drawing/Support Tag/Type/Item/Material — 선택된 필터를 전부 AND로 조합해 검색
     const btnFilterSupportTag = document.getElementById('btnFilterSupportTag');
     if (btnFilterSupportTag) {
         btnFilterSupportTag.addEventListener('click', async () => {
@@ -5829,14 +5866,15 @@ function attachEventListeners() {
             const tag = document.getElementById('mfSupportTagFilter')?.value || 'All';
             const typeFilter = document.getElementById('mfSupportTypeFilter')?.value || 'All';
             const item = document.getElementById('mfSupportItemFilter')?.value || 'All';
+            const matl = document.getElementById('mfSupportMatlFilter')?.value || 'All';
             const tbody = document.getElementById('mfSupportTagTbody');
             if (!tbody) return;
-            if (system === 'All' && !iso && tag === 'All' && typeFilter === 'All' && item === 'All') {
-                tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#888;">Select at least one filter (System / ISO Drawing / Support Tag / Type / Item).</td></tr>';
+            if (system === 'All' && !iso && tag === 'All' && typeFilter === 'All' && item === 'All' && matl === 'All') {
+                tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#888;">Select at least one filter (System / ISO Drawing / Support Tag / Type / Item / Material).</td></tr>';
                 return;
             }
             await fetchAndRenderSupportRows({
-                system, iso, tag, typeFilter, item, tbodyEl: tbody,
+                system, iso, tag, typeFilter, item, matl, tbodyEl: tbody,
                 emptyMsg: 'No support materials found for the selected filters.'
             });
         });

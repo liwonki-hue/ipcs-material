@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209t">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209u">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -1458,7 +1458,7 @@
                  <div id="mfModeIso" class="mf-mode-panel">
                      <div class="panel filter-panel" style="margin-bottom: 20px;">
                          <div style="display: flex; align-items: flex-end; gap: 15px; width: 100%; flex-wrap: wrap;">
-                             <div class="form-group" style="flex: 2;">
+                             <div class="form-group" style="flex: 2; min-width: 230px;">
                                  <label>ISO Drawing (Search & Select)</label>
                                  <input type="text" id="issueIsoSearch" class="form-control" style="width: 100%;" placeholder="Type to search ISO Drawing..." list="isoDatalist">
                                  <datalist id="isoDatalist"></datalist>
@@ -1498,12 +1498,11 @@
                                  <label>Size</label>
                                  <select id="issueSizeFilter" class="form-control" style="width: 100%;"><option value="All">All Sizes</option></select>
                              </div>
-                             <div class="form-group" style="flex: 0 0 160px;">
-                                 <button class="btn btn-primary" id="btnFilterIssue" style="height: 38px; width: 160px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0;"><i class="fas fa-search"></i> Search</button>
-                             </div>
-                             <div class="form-group" style="flex: 0 0 130px;">
-                                 <button class="btn btn-outline" id="btnPrintIso" style="height: 38px; width: 130px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0;"><i class="fas fa-print"></i> Print</button>
-                             </div>
+                         </div>
+                         <div style="display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding-top:12px;border-top:1px solid #e5e9ef;">
+                             <button class="btn btn-primary" id="btnFilterIssue" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0;width:140px;"><i class="fas fa-search"></i> Search</button>
+                             <button class="btn btn-outline" id="btnExportIso" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0;width:140px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export to Excel</button>
+                             <button class="btn btn-outline" id="btnPrintIso" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0;width:110px;margin-left:auto;"><i class="fas fa-print"></i> Print</button>
                          </div>
                      </div>
 
@@ -1549,19 +1548,19 @@
                  <div id="mfModeSupport" class="mf-mode-panel" style="display:none;">
                      <div class="panel filter-panel" style="margin-bottom: 20px;">
                          <div style="display: flex; align-items: flex-end; gap: 15px; width: 100%; flex-wrap: wrap;">
-                             <div class="form-group" style="flex: 1;">
+                             <div class="form-group" style="flex: 1; min-width: 130px;">
                                  <label>System</label>
                                  <select id="mfSupportSystemFilter" class="form-control" style="width: 100%;"><option value="All">All Systems</option></select>
                              </div>
-                             <div class="form-group" style="flex: 2;">
+                             <div class="form-group" style="flex: 2; min-width: 230px;">
                                  <label>ISO Drawing (Search & Select)</label>
                                  <input type="text" id="mfSupportIsoSearch" class="form-control" style="width: 100%;" placeholder="Type to search ISO Drawing..." list="isoDatalist">
                              </div>
-                             <div class="form-group" style="flex: 2;">
+                             <div class="form-group" style="flex: 2; min-width: 200px;">
                                  <label>Support Tag</label>
                                  <select id="mfSupportTagFilter" class="form-control" style="width: 100%;"><option value="All">All Support Tags</option></select>
                              </div>
-                             <div class="form-group" style="flex: 1;">
+                             <div class="form-group" style="flex: 1; min-width: 120px;">
                                  <label>Type</label>
                                  <select id="mfSupportTypeFilter" class="form-control" style="width: 100%;">
                                      <option value="All">All Types</option>
@@ -1571,13 +1570,19 @@
                                      <option value="W">W-Type</option>
                                  </select>
                              </div>
-                             <div class="form-group" style="flex: 2;">
+                             <div class="form-group" style="flex: 1.5; min-width: 160px;">
                                  <label>Item</label>
                                  <select id="mfSupportItemFilter" class="form-control" style="width: 100%;"><option value="All">All Items</option></select>
                              </div>
-                             <div class="form-group" style="flex: 0 0 160px;">
-                                 <button class="btn btn-primary" id="btnFilterSupportTag" style="height: 38px; width: 160px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0;"><i class="fas fa-search"></i> Search</button>
+                             <div class="form-group" style="flex: 1.5; min-width: 160px;">
+                                 <label>Material</label>
+                                 <select id="mfSupportMatlFilter" class="form-control" style="width: 100%;"><option value="All">All Materials</option></select>
                              </div>
+                         </div>
+                         <div style="display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding-top:12px;border-top:1px solid #e5e9ef;">
+                             <button class="btn btn-primary" id="btnFilterSupportTag" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0;width:140px;"><i class="fas fa-search"></i> Search</button>
+                             <button class="btn btn-outline" id="btnExportSupportTag" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0;width:140px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export to Excel</button>
+                             <button class="btn btn-outline" id="btnPrintSupportTag" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0;width:110px;margin-left:auto;"><i class="fas fa-print"></i> Print</button>
                          </div>
                      </div>
                      <div class="panel data-panel" style="border: 1px solid #ddd;">
@@ -1587,9 +1592,9 @@
                          <div class="table-responsive">
                              <table class="data-table" id="mfSupportTagTable" style="text-align:center;table-layout:fixed;width:100%;">
                                  <colgroup>
-                                     <col style="width:70px;"><col style="width:220px;"><col style="width:260px;"><col style="width:90px;"><col style="width:150px;">
-                                     <col style="width:110px;"><col style="width:auto;"><col style="width:75px;">
-                                     <col style="width:105px;"><col style="width:105px;"><col style="width:105px;"><col style="width:105px;"><col style="width:220px;">
+                                     <col style="width:70px;"><col style="width:200px;"><col style="width:220px;"><col style="width:80px;"><col style="width:130px;">
+                                     <col style="width:100px;"><col style="width:auto;"><col style="width:50px;"><col style="width:70px;">
+                                     <col style="width:80px;"><col style="width:80px;"><col style="width:80px;"><col style="width:80px;"><col style="width:100px;"><col style="width:200px;">
                                  </colgroup>
                                  <thead>
                                      <tr>
@@ -1603,13 +1608,15 @@
                                          <th style="text-align:center;">Unit</th>
                                          <th style="text-align:center;">BOM Qty</th>
                                          <th style="text-align:center;">Received Qty</th>
-                                         <th style="text-align:center;">Issued Qty</th>
-                                         <th style="text-align:center;">Stock Qty</th>
+                                         <th style="text-align:center;" title="Whole line quantity when the ISO is fully welded in Joint Master">Installed</th>
+                                         <th style="text-align:center;" title="Whole line quantity when the ISO is partly welded in Joint Master">Ongoing</th>
+                                         <th style="text-align:center;" title="Received Qty − (Installed + Ongoing)">In Stock</th>
+                                         <th style="text-align:center;">Status</th>
                                          <th style="text-align:center;">Packing List (PKG No)</th>
                                      </tr>
                                  </thead>
                                  <tbody id="mfSupportTagTbody">
-                                     <tr><td colspan="13" style="text-align:center;color:#888;">Select at least one filter (System / ISO Drawing / Support Tag / Type / Item) and click Search.</td></tr>
+                                     <tr><td colspan="15" style="text-align:center;color:#888;">Select at least one filter (System / ISO Drawing / Support Tag / Type / Item / Material) and click Search.</td></tr>
                                  </tbody>
                              </table>
                          </div>
@@ -2710,7 +2717,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209t"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209u"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

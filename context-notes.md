@@ -75,3 +75,5 @@
 - 罹먯떆 v=20261209s.
 
 - MIV(Material Issue Voucher) 기능 삭제(2026-12-06, 사용자 결정 "의미 없음"): Record MIV 버튼·모달·MIV Qty 열·관련 JS 제거. DB의 issuance 테이블(tag/miv_no 컬럼 포함)은 그대로 둠. 캐시 v=20261209t.
+
+- Material Finding Support 탭(2026-12-06): Tag::Part 1:1 매칭이라 FIFO 배분 없음. Check 상태는 Joint Master 실적이 있는 Pipe/Fitting/Others만 사용 ? Support·Valve/Speciality(ISO 상태 추정)는 Check 없이 ISO 상태 표시(Material Status와 같은 규칙, 안 그러면 미입고 Support 전부 Check 오탐). Export/Print는 화면 표 그대로(DOM) 사용. 캐시 v=20261209u.
