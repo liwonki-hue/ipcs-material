@@ -88,3 +88,5 @@
 - 검증: 부족 ISO 1,612개(Pipe 594/Fitting 391/Others 57/Valve 3/Support 718), 콘솔 오류 없음.
 
 - Short ISO Drawings 탭 표시 변경: BOM/Short Lines 열 삭제, ISO×자재 한 줄씩(Required/Short/Unit)으로 표시. 캐시 v=20261209z
+
+- Short ISO Drawings: Short Material을 Item/Material/Size/Rating 4열로 분리(Valve/Speciality/Support는 Item 아래 Tag 표시), 헤더 가운데 정렬. v=20261209zb

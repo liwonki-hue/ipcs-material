@@ -6993,15 +6993,25 @@ async function _loadRptIsoData() {
 
     const isoMap = {};
     const entry = (iso, system) => isoMap[iso] || (isoMap[iso] = { system: system || '-', iso, status: isoStat[iso] || '-', total: 0, shorts: [] });
-    const addShort = (e, cat, label, shortQty, needQty, unit) => {
-        const f = e.shorts.find(s => s.cat === cat && s.label === label);
-        if (f) { f.qty += shortQty; f.need += needQty; } else e.shorts.push({ cat, label, qty: shortQty, need: needQty, unit: unit || 'EA' });
+    const addShort = (e, cat, spec, shortQty, needQty, unit) => {
+        const key = [cat, spec.item, spec.material, spec.size, spec.rating, spec.tag || ''].join('|');
+        const f = e.shorts.find(s => s.key === key);
+        if (f) { f.qty += shortQty; f.need += needQty; } else e.shorts.push({ key, cat, ...spec, qty: shortQty, need: needQty, unit: unit || 'EA' });
     };
-    const labelOf = (mat, desc) => {
-        const m = _stockMat12Map?.[mat] || {};
-        const d = db.bomDesc[mat] || desc || '';
-        return d ? d.replace(/\s+/g, ' ').slice(0, 60) : `${mat}${m.mat2 ? ' / ' + m.mat2 : ''}`;
+    // Pipe/Fitting/Others: MatCode 마스터에서 Item/Material/Size/Rating 유도(Material Status와 같은 규칙)
+    const masterMap = {};
+    db.matCodeMaster.forEach(m => { masterMap[m.matCode] = m; });
+    const bulkSpec = (mat, desc) => {
+        const m = masterMap[mat] || {};
+        const { mat1, mat2 } = _stockMat12(mat, masterMap);
+        return { item: m.itemDesc || '-', material: mat2 && mat2 !== '-' ? mat2 : (mat1 || '-'),
+                 size: window.getEffectiveSize(mat, db.bomDesc[mat] || desc || '-', m.size1) || '-', rating: getRatingForMatCode(mat, masterMap) || '-' };
     };
+    // Valve/Speciality: Tag별 사양(Material Status 화면과 같은 로더)
+    const tagSpec = {};
+    for (const tab of ['valve', 'speciality']) {
+        (await TAG_STOCK_TABS[tab].load()).forEach(t => { tagSpec[(t.tag || '').trim().toUpperCase()] = { item: t.itemLabel || t.item || '-', material: t.mat2 && t.mat2 !== '-' ? t.mat2 : (t.matl || '-'), size: t.size || '-', rating: t.rating || '-', tag: t.tag }; });
+    }
     lines.forEach(l => {
         const e = entry(l.iso_dwg_no, l.system);
         const qty = parseFloat(l.qty) || 0;
@@ -7010,9 +7020,9 @@ async function _loadRptIsoData() {
         if (mat && mat !== 'NONE') {
             const alloc = Math.min(Math.max(supply[mat] || 0, 0), qty);
             supply[mat] = (supply[mat] || 0) - alloc;
-            if (qty - alloc >= 0.5) addShort(e, window.getCategory(l.full_description, mat), labelOf(mat, l.full_description) + ` [${mat}]`, qty - alloc, qty, l.uom);
+            if (qty - alloc >= 0.5) addShort(e, window.getCategory(l.full_description, mat), bulkSpec(mat, l.full_description), qty - alloc, qty, l.uom);
         } else if (l.tag && (l.category === 'Valve' || l.category === 'Speciality')) {
-            if (!recTags.has(l.tag.trim().toUpperCase())) addShort(e, l.category, `${window.extractItemFromDesc(l.full_description || '') || l.category} ${l.tag}`, qty, qty, 'EA');
+            if (!recTags.has(l.tag.trim().toUpperCase())) addShort(e, l.category, tagSpec[l.tag.trim().toUpperCase()] || { item: window.extractItemFromDesc(l.full_description || '') || l.category, material: '-', size: '-', rating: '-', tag: l.tag }, qty, qty, 'EA');
         }
     });
     // Support — Tag::Part 단위(ISO는 support_bom의 iso_dwg_no)
@@ -7021,7 +7031,7 @@ async function _loadRptIsoData() {
         const e = entry(t.iso, t.system);
         e.total++;
         const rec = t.recv.reduce((a, x) => a + x.qty, 0);
-        if (t.bom - rec >= 0.5) addShort(e, 'Support', `${t.item} ${t.tag}::${t.partNo}`, t.bom - rec, t.bom, 'EA');
+        if (t.bom - rec >= 0.5) addShort(e, 'Support', { item: t.item, material: t.matl, size: t.size, rating: '-', tag: `${t.tag}::${t.partNo}` }, t.bom - rec, t.bom, 'EA');
     });
     return Object.values(isoMap).filter(e => e.shorts.length)
         .sort((a, b) => systemRank(a.system) - systemRank(b.system) || a.system.localeCompare(b.system) || a.iso.localeCompare(b.iso));
@@ -7033,7 +7043,7 @@ function _rptIsoFiltered() {
     const q = (document.getElementById('rptIsoSearch')?.value || '').trim().toLowerCase();
     return (_rptIsoRows || []).map(e => ({ ...e, view: cat === 'All' ? e.shorts : e.shorts.filter(s => s.cat === cat) }))
         .filter(e => e.view.length && (sys === 'All' || e.system === sys) &&
-            (!q || e.iso.toLowerCase().includes(q) || e.view.some(s => s.label.toLowerCase().includes(q))));
+            (!q || e.iso.toLowerCase().includes(q) || e.view.some(s => [s.item, s.material, s.size, s.rating, s.tag || ''].join(' ').toLowerCase().includes(q))));
 }
 
 function renderRptIsoTable() {
@@ -7052,24 +7062,27 @@ function renderRptIsoTable() {
             <td style="text-align:center;font-weight:600;">${i === 0 ? esc(e.iso) : ''}</td>
             <td style="text-align:center;">${i === 0 ? esc(e.status) : ''}</td>
             <td style="text-align:center;">${esc(s.cat)}</td>
-            <td style="text-align:center;">${esc(s.label)}</td>
+            <td style="text-align:center;">${esc(s.item)}${s.tag ? `<br><span style="font-size:10px;color:#888;">${esc(s.tag)}</span>` : ''}</td>
+            <td style="text-align:center;">${esc(s.material)}</td>
+            <td style="text-align:center;">${esc(s.size)}</td>
+            <td style="text-align:center;">${esc(s.rating)}</td>
             <td style="text-align:center;">${_qty(s.need)}</td>
             <td style="text-align:center;color:#d32f2f;font-weight:700;">${_qty(s.qty)}</td>
             <td style="text-align:center;">${esc(s.unit)}</td></tr>`).join('')).join('')
-        : '<tr><td colspan="8" style="text-align:center;color:#888;">No ISO Drawings with short materials.</td></tr>';
+        : '<tr><td colspan="11" style="text-align:center;color:#888;">No ISO Drawings with short materials.</td></tr>';
 }
 
 async function _openRptIsoTab() {
     const body = document.querySelector('#rptIsoTable tbody');
     if (_rptIsoRows || _rptIsoLoading || !body) { if (_rptIsoRows) renderRptIsoTable(); return; }
     _rptIsoLoading = true;
-    body.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#888;">Loading... (reads the full BOM, may take a few seconds)</td></tr>';
+    body.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#888;">Loading... (reads the full BOM, may take a few seconds)</td></tr>';
     try {
         _rptIsoRows = await _loadRptIsoData();
         renderRptIsoTable();
     } catch (err) {
         console.error('Short ISO load failed:', err);
-        body.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#e53935;">Failed to load. Reopen the tab to retry.</td></tr>';
+        body.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#e53935;">Failed to load. Reopen the tab to retry.</td></tr>';
     } finally { _rptIsoLoading = false; }
 }
 
@@ -7096,13 +7109,13 @@ function _initRptIsoTab() {
         if (inp) inp.value = tr.dataset.iso;
         document.getElementById('btnFilterIssue')?.click();
     });
-    const flat = () => _rptIsoFiltered().flatMap(e => e.view.map(s => [e.system, e.iso, e.status, s.cat, s.label, Math.round(s.need * 100) / 100, Math.round(s.qty * 100) / 100, s.unit]));
+    const flat = () => _rptIsoFiltered().flatMap(e => e.view.map(s => [e.system, e.iso, e.status, s.cat, s.item + (s.tag ? ` (${s.tag})` : ''), s.material, s.size, s.rating, Math.round(s.need * 100) / 100, Math.round(s.qty * 100) / 100, s.unit]));
     document.getElementById('btnRptIsoPrint')?.addEventListener('click', () => {
-        _printRows('Short ISO Drawings', `${_rptIsoFiltered().length} ISO Drawings`, ['System', 'ISO Drawing', 'ISO Status', 'Category', 'Material', 'Required', 'Short', 'Unit'], flat());
+        _printRows('Short ISO Drawings', `${_rptIsoFiltered().length} ISO Drawings`, ['System', 'ISO Drawing', 'ISO Status', 'Category', 'Item', 'Material', 'Size', 'Rating', 'Required', 'Short', 'Unit'], flat());
     });
     document.getElementById('btnRptIsoExport')?.addEventListener('click', () => {
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(flat().map(r => ({ System: r[0], 'ISO Drawing': r[1], 'ISO Status': r[2], Category: r[3], Material: r[4], Required: r[5], Short: r[6], Unit: r[7] }))), 'Short ISO');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(flat().map(r => ({ System: r[0], 'ISO Drawing': r[1], 'ISO Status': r[2], Category: r[3], Item: r[4], Material: r[5], Size: r[6], Rating: r[7], Required: r[8], Short: r[9], Unit: r[10] }))), 'Short ISO');
         XLSX.writeFile(wb, `Short_ISO_Drawings_${new Date().toISOString().split('T')[0]}.xlsx`);
     });
 }
