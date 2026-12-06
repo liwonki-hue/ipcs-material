@@ -7148,7 +7148,7 @@ function renderRptIsoTable(keepPage) {
             <td style="text-align:center;font-weight:600;">${i === 0 ? esc(e.iso) : ''}</td>
             <td style="text-align:center;">${i === 0 ? esc(e.status) : ''}</td>
             <td style="text-align:center;">${esc(s.cat)}</td>
-            <td style="text-align:center;">${esc(s.item)}${s.tag ? `<br><span style="font-size:10px;color:#888;">${esc(s.tag)}</span>` : ''}</td>
+            <td style="text-align:center;">${esc(s.item)}${s.tag ? ` <span style="font-size:10px;color:#888;">${esc(s.tag)}</span>` : ''}</td>
             <td style="text-align:center;">${esc(s.material)}</td>
             <td style="text-align:center;">${esc(s.size)}</td>
             <td style="text-align:center;">${esc(s.rating)}</td>

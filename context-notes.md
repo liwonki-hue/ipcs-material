@@ -108,3 +108,5 @@
 - 최적화(2026-12-06): app.py gzip 설정 — 정적 파일(app.js 429KB→108KB, style.css 22KB→6KB)은 스트리밍 응답이라 flask-compress 기본값에서 gzip 제외였음 → COMPRESS_ALGORITHM_STREAMING에 gzip 추가, COMPRESS_MIMETYPES에 text/javascript 추가. 미사용 함수/디버그 코드 0건, 사이드바 전 화면 JS 오류 0. 교훈: 로컬 검증 전 이전 서버 프로세스가 남아 있으면 옛 설정으로 응답하니 PID 종료 확인할 것.
 
 - Shortage Report 페이지 네비게이터 추가: Short Materials 50행/페이지, Short ISO 30 ISO/페이지(공용 renderPagination). 필터·검색 변경 시 1페이지로, Export/Print는 필터 결과 전체. v=20261209zm
+
+- Shortage Report 표 여백 축소: 행 패딩 축소, Support Tag를 Item 옆 한 줄로(행 높이 44→28px, 화면당 11→26행), 표 높이를 화면 높이에 맞춤, ISO 탭 열 너비 재배분. v=20261209zp

@@ -348,3 +348,5 @@ ul { list-style: none; }
 
 #rptIsoTable th { text-align: center; }
 #rptTable th, #rptSummaryTable th { text-align: center; }
+#rptTable td, #rptIsoTable td { padding-top: 6px; padding-bottom: 6px; }
+#rptTable th, #rptIsoTable th { padding-top: 8px; padding-bottom: 8px; }
