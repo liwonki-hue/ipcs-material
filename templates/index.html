@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209zj">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209zk">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -2396,6 +2396,7 @@
                     </div>
                     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;padding:10px 16px;border-bottom:1px solid #e5e9ef;">
                         <input type="text" id="rptSearch" class="form-control" placeholder="Item / Material / Size..." style="width:200px;height:32px;font-size:12px;">
+                        <button class="btn btn-primary" id="rptSearchBtn" style="height:32px;font-size:12px;"><i class="fas fa-search"></i> Search</button>
                         <select id="rptCatFilter" class="form-control" style="width:140px;height:32px;font-size:12px;">
                             <option value="All">All Categories</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
                             <option value="Valve">Valve</option><option value="Speciality">Speciality</option><option value="Support">Support</option>
@@ -2425,6 +2426,7 @@
                         </div>
                         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;padding:10px 16px;border-bottom:1px solid #e5e9ef;">
                             <input type="text" id="rptIsoSearch" class="form-control" placeholder="ISO Drawing / Material..." style="width:220px;height:32px;font-size:12px;">
+                            <button class="btn btn-primary" id="rptIsoSearchBtn" style="height:32px;font-size:12px;"><i class="fas fa-search"></i> Search</button>
                             <select id="rptIsoCatFilter" class="form-control" style="width:140px;height:32px;font-size:12px;">
                                 <option value="All">All Categories</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
                                 <option value="Valve">Valve</option><option value="Speciality">Speciality</option><option value="Support">Support</option>
@@ -2464,6 +2466,7 @@
                     </div>
                     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;padding:10px 16px;border-bottom:1px solid #e5e9ef;">
                         <input type="text" id="subSearch" class="form-control" placeholder="Item / Material / Size..." style="width:200px;height:32px;font-size:12px;">
+                        <button class="btn btn-primary" id="subSearchBtn" style="height:32px;font-size:12px;"><i class="fas fa-search"></i> Search</button>
                         <select id="subCatFilter" class="form-control" style="width:140px;height:32px;font-size:12px;">
                             <option value="All">All Categories</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
                         </select>
@@ -2758,7 +2761,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209zj"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209zk"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

@@ -6999,6 +6999,16 @@ function renderReportTable() {
         : '<tr><td colspan="13" style="text-align:center;color:#888;">No shortage items.</td></tr>';
 }
 
+// Search 버튼/Enter 키 — 입력창에 입력하는 즉시 필터되는 기존 동작에 더해 명시적으로 검색을 실행(Shortage Report 두 탭·Substitution)
+const _SEARCH_IDS = ['rptSearch', 'rptIsoSearch', 'subSearch'];
+const _runSearch = id => document.getElementById(id)?.dispatchEvent(new Event('input'));
+document.addEventListener('click', e => {
+    const b = e.target.closest('button[id$="SearchBtn"], button#rptSearchBtn, button#rptIsoSearchBtn, button#subSearchBtn');
+    const id = b && b.id.replace(/Btn$/, '');
+    if (id && _SEARCH_IDS.includes(id)) _runSearch(id);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && _SEARCH_IDS.includes(e.target.id)) _runSearch(e.target.id); });
+
 // ===== Short ISO Drawings 탭 — 부족 자재가 걸린 ISO 목록 =====
 // 자재별 입고량을 ISO 순서(Installed/Ongoing 먼저 → System 우선순위 → ISO명)대로 FIFO 소진시켜 모자라는 라인을 찾는다.
 // Valve/Speciality는 Tag 입고 여부, Support는 Tag::Part 입고량으로 판정.
