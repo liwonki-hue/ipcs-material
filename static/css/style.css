@@ -341,3 +341,7 @@ ul { list-style: none; }
 #plTable col:nth-child(3), #plTable tr > :nth-child(3),
 #fitTable col:nth-child(3), #fitTable tr > :nth-child(3),
 #othTable col:nth-child(3), #othTable tr > :nth-child(3) { display: none; }
+
+/* Material Finding 필터 줄은 한 줄 유지 — 필터가 내용 폭 때문에 밀려 줄바꿈/넘침이 생기지 않도록 축소 허용 */
+#mfModeIso .filter-panel .form-group, #mfModeSupport .filter-panel .form-group { min-width: 0; }
+#mfModeIso .filter-panel select, #mfModeSupport .filter-panel select { text-overflow: ellipsis; }

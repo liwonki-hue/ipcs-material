@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209u">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209x">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -254,7 +254,7 @@
                                   <label>Rating</label>
                                   <select id="bomRatingFilter" class="form-control" style="width: 100%;"><option value="All">All Ratings</option></select>
                               </div>
-                              <div class="form-group" style="flex: 1; min-width: 130px; margin-bottom: 0;">
+                              <div class="form-group" style="flex: 1; min-width: 80px; margin-bottom: 0;">
                                   <label>ISO Drawing</label>
                                   <select id="bomIsoStatusFilter" class="form-control" style="width: 100%;">
                                       <option value="All">All</option>
@@ -262,7 +262,7 @@
                                       <option value="Missing">Missing ISO Drawing</option>
                                   </select>
                               </div>
-                              <div class="form-group" style="flex: 1; min-width: 120px; margin-bottom: 0;">
+                              <div class="form-group" style="flex: 1; min-width: 80px; margin-bottom: 0;">
                                   <label>Line No</label>
                                   <select id="bomLineNoStatusFilter" class="form-control" style="width: 100%;">
                                       <option value="All">All</option>
@@ -411,7 +411,7 @@
                                   <label>Rating</label>
                                   <select id="vendorRatingFilter" class="form-control" style="width: 100%;"><option value="All">All Ratings</option></select>
                               </div>
-                              <div class="form-group" style="flex: 1; min-width: 130px; margin-bottom: 0;">
+                              <div class="form-group" style="flex: 1; min-width: 80px; margin-bottom: 0;">
                                   <label>ISO Drawing</label>
                                   <select id="vendorIsoStatusFilter" class="form-control" style="width: 100%;">
                                       <option value="All">All</option>
@@ -419,7 +419,7 @@
                                       <option value="Missing">Missing ISO Drawing</option>
                                   </select>
                               </div>
-                              <div class="form-group" style="flex: 1; min-width: 120px; margin-bottom: 0;">
+                              <div class="form-group" style="flex: 1; min-width: 80px; margin-bottom: 0;">
                                   <label>Line No</label>
                                   <select id="vendorLineNoStatusFilter" class="form-control" style="width: 100%;">
                                       <option value="All">All</option>
@@ -483,7 +483,7 @@
                                   <label>System</label>
                                   <select id="bomSpoolSystemFilter" class="form-control" style="width: 100%;"><option value="All">All Systems</option></select>
                               </div>
-                              <div class="form-group" style="flex: 1; min-width: 130px; margin-bottom: 0;">
+                              <div class="form-group" style="flex: 1; min-width: 80px; margin-bottom: 0;">
                                   <label>ISO Drawing</label>
                                   <select id="bomSpoolIsoStatusFilter" class="form-control" style="width: 100%;">
                                       <option value="All">All</option>
@@ -491,7 +491,7 @@
                                       <option value="Missing">Missing ISO Drawing</option>
                                   </select>
                               </div>
-                              <div class="form-group" style="flex: 1; min-width: 120px; margin-bottom: 0;">
+                              <div class="form-group" style="flex: 1; min-width: 80px; margin-bottom: 0;">
                                   <label>Line No</label>
                                   <select id="bomSpoolLineNoStatusFilter" class="form-control" style="width: 100%;">
                                       <option value="All">All</option>
@@ -576,7 +576,7 @@
                                   <label>Package No</label>
                                   <select id="bomSupportPackageNoFilter" class="form-control" style="width: 100%;"><option value="All">All Package No</option></select>
                               </div>
-                              <div class="form-group" style="flex: 1; min-width: 130px; margin-bottom: 0;">
+                              <div class="form-group" style="flex: 1; min-width: 80px; margin-bottom: 0;">
                                   <label>ISO Drawing Status</label>
                                   <select id="bomSupportIsoStatusFilter" class="form-control" style="width: 100%;">
                                       <option value="All">All</option>
@@ -1457,8 +1457,8 @@
                  <!-- Mode A: ISO Drawing -->
                  <div id="mfModeIso" class="mf-mode-panel">
                      <div class="panel filter-panel" style="margin-bottom: 20px;">
-                         <div style="display: flex; align-items: flex-end; gap: 15px; width: 100%; flex-wrap: wrap;">
-                             <div class="form-group" style="flex: 2; min-width: 230px;">
+                         <div style="display: flex; align-items: flex-end; gap: 10px; width: 100%; flex-wrap: wrap;">
+                             <div class="form-group" style="flex: 2; min-width: 120px;">
                                  <label>ISO Drawing (Search & Select)</label>
                                  <input type="text" id="issueIsoSearch" class="form-control" style="width: 100%;" placeholder="Type to search ISO Drawing..." list="isoDatalist">
                                  <datalist id="isoDatalist"></datalist>
@@ -1498,11 +1498,11 @@
                                  <label>Size</label>
                                  <select id="issueSizeFilter" class="form-control" style="width: 100%;"><option value="All">All Sizes</option></select>
                              </div>
-                         </div>
-                         <div style="display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding-top:12px;border-top:1px solid #e5e9ef;">
-                             <button class="btn btn-primary" id="btnFilterIssue" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0;width:140px;"><i class="fas fa-search"></i> Search</button>
-                             <button class="btn btn-outline" id="btnExportIso" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0;width:140px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export to Excel</button>
-                             <button class="btn btn-outline" id="btnPrintIso" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0;width:110px;margin-left:auto;"><i class="fas fa-print"></i> Print</button>
+                             <button class="btn btn-primary" id="btnFilterIssue" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; white-space: nowrap;font-size:12px;width:90px;"><i class="fas fa-search"></i> Search</button>
+                             <div style="margin-left:auto;display:flex;gap:8px;">
+                                 <button class="btn btn-outline" id="btnExportIso" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; white-space: nowrap;font-size:12px;width:125px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export to Excel</button>
+                                 <button class="btn btn-outline" id="btnPrintIso" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; white-space: nowrap;font-size:12px;width:80px;"><i class="fas fa-print"></i> Print</button>
+                             </div>
                          </div>
                      </div>
 
@@ -1547,20 +1547,20 @@
                  <!-- Mode B: Support Tag List (ISO Drawing 또는 Support Tag No로 검색, 2026-08-22 독립 탭으로 분리) -->
                  <div id="mfModeSupport" class="mf-mode-panel" style="display:none;">
                      <div class="panel filter-panel" style="margin-bottom: 20px;">
-                         <div style="display: flex; align-items: flex-end; gap: 15px; width: 100%; flex-wrap: wrap;">
-                             <div class="form-group" style="flex: 1; min-width: 130px;">
+                         <div style="display: flex; align-items: flex-end; gap: 10px; width: 100%; flex-wrap: wrap;">
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>System</label>
                                  <select id="mfSupportSystemFilter" class="form-control" style="width: 100%;"><option value="All">All Systems</option></select>
                              </div>
-                             <div class="form-group" style="flex: 2; min-width: 230px;">
+                             <div class="form-group" style="flex: 2; min-width: 120px;">
                                  <label>ISO Drawing (Search & Select)</label>
                                  <input type="text" id="mfSupportIsoSearch" class="form-control" style="width: 100%;" placeholder="Type to search ISO Drawing..." list="isoDatalist">
                              </div>
-                             <div class="form-group" style="flex: 2; min-width: 200px;">
+                             <div class="form-group" style="flex: 2; min-width: 110px;">
                                  <label>Support Tag</label>
                                  <select id="mfSupportTagFilter" class="form-control" style="width: 100%;"><option value="All">All Support Tags</option></select>
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 120px;">
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>Type</label>
                                  <select id="mfSupportTypeFilter" class="form-control" style="width: 100%;">
                                      <option value="All">All Types</option>
@@ -1570,19 +1570,19 @@
                                      <option value="W">W-Type</option>
                                  </select>
                              </div>
-                             <div class="form-group" style="flex: 1.5; min-width: 160px;">
+                             <div class="form-group" style="flex: 1.5; min-width: 90px;">
                                  <label>Item</label>
                                  <select id="mfSupportItemFilter" class="form-control" style="width: 100%;"><option value="All">All Items</option></select>
                              </div>
-                             <div class="form-group" style="flex: 1.5; min-width: 160px;">
+                             <div class="form-group" style="flex: 1.5; min-width: 90px;">
                                  <label>Material</label>
                                  <select id="mfSupportMatlFilter" class="form-control" style="width: 100%;"><option value="All">All Materials</option></select>
                              </div>
-                         </div>
-                         <div style="display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding-top:12px;border-top:1px solid #e5e9ef;">
-                             <button class="btn btn-primary" id="btnFilterSupportTag" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0;width:140px;"><i class="fas fa-search"></i> Search</button>
-                             <button class="btn btn-outline" id="btnExportSupportTag" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0;width:140px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export to Excel</button>
-                             <button class="btn btn-outline" id="btnPrintSupportTag" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0;width:110px;margin-left:auto;"><i class="fas fa-print"></i> Print</button>
+                             <button class="btn btn-primary" id="btnFilterSupportTag" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; white-space: nowrap;font-size:12px;width:90px;"><i class="fas fa-search"></i> Search</button>
+                             <div style="margin-left:auto;display:flex;gap:8px;">
+                                 <button class="btn btn-outline" id="btnExportSupportTag" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; white-space: nowrap;font-size:12px;width:125px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export to Excel</button>
+                                 <button class="btn btn-outline" id="btnPrintSupportTag" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; white-space: nowrap;font-size:12px;width:80px;"><i class="fas fa-print"></i> Print</button>
+                             </div>
                          </div>
                      </div>
                      <div class="panel data-panel" style="border: 1px solid #ddd;">
@@ -1642,11 +1642,11 @@
                                  <label>Search</label>
                                  <input type="text" id="stockSearch" class="form-control" placeholder="Item / Description...">
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 120px;">
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>PKG</label>
                                  <select id="stockDocFilter" class="form-control"><option value="All">All DOCs</option></select>
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 120px;">
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>PKG NO</label>
                                  <select id="stockPkgFilter" class="form-control"><option value="All">All PKGs</option></select>
                              </div>
@@ -1670,7 +1670,7 @@
                                  <label>Size</label>
                                  <select id="stockSizeFilter" class="form-control"><option value="All">All Sizes</option></select>
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 90px;">
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>Rating</label>
                                  <select id="stockRatingFilter" class="form-control"><option value="All">All Ratings</option></select>
                              </div>
@@ -1740,11 +1740,11 @@
                                  <label>Search</label>
                                  <input type="text" id="stockValveSearch" class="form-control" placeholder="Tag / Description...">
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 120px;">
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>PKG</label>
                                  <select id="stockValveDocFilter" class="form-control"><option value="All">All DOCs</option></select>
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 120px;">
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>PKG NO</label>
                                  <select id="stockValvePkgFilter" class="form-control"><option value="All">All PKGs</option></select>
                              </div>
@@ -1760,7 +1760,7 @@
                                  <label>Size</label>
                                  <select id="stockValveSizeFilter" class="form-control"><option value="All">All Sizes</option></select>
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 90px;">
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>Rating</label>
                                  <select id="stockValveRatingFilter" class="form-control"><option value="All">All Ratings</option></select>
                              </div>
@@ -1826,11 +1826,11 @@
                                  <label>Search</label>
                                  <input type="text" id="stockSpecialitySearch" class="form-control" placeholder="Tag / Description...">
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 120px;">
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>PKG</label>
                                  <select id="stockSpecialityDocFilter" class="form-control"><option value="All">All DOCs</option></select>
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 120px;">
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>PKG NO</label>
                                  <select id="stockSpecialityPkgFilter" class="form-control"><option value="All">All PKGs</option></select>
                              </div>
@@ -1846,7 +1846,7 @@
                                  <label>Size</label>
                                  <select id="stockSpecialitySizeFilter" class="form-control"><option value="All">All Sizes</option></select>
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 90px;">
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>Rating</label>
                                  <select id="stockSpecialityRatingFilter" class="form-control"><option value="All">All Ratings</option></select>
                              </div>
@@ -1912,11 +1912,11 @@
                                  <label>Search</label>
                                  <input type="text" id="stockSupportSearch" class="form-control" placeholder="Tag / ISO Drawing / Item...">
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 120px;">
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>PKG</label>
                                  <select id="stockSupportDocFilter" class="form-control"><option value="All">All DOCs</option></select>
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 120px;">
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>PKG NO</label>
                                  <select id="stockSupportPkgFilter" class="form-control"><option value="All">All PKGs</option></select>
                              </div>
@@ -2717,7 +2717,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209u"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209x"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;
