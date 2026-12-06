@@ -5566,7 +5566,7 @@ function attachEventListeners() {
             if (printHeaderPiping) printHeaderPiping.innerHTML = `<h2>Piping Material List</h2>${printMeta}`;
 
             let tbody = document.querySelector('#issueTable tbody');
-            tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:16px;color:#888;">Loading...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:16px;color:#888;">Loading...</td></tr>';
 
             // When ISO is specified: load all materials (no limit)
             // Without ISO: limit to 200 items
@@ -5583,17 +5583,19 @@ function attachEventListeners() {
 
             const { data: bomRows, error } = await query;
             if (error) {
-                tbody.innerHTML = `<tr><td colspan="12" style="color:red;text-align:center;">Error: ${error.message}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="14" style="color:red;text-align:center;">Error: ${error.message}</td></tr>`;
                 return;
             }
 
             if (!bomRows || bomRows.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;">No BOM materials found for the selected ISO Drawing.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;">No BOM materials found for the selected ISO Drawing.</td></tr>';
                 return;
             }
 
-            // PKG 단위 원자료(matCode → {pkgNo: qty}) — Received/Issued/Stock/Packing List 컬럼 공통 소스
+            // PKG 단위 원자료(matCode → {pkgNo: qty}) — Received/Installed/Ongoing/In Stock/Packing List 컬럼 공통 소스
             const pkgBreakdown = buildPkgBreakdown(isCountableReceiving);
+            // ISO 시공 상태(Joint Master 용접 기준: 전체 완료=Installed, 일부=Ongoing) — 실패해도 화면은 계속 표시(상태만 비움)
+            const isoStat = await ensureIsoInstallStatus().catch(e => { console.error('ISO install status 로드 실패:', e); return {}; });
 
             // MIV(ISO 단위 불출 기록) — ISO 1장을 지정했을 때만 조회. 같은 key가 여러 라인이면 앞 라인부터 채워 표시
             const singleIso = !!(iso && iso !== 'All');
@@ -5660,7 +5662,11 @@ function attachEventListeners() {
             }
             // 시공 우선순위(SYSTEM_PRIORITY/systemRank, 모듈 공용) 순으로 먼저 배분
             // 같은 System 순위 내에서는 ISO Drawing 이름 오름차순으로 비교
+            // 이미 설치(Installed)·시공 중(Ongoing)인 ISO는 실제로 자재를 먼저 소진했으므로 가장 먼저 배분하고, 나머지는 시공 우선순위
+            const instRank = isoName => { const st = isoStat[isoName]; return st === 'Installed' ? 0 : st === 'Ongoing' ? 1 : 2; };
             const isBeforeTarget = (system, isoName, targetSystem, targetIso) => {
+                const i1 = instRank(isoName), i2 = instRank(targetIso);
+                if (i1 !== i2) return i1 < i2;
                 const r1 = systemRank(system), r2 = systemRank(targetSystem);
                 if (r1 !== r2) return r1 < r2;
                 return isoName < targetIso;
@@ -5692,6 +5698,28 @@ function attachEventListeners() {
 
             let htmlString = '';
 
+            // Received(FIFO 배분량)와 ISO 시공 상태로 Installed / Ongoing / In Stock 수량과 Status 산출
+            // (Material Status와 같은 규칙: Installed·Ongoing은 ISO 상태에 따라 라인 BOM 수량 전체, In Stock = Received − (Installed + Ongoing))
+            const lineQtyCells = (qty, rec, iso, mivQty) => {
+                const st = isoStat[iso] || '';
+                const inst = st === 'Installed' ? qty : 0, ong = st === 'Ongoing' ? qty : 0;
+                const stock = Math.max(0, rec - (inst + ong));
+                const full = rec >= qty - 0.001;
+                let label, cls, bg = '', tip = '';
+                if (inst > 0 || ong > 0) {
+                    if (full) { label = inst > 0 ? 'Installed' : 'Ongoing'; cls = inst > 0 ? 'info' : 'warn'; bg = inst > 0 ? '#e8f1fb' : '#fff8e1'; }
+                    else { label = 'Check'; cls = 'err'; bg = '#fdecea'; tip = ' title="Installed/Ongoing in Joint Master but received quantity is less than BOM"'; }
+                } else if (full) { label = 'In Stock'; cls = 'ok'; bg = '#f1f8e9'; }
+                else if (rec > 0) { label = 'Partial'; cls = 'warn'; bg = '#fff3e0'; }
+                else { label = 'Not Received'; cls = ''; }
+                const num = (v, color) => `<td style="text-align:center;color:${v > 0 ? color : '#999'};">${v.toFixed(2)}</td>`;
+                const badge = cls ? `<span class="status-badge ${cls}"${tip}>${label}</span>` : `<span style="color:#999;font-size:11px;">${label}</span>`;
+                return { bg, html: `${num(rec, '#222')}${num(inst, '#1565c0')}${num(ong, '#a86400')}
+                    <td style="text-align:center;"><strong style="color:${stock > 0 ? '#1c7a4a' : '#999'};">${stock.toFixed(2)}</strong></td>
+                    <td style="text-align:center;">${badge}</td>
+                    <td style="text-align:center;color:${mivQty > 0 ? '#1565c0' : '#999'};">${singleIso ? mivQty.toFixed(2) : '-'}</td>` };
+            };
+
             // MatCode가 없는 Valve/Speciality Tag 행 렌더링 — FIFO(matCode 기반) 대신 Tag 1:1 매칭 사용
             const renderTagBasedIsoRow = (b) => {
                 const category = b.category;
@@ -5710,19 +5738,12 @@ function attachEventListeners() {
                 const qty = parseFloat(b.qty) || 0;
                 const mivQty = mivFor(b.tag.toUpperCase(), qty);
                 const pkgMap = tagPkgMap[b.tag.toUpperCase()] || {};
-                let receivedQty = 0, issuedQty = 0;
-                Object.entries(pkgMap).forEach(([pkgNo, q]) => {
-                    receivedQty += q;
-                    if (isPkgIssued(pkgNo)) issuedQty += q;
-                });
-                issuedQty = Math.max(issuedQty, mivQty); // MIV 반영 — PKG Issue Date 기준과 MIV 중 큰 값(이중 차감 방지)
-                const stockQty = Math.max(0, receivedQty - issuedQty);
+                const receivedQty = Object.values(pkgMap).reduce((a, q) => a + q, 0);
                 const safeDesc = (b.full_description || '-').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
                 const catColor = catColors[category] || '#546e7a';
-                const isFullyCovered = receivedQty >= qty - 0.001;
-                const stockStyle = isFullyCovered ? 'background:#f1f8e9;' : (receivedQty > 0 ? 'background:#fff8e1;' : '');
+                const cells = lineQtyCells(qty, receivedQty, b.iso_dwg_no, mivQty);
 
-                htmlString += `<tr style="${stockStyle}">
+                htmlString += `<tr style="${cells.bg ? 'background:' + cells.bg + ';' : ''}">
                     <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
                     <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${b.iso_dwg_no||''}">${b.iso_dwg_no || '-'}</td>
                     <td style="text-align:center;"><span style="font-size:11px;font-weight:600;color:${catColor};background:${catColor}18;padding:2px 7px;border-radius:10px;white-space:nowrap;">${category}</span></td>
@@ -5730,10 +5751,7 @@ function attachEventListeners() {
                     <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${safeDesc}">${safeDesc.length > 40 ? safeDesc.substring(0,40)+'...' : safeDesc}</td>
                     <td style="text-align:center;">${b.uom || 'EA'}</td>
                     <td style="text-align:center;">${qty.toFixed(2)}</td>
-                    <td style="text-align:center;">${receivedQty.toFixed(2)}</td>
-                    <td style="text-align:center;color:${issuedQty > 0 ? '#e65100' : '#999'};">${issuedQty.toFixed(2)}</td>
-                    <td style="text-align:center;color:${mivQty > 0 ? '#1565c0' : '#999'};">${singleIso ? mivQty.toFixed(2) : '-'}</td>
-                    <td style="text-align:center;"><strong style="color:${isFullyCovered ? '#1c7a4a' : (stockQty > 0 ? '#e65100' : '#b3261e')};">${stockQty.toFixed(2)}</strong></td>
+                    ${cells.html}
                     <td style="text-align:left;font-size:11px;line-height:1.6;">${renderPkgListCell(pkgMap)}</td>
                 </tr>`;
             };
@@ -5784,24 +5802,15 @@ function attachEventListeners() {
                 // Apply bore filter (Line No 앞자리 사이즈 기준: 2" 이하 Small, 그 외 Large)
                 if (boreFilter !== 'All' && window.getBoreFromLineNo(b.line_no) !== boreFilter) return;
 
-                // RECEIVED/ISSUED/STOCK QTY: 전체 MatCode 합계가 아니라 이 라인에 FIFO로 배분된 양 기준
-                // (배분된 PKG 중 이미 Issued된 몫 = Issued Qty, 아직 안 쓴 몫 = Stock Qty, 합계 = Received Qty)
+                // RECEIVED/INSTALLED/ONGOING/IN STOCK: 전체 MatCode 합계가 아니라 이 라인에 FIFO로 배분된 양 기준
                 const totalRecAllProject = Object.values(pkgBreakdown[mat] || {}).reduce((a, b2) => a + b2, 0);
-                let receivedQty = 0, issuedQty = 0;
-                Object.entries(fifoPkgMap).forEach(([pkgNo, q]) => {
-                    receivedQty += q;
-                    if (isPkgIssued(pkgNo)) issuedQty += q;
-                });
-                issuedQty = Math.max(issuedQty, mivQty); // MIV 반영 — PKG Issue Date 기준과 MIV 중 큰 값(이중 차감 방지)
-                const stockQty = Math.max(0, receivedQty - issuedQty);
+                const receivedQty = Object.values(fifoPkgMap).reduce((a, q) => a + q, 0);
                 let safeDesc = (b.full_description || '-').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
                 let catColor = catColors[category] || '#546e7a';
 
-                // Row highlight based on FIFO 배분량(Received) 대비 BOM 수요 (부동소수점 오차 보정용 미세 허용치)
-                const isFullyCovered = receivedQty >= qty - 0.001;
-                let stockStyle = isFullyCovered ? 'background:#f1f8e9;' : (receivedQty > 0 ? 'background:#fff8e1;' : '');
+                const cells = lineQtyCells(qty, receivedQty, b.iso_dwg_no, mivQty);
 
-                htmlString += `<tr style="${stockStyle}">
+                htmlString += `<tr style="${cells.bg ? 'background:' + cells.bg + ';' : ''}">
                     <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
                     <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${b.iso_dwg_no||''}">${b.iso_dwg_no || '-'}</td>
                     <td style="text-align:center;"><span style="font-size:11px;font-weight:600;color:${catColor};background:${catColor}18;padding:2px 7px;border-radius:10px;white-space:nowrap;">${category}</span></td>
@@ -5809,18 +5818,15 @@ function attachEventListeners() {
                     <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${safeDesc}">${safeDesc.length > 40 ? safeDesc.substring(0,40)+'...' : safeDesc}</td>
                     <td style="text-align:center;">${b.uom || 'EA'}</td>
                     <td style="text-align:center;">${qty.toFixed(2)}</td>
-                    <td style="text-align:center;" title="Total received across project: ${totalRecAllProject.toFixed(2)}">${receivedQty.toFixed(2)}</td>
-                    <td style="text-align:center;color:${issuedQty > 0 ? '#e65100' : '#999'};">${issuedQty.toFixed(2)}</td>
-                    <td style="text-align:center;color:${mivQty > 0 ? '#1565c0' : '#999'};">${singleIso ? mivQty.toFixed(2) : '-'}</td>
-                    <td style="text-align:center;"><strong style="color:${isFullyCovered ? '#1c7a4a' : (stockQty > 0 ? '#e65100' : '#b3261e')};">${stockQty.toFixed(2)}</strong></td>
+                    ${cells.html.replace('<td style="text-align:center;color:#222;">', `<td style="text-align:center;color:#222;" title="Total received across project: ${totalRecAllProject.toFixed(2)}">`)}
                     <td style="text-align:left;font-size:11px;line-height:1.6;">${renderPkgListCell(fifoPkgMap)}</td>
                 </tr>`;
             });
 
-            tbody.innerHTML = htmlString || `<tr><td colspan="12" style="text-align:center;color:#888;">No BOM materials found for the selected ISO Drawing.</td></tr>`;
+            tbody.innerHTML = htmlString || `<tr><td colspan="14" style="text-align:center;color:#888;">No BOM materials found for the selected ISO Drawing.</td></tr>`;
 
             if (!iso || iso === 'All') {
-                tbody.innerHTML += `<tr><td colspan="12" style="text-align:center;color:var(--color-warning);font-size:11px;padding:8px;">
+                tbody.innerHTML += `<tr><td colspan="14" style="text-align:center;color:var(--color-warning);font-size:11px;padding:8px;">
                     <i class="fas fa-info-circle"></i> Specify an ISO Drawing to view all materials for that drawing.</td></tr>`;
             }
         });

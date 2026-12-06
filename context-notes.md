@@ -66,3 +66,10 @@
 - 사용자 요청: 부족 자재 현황 탭을 Finding 위에 신설. 가정: "부족" = Material Status와 같은 기준(BOM − Received, 승인된 대체 반영).
 - Pipe/Fitting/Others는 MatCode 단위(`_buildStockRows`), Valve/Speciality/Support는 Tag 단위 부족을 Item+Matl+Size+Rating으로 묶고 "Short Tags"에 개수 표시. 요약의 Received는 BOM 수량으로 상한(초과입고가 다른 부족을 가리지 않게).
 - 화면 문구는 영문(코드 주석만 한글). 정적 캐시 v=20261209o.
+
+## Material Finding(ISO) — Installed/Ongoing/In Stock (2026-12-06)
+- 요청: Issue 관리가 아니라 Installed/Ongoing/In Stock으로 관리, 자재는 선입선출.
+- 가정: Installed/Ongoing은 Material Status와 같은 ISO 단위 규칙(Joint Master 용접 기준, 해당 ISO 라인 BOM 수량 전체). In Stock = FIFO 배분 Received − (Installed+Ongoing).
+- FIFO 순서 변경: 설치·시공 중 ISO를 먼저 배분(실제로 자재를 먼저 소진). Material-Ready ISO Excel의 배분은 별개 로직이라 이번에 건드리지 않음(순서 차이로 숫자가 다를 수 있음).
+- Issued(PKG Issue Date) 기반 계산은 이 표에서 제거. `isPkgIssued`는 PKG 목록 표시·Support 탭에서 계속 사용.
+- 캐시 v=20261209s.

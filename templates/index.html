@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209r">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209s">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -1519,9 +1519,9 @@
                          <div class="table-responsive">
                              <table class="data-table" id="issueTable" style="text-align:center;table-layout:fixed;width:100%;">
                                  <colgroup>
-                                     <col style="width:80px;"><col style="width:260px;"><col style="width:110px;"><col style="width:220px;">
-                                     <col style="width:auto;"><col style="width:70px;"><col style="width:100px;">
-                                     <col style="width:100px;"><col style="width:100px;"><col style="width:90px;"><col style="width:100px;"><col style="width:220px;">
+                                     <col style="width:70px;"><col style="width:255px;"><col style="width:90px;"><col style="width:110px;">
+                                     <col style="width:auto;"><col style="width:50px;"><col style="width:75px;">
+                                     <col style="width:80px;"><col style="width:80px;"><col style="width:80px;"><col style="width:80px;"><col style="width:100px;"><col style="width:65px;"><col style="width:210px;">
                                  </colgroup>
                                  <thead>
                                      <tr>
@@ -1532,15 +1532,17 @@
                                          <th style="text-align:center;">Description</th>
                                          <th style="text-align:center;">Unit</th>
                                          <th style="text-align:center;">BOM Qty</th>
-                                         <th style="text-align:center;">Received Qty</th>
-                                         <th style="text-align:center;">Issued Qty</th>
+                                         <th style="text-align:center;" title="Received quantity allocated to this line in first-in-first-out order (earliest on-site package first; installed/ongoing ISOs first)">Received Qty</th>
+                                         <th style="text-align:center;" title="Whole line quantity when the ISO is fully welded in Joint Master">Installed</th>
+                                         <th style="text-align:center;" title="Whole line quantity when the ISO is partly welded in Joint Master">Ongoing</th>
+                                         <th style="text-align:center;" title="Received Qty − (Installed + Ongoing)">In Stock</th>
+                                         <th style="text-align:center;">Status</th>
                                          <th style="text-align:center;" title="Quantity issued to this ISO Drawing by Material Issue Voucher">MIV Qty</th>
-                                         <th style="text-align:center;">Stock Qty</th>
                                          <th style="text-align:center;">Packing List (PKG No)</th>
                                      </tr>
                                  </thead>
                                  <tbody>
-                                     <tr><td colspan="12" style="text-align:center;">Enter an ISO Drawing and click Search.</td></tr>
+                                     <tr><td colspan="14" style="text-align:center;">Enter an ISO Drawing and click Search.</td></tr>
                                  </tbody>
                              </table>
                          </div>
@@ -2747,7 +2749,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209r"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209s"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

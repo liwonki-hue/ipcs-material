@@ -72,3 +72,10 @@ Plan: 설계·Vendor MatCode 불일치와 ISO 이름 불일치로 인한 Stock �
 - [x] `_buildStockRows(cats, ignoreFilters)` — 화면 필터와 무관한 전체 집계 옵션 추가(기존 호출은 동작 동일)
 - [x] 카테고리별 요약(BOM 항목/부족 항목/수량/입고율) + 부족 자재 상세 표(카테고리·검색 필터, Excel Export)
 - [x] 검증: Others 부족 565EA·Pipe PIS A106-B 1" 4,868m가 DB 계산과 일치, 콘솔 오류 0, Material Status 필터 정상
+
+# Checklist — Material Finding(ISO) Installed/Ongoing/In Stock 전환 (2026-12-06)
+- [x] 표 열 변경: Issued Qty·Stock(불출 기준) 제거 → Installed / Ongoing / In Stock / Status 추가 (MIV Qty는 참고용 유지, Record MIV 기능 그대로)
+- [x] 상태 규칙: ISO가 Joint Master 용접 전체 완료=Installed, 일부=Ongoing(라인 수량 전체), 그 외 Received≥BOM=In Stock / 일부=Partial / 0=Not Received. 시공 중인데 입고가 BOM보다 적으면 Check
+- [x] FIFO: 같은 MatCode의 PKG를 On-Site 빠른 순으로 배분하되, 이미 Installed/Ongoing인 ISO가 먼저 소진 → 나머지는 System 시공 우선순위
+- [x] 검증: Installed ISO(B028-ST-443-1)·Ongoing ISO(B129-LC-046-2)·미착수 ISO 6개 확인, 콘솔 오류 0
+- [ ] (미적용) Support Material 탭은 기존 Issued 기준 그대로 — 필요 시 별도 요청
