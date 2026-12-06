@@ -6913,6 +6913,23 @@ function _subRatingRank(rating, inch) {
     if (rating in SUB_SCHED_RANK) return { kind: 'S', v: SUB_SCHED_RANK[rating] };
     return null;
 }
+// 표 데이터를 새 창에 간단한 인쇄용 표로 열어 바로 인쇄(화면 전체 인쇄와 달리 이 표만 출력)
+function _printRows(title, subtitle, head, rows) {
+    const w = window.open('', '_blank');
+    if (!w) { console.warn('Print window was blocked by the browser.'); return; }
+    const th = head.map(h => `<th>${esc(h)}</th>`).join('');
+    const tr = rows.map(r => `<tr>${r.map(c => `<td>${esc(c == null ? '' : String(c))}</td>`).join('')}</tr>`).join('');
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+        @page { size: A4 landscape; margin: 10mm; }
+        body { font-family: Arial, sans-serif; font-size: 10px; color: #111; }
+        h2 { margin: 0 0 2px; font-size: 15px; } .meta { margin-bottom: 8px; color: #555; }
+        table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #999; padding: 3px 5px; text-align: center; }
+        th { background: #e9edf2; } thead { display: table-header-group; } tr { page-break-inside: avoid; }
+    </style></head><body><h2>${esc(title)}</h2><div class="meta">${esc(subtitle)} &nbsp;|&nbsp; Printed: ${new Date().toLocaleString()}</div>
+    <table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></body></html>`);
+    w.document.close(); w.focus(); w.print();
+}
+
 // ===== Shortage Report — 어떤 자재가 부족한지 카테고리/품목별 현황 (Finding 위 메뉴) =====
 // Pipe/Fitting/Others는 Material Status와 같은 _buildStockRows(필터 무시), Valve/Speciality/Support는 Tag 단위 부족을
 // Item+Matl+Size+Rating으로 묶어 표시. 모든 수치는 Material Status와 같은 기준(BOM − Received, 승인된 대체 수량 반영)
@@ -7009,6 +7026,12 @@ async function renderReport() {
             if (!tr || !sel) return;
             sel.value = sel.value === tr.dataset.cat ? 'All' : tr.dataset.cat;
             renderReportTable();
+        });
+        document.getElementById('btnRptPrint')?.addEventListener('click', () => {
+            const cat = document.getElementById('rptCatFilter')?.value || 'All';
+            _printRows('Shortage Report', `Category: ${cat === 'All' ? 'All Categories' : cat}`,
+                ['Category', 'Item', 'Mat 1', 'Mat 2', 'Size', 'Rating', 'Unit', 'BOM', 'Received', 'Shortage', 'Received %', 'Short Tags'],
+                _rptFiltered().map(r => [r.cat, r.item, r.mat1, r.mat2, r.size, r.rating, r.unit, _qty(r.bom), _qty(r.rec), _qty(r.shortage), _rptPct(r.rec, r.bom), r.tags == null ? '-' : r.tags]));
         });
         document.getElementById('btnRptExport')?.addEventListener('click', () => {
             const out = _rptFiltered().map(r => ({ Category: r.cat, Item: r.item, 'Mat 1': r.mat1, 'Mat 2': r.mat2, Size: r.size, Rating: r.rating,
@@ -7108,6 +7131,9 @@ function _subLabel(code, masterMap) {
 const _subNum = n => (Math.round((n || 0) * 100) / 100).toLocaleString();
 
 let _subInited = false;
+// 화면 필터가 적용된 후보 전체(화면 표는 300건까지만 그리므로 Export/Print는 이 목록을 사용)
+let _subLastCands = [];
+const _SUB_EXPORT_HEAD = ['Category', 'Required Item', 'Required Material', 'Size', 'Rating', 'Shortage', 'Unit', 'Substitute', 'Sub. Rating', 'Available', 'Basis', 'Qty'];
 async function renderSubstitution() {
     const candBody = document.querySelector('#subCandTable tbody');
     const reqBody = document.querySelector('#subReqTable tbody');
@@ -7118,6 +7144,15 @@ async function renderSubstitution() {
         if (who) { who.value = localStorage.getItem('subProposer') || ''; who.addEventListener('change', () => localStorage.setItem('subProposer', who.value.trim())); }
         ['subSearch', 'subCatFilter', 'subStatusFilter'].forEach(id => document.getElementById(id)?.addEventListener(id === 'subSearch' ? 'input' : 'change', renderSubstitution));
         document.getElementById('substitution').addEventListener('click', _subOnClick);
+        document.getElementById('btnSubExport')?.addEventListener('click', () => {
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(_subLastCands.map(r => Object.fromEntries(_SUB_EXPORT_HEAD.map((h, i) => [h, r[i]])))), 'Candidates');
+            XLSX.writeFile(wb, `Substitution_Candidates_${new Date().toISOString().split('T')[0]}.xlsx`);
+        });
+        document.getElementById('btnSubPrint')?.addEventListener('click', () => {
+            const cat = document.getElementById('subCatFilter')?.value || 'All';
+            _printRows('Material Substitution Candidates', `Category: ${cat === 'All' ? 'All Categories' : cat}`, _SUB_EXPORT_HEAD, _subLastCands);
+        });
     }
     candBody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#888;">Loading...</td></tr>';
     try { await ensureSubstitutions(); }
@@ -7132,6 +7167,11 @@ async function renderSubstitution() {
 
     const cands = buildSubstitutionCandidates().filter(c => (cat === 'All' || c.category === cat) && match(c.shortCode, c.subCode));
     document.getElementById('subCandCount').textContent = `(${cands.length.toLocaleString()} candidates)`;
+    _subLastCands = cands.map(c => {
+        const a = _subLabel(c.shortCode, masterMap), b = _subLabel(c.subCode, masterMap);
+        return [c.category, a.item, a.matl, a.size, a.rating, Math.round(c.need * 100) / 100, c.unit,
+                b.item === a.item ? b.matl : `${b.item} / ${b.matl}`, b.rating, Math.round(c.avail * 100) / 100, c.basis, Math.round(c.qty * 100) / 100];
+    });
     candBody.innerHTML = cands.slice(0, 300).map(c => {
         const a = _subLabel(c.shortCode, masterMap), b = _subLabel(c.subCode, masterMap);
         return `<tr data-short="${esc(c.shortCode)}" data-sub="${esc(c.subCode)}" data-basis="${esc(c.basis)}">

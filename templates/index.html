@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209p">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209q">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -2383,14 +2383,15 @@
                 <div class="panel data-panel">
                     <div class="panel-header" style="flex-wrap:wrap;gap:8px;">
                         <h3><i class="fas fa-triangle-exclamation"></i> Short Materials <span id="rptCount" style="font-size:11px;color:#666;font-weight:400;"></span></h3>
-                        <div style="display:flex;gap:8px;align-items:center;">
-                            <input type="text" id="rptSearch" class="form-control" placeholder="Item / Material / Size..." style="width:200px;height:32px;font-size:12px;">
-                            <select id="rptCatFilter" class="form-control" style="width:130px;height:32px;font-size:12px;">
-                                <option value="All">All Categories</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
-                                <option value="Valve">Valve</option><option value="Speciality">Speciality</option><option value="Support">Support</option>
-                            </select>
-                            <button class="btn btn-outline" id="btnRptExport" style="height:32px;font-size:12px;"><i class="fas fa-file-excel"></i> Export</button>
-                        </div>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;padding:10px 16px;border-bottom:1px solid #e5e9ef;">
+                        <select id="rptCatFilter" class="form-control" style="width:140px;height:32px;font-size:12px;">
+                            <option value="All">All Categories</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
+                            <option value="Valve">Valve</option><option value="Speciality">Speciality</option><option value="Support">Support</option>
+                        </select>
+                        <input type="text" id="rptSearch" class="form-control" placeholder="Item / Material / Size..." style="width:200px;height:32px;font-size:12px;">
+                        <button class="btn btn-outline" id="btnRptExport" style="height:32px;font-size:12px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export</button>
+                        <button class="btn btn-outline" id="btnRptPrint" style="height:32px;font-size:12px;"><i class="fas fa-print"></i> Print</button>
                     </div>
                     <div class="table-responsive" style="max-height:560px;overflow:auto;">
                         <table class="data-table" id="rptTable" style="font-size:12px;">
@@ -2414,13 +2415,15 @@
                 <div class="panel data-panel" style="margin-bottom:16px;">
                     <div class="panel-header" style="flex-wrap:wrap;gap:8px;">
                         <h3><i class="fas fa-search"></i> Substitute Candidates <span id="subCandCount" style="font-size:11px;color:#666;font-weight:400;"></span></h3>
-                        <div style="display:flex;gap:8px;align-items:center;">
-                            <input type="text" id="subSearch" class="form-control" placeholder="Item / Material / Size..." style="width:200px;height:32px;font-size:12px;">
-                            <select id="subCatFilter" class="form-control" style="width:110px;height:32px;font-size:12px;">
-                                <option value="All">All</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
-                            </select>
-                            <input type="text" id="subProposer" class="form-control" placeholder="Proposed by" style="width:140px;height:32px;font-size:12px;">
-                        </div>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;padding:10px 16px;border-bottom:1px solid #e5e9ef;">
+                        <select id="subCatFilter" class="form-control" style="width:140px;height:32px;font-size:12px;">
+                            <option value="All">All Categories</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
+                        </select>
+                        <input type="text" id="subSearch" class="form-control" placeholder="Item / Material / Size..." style="width:200px;height:32px;font-size:12px;">
+                        <input type="text" id="subProposer" class="form-control" placeholder="Proposed by" style="width:140px;height:32px;font-size:12px;">
+                        <button class="btn btn-outline" id="btnSubExport" style="height:32px;font-size:12px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export</button>
+                        <button class="btn btn-outline" id="btnSubPrint" style="height:32px;font-size:12px;"><i class="fas fa-print"></i> Print</button>
                     </div>
                     <div class="table-responsive" style="max-height:420px;overflow:auto;">
                         <table class="data-table" id="subCandTable" style="font-size:12px;">
@@ -2744,7 +2747,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209p"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209q"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;
