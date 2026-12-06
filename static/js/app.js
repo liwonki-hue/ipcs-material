@@ -6904,6 +6904,7 @@ function _fitRptRows(isIso) {
             const cur = isIso ? RPT_ISO_PAGE_SIZE : RPT_PAGE_SIZE;
             const next = Math.max(5, cur + delta);
             if (delta === 0 || next === cur) break;
+            if (delta > 0 && count < cur) break;   // 마지막 페이지처럼 행이 덜 찬 페이지는 비어 보이는 게 정상 — 행 수를 늘리면 현재 페이지가 사라져 1페이지로 되돌아감
             if (isIso) { RPT_ISO_PAGE_SIZE = next; renderRptIsoTable(true); } else { RPT_PAGE_SIZE = next; renderReportTable(true); }
         }
     } finally { _rptFitting = false; }
