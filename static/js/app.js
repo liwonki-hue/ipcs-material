@@ -6919,13 +6919,30 @@ async function _loadReportData() {
 function _rptFiltered() {
     const q = (document.getElementById('rptSearch')?.value || '').trim().toLowerCase();
     const cat = document.getElementById('rptCatFilter')?.value || 'All';
+    const fv = id => document.getElementById(id)?.value || 'All';
+    const [f1, f2, fs, fr] = [fv('rptMat1Filter'), fv('rptMat2Filter'), fv('rptSizeFilter'), fv('rptRatingFilter')];
     return _rptRows.filter(r => (cat === 'All' || r.cat === cat) &&
+        (f1 === 'All' || r.mat1 === f1) && (f2 === 'All' || r.mat2 === f2) && (fs === 'All' || r.size === fs) && (fr === 'All' || r.rating === fr) &&
         (!q || [r.item, r.mat1, r.mat2, r.size, r.rating].join(' ').toLowerCase().includes(q)));
 }
 
 function _rptPct(rec, bom) { return bom > 0 ? Math.round(rec / bom * 100) + '%' : '-'; }
 
+// 필터 드롭다운 옵션(현재 부족 목록에 있는 값만) — 선택값 유지
+function _fillSelect(id, values, allLabel) {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = `<option value="All">${allLabel}</option>` + values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    sel.value = values.includes(cur) ? cur : 'All';
+}
+const _uniqSorted = arr => [...new Set(arr.filter(v => v && v !== '-'))].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
+
 function renderReportTable() {
+    _fillSelect('rptMat1Filter', _uniqSorted(_rptRows.map(r => r.mat1)), 'All Mat 1');
+    _fillSelect('rptMat2Filter', _uniqSorted(_rptRows.map(r => r.mat2)), 'All Mat 2');
+    _fillSelect('rptSizeFilter', _uniqSorted(_rptRows.map(r => r.size)), 'All Sizes');
+    _fillSelect('rptRatingFilter', _uniqSorted(_rptRows.map(r => r.rating)), 'All Ratings');
     const sBody = document.querySelector('#rptSummaryTable tbody');
     const dBody = document.querySelector('#rptTable tbody');
     if (!sBody || !dBody) return;
@@ -6969,7 +6986,7 @@ async function _loadRptIsoData() {
     const CHUNK = 5000;
     while (true) {   // 병렬 요청은 Supabase 오류가 확인돼 순차 청크 조회
         const { data, error } = await fetchWithRetry(() => supabaseClient.from('bom')
-            .select('iso_dwg_no, system, mat_code, tag, category, qty, uom, full_description').range(from, from + CHUNK - 1), `bom(short iso) offset ${from}`);
+            .select('iso_dwg_no, system, mat_code, tag, category, qty, uom, line_no, full_description').range(from, from + CHUNK - 1), `bom(short iso) offset ${from}`);
         if (error) throw error;
         lines = lines.concat(data || []);
         if (!data || data.length < CHUNK) break;
@@ -6993,10 +7010,10 @@ async function _loadRptIsoData() {
 
     const isoMap = {};
     const entry = (iso, system) => isoMap[iso] || (isoMap[iso] = { system: system || '-', iso, status: isoStat[iso] || '-', total: 0, shorts: [] });
-    const addShort = (e, cat, spec, shortQty, needQty, unit) => {
+    const addShort = (e, cat, spec, shortQty, needQty, unit, line) => {
         const key = [cat, spec.item, spec.material, spec.size, spec.rating, spec.tag || ''].join('|');
         const f = e.shorts.find(s => s.key === key);
-        if (f) { f.qty += shortQty; f.need += needQty; } else e.shorts.push({ key, cat, ...spec, qty: shortQty, need: needQty, unit: unit || 'EA' });
+        if (f) { f.qty += shortQty; f.need += needQty; if (line) f.lines.add(line); } else e.shorts.push({ key, cat, ...spec, qty: shortQty, need: needQty, unit: unit || 'EA', lines: new Set(line ? [line] : []) });
     };
     // Pipe/Fitting/Others: MatCode 마스터에서 Item/Material/Size/Rating 유도(Material Status와 같은 규칙)
     const masterMap = {};
@@ -7020,9 +7037,9 @@ async function _loadRptIsoData() {
         if (mat && mat !== 'NONE') {
             const alloc = Math.min(Math.max(supply[mat] || 0, 0), qty);
             supply[mat] = (supply[mat] || 0) - alloc;
-            if (qty - alloc >= 0.5) addShort(e, window.getCategory(l.full_description, mat), bulkSpec(mat, l.full_description), qty - alloc, qty, l.uom);
+            if (qty - alloc >= 0.5) addShort(e, window.getCategory(l.full_description, mat), bulkSpec(mat, l.full_description), qty - alloc, qty, l.uom, l.line_no);
         } else if (l.tag && (l.category === 'Valve' || l.category === 'Speciality')) {
-            if (!recTags.has(l.tag.trim().toUpperCase())) addShort(e, l.category, tagSpec[l.tag.trim().toUpperCase()] || { item: window.extractItemFromDesc(l.full_description || '') || l.category, material: '-', size: '-', rating: '-', tag: l.tag }, qty, qty, 'EA');
+            if (!recTags.has(l.tag.trim().toUpperCase())) addShort(e, l.category, tagSpec[l.tag.trim().toUpperCase()] || { item: window.extractItemFromDesc(l.full_description || '') || l.category, material: '-', size: '-', rating: '-', tag: l.tag }, qty, qty, 'EA', l.line_no);
         }
     });
     // Support — Tag::Part 단위(ISO는 support_bom의 iso_dwg_no)
@@ -7041,7 +7058,11 @@ function _rptIsoFiltered() {
     const cat = document.getElementById('rptIsoCatFilter')?.value || 'All';
     const sys = document.getElementById('rptIsoSysFilter')?.value || 'All';
     const q = (document.getElementById('rptIsoSearch')?.value || '').trim().toLowerCase();
-    return (_rptIsoRows || []).map(e => ({ ...e, view: cat === 'All' ? e.shorts : e.shorts.filter(s => s.cat === cat) }))
+    const fv = id => document.getElementById(id)?.value || 'All';
+    const [fm, fs, fr, fi, fl] = [fv('rptIsoMatFilter'), fv('rptIsoSizeFilter'), fv('rptIsoRatingFilter'), fv('rptIsoIsoFilter'), fv('rptIsoLineFilter')];
+    const pass = s => (cat === 'All' || s.cat === cat) && (fm === 'All' || s.material === fm) && (fs === 'All' || s.size === fs) &&
+        (fr === 'All' || s.rating === fr) && (fl === 'All' || s.lines.has(fl));
+    return (_rptIsoRows || []).filter(e => fi === 'All' || e.iso === fi).map(e => ({ ...e, view: e.shorts.filter(pass) }))
         .filter(e => e.view.length && (sys === 'All' || e.system === sys) &&
             (!q || e.iso.toLowerCase().includes(q) || e.view.some(s => [s.item, s.material, s.size, s.rating, s.tag || ''].join(' ').toLowerCase().includes(q))));
 }
@@ -7054,6 +7075,12 @@ function renderRptIsoTable() {
         [...new Set(_rptIsoRows.map(e => e.system))].sort((a, b) => systemRank(a) - systemRank(b) || a.localeCompare(b))
             .forEach(s => sysSel.add(new Option(s, s)));
     }
+    const all = _rptIsoRows.flatMap(e => e.shorts);
+    _fillSelect('rptIsoMatFilter', _uniqSorted(all.map(s => s.material)), 'All Materials');
+    _fillSelect('rptIsoSizeFilter', _uniqSorted(all.map(s => s.size)), 'All Sizes');
+    _fillSelect('rptIsoRatingFilter', _uniqSorted(all.map(s => s.rating)), 'All Ratings');
+    _fillSelect('rptIsoIsoFilter', _rptIsoRows.map(e => e.iso), 'All ISO');
+    _fillSelect('rptIsoLineFilter', _uniqSorted(all.flatMap(s => [...s.lines])), 'All Lines');
     const rows = _rptIsoFiltered();
     const lineCnt = rows.reduce((a, e) => a + e.view.length, 0);
     document.getElementById('rptIsoCount').textContent = `(${rows.length.toLocaleString()} ISO, ${lineCnt.toLocaleString()} short materials)`;
@@ -7094,7 +7121,7 @@ function _initRptIsoTab() {
         document.getElementById('rptViewIso').style.display = iso ? '' : 'none';
         if (iso) _openRptIsoTab();
     }));
-    ['rptIsoSearch', 'rptIsoCatFilter', 'rptIsoSysFilter'].forEach(id => {
+    ['rptIsoSearch', 'rptIsoCatFilter', 'rptIsoSysFilter', 'rptIsoMatFilter', 'rptIsoSizeFilter', 'rptIsoRatingFilter', 'rptIsoIsoFilter', 'rptIsoLineFilter'].forEach(id => {
         const el = document.getElementById(id);
         el?.addEventListener(id === 'rptIsoSearch' ? 'input' : 'change', () => { if (_rptIsoRows) renderRptIsoTable(); });
     });
@@ -7125,7 +7152,7 @@ async function renderReport() {
         _rptInited = true;
         _initRptIsoTab();
         document.getElementById('rptSearch')?.addEventListener('input', renderReportTable);
-        document.getElementById('rptCatFilter')?.addEventListener('change', renderReportTable);
+        ['rptCatFilter', 'rptMat1Filter', 'rptMat2Filter', 'rptSizeFilter', 'rptRatingFilter'].forEach(id => document.getElementById(id)?.addEventListener('change', renderReportTable));
         // 요약 표의 카테고리 행 클릭 → 아래 목록을 해당 카테고리로 필터(같은 행 다시 클릭하면 해제)
         document.querySelector('#rptSummaryTable tbody')?.addEventListener('click', e => {
             const tr = e.target.closest('tr[data-cat]');

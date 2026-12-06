@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209zb">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209zc">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -2399,6 +2399,10 @@
                             <option value="All">All Categories</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
                             <option value="Valve">Valve</option><option value="Speciality">Speciality</option><option value="Support">Support</option>
                         </select>
+                        <select id="rptMat1Filter" class="form-control" style="width:110px;height:32px;font-size:12px;"><option value="All">All Mat 1</option></select>
+                        <select id="rptMat2Filter" class="form-control" style="width:130px;height:32px;font-size:12px;"><option value="All">All Mat 2</option></select>
+                        <select id="rptSizeFilter" class="form-control" style="width:110px;height:32px;font-size:12px;"><option value="All">All Sizes</option></select>
+                        <select id="rptRatingFilter" class="form-control" style="width:120px;height:32px;font-size:12px;"><option value="All">All Ratings</option></select>
                         <input type="text" id="rptSearch" class="form-control" placeholder="Item / Material / Size..." style="width:200px;height:32px;font-size:12px;">
                         <button class="btn btn-outline" id="btnRptExport" style="height:32px;font-size:12px;margin-left:auto;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export</button>
                         <button class="btn btn-outline" id="btnRptPrint" style="height:32px;font-size:12px;"><i class="fas fa-print"></i> Print</button>
@@ -2425,6 +2429,11 @@
                                 <option value="Valve">Valve</option><option value="Speciality">Speciality</option><option value="Support">Support</option>
                             </select>
                             <select id="rptIsoSysFilter" class="form-control" style="width:120px;height:32px;font-size:12px;"><option value="All">All Systems</option></select>
+                            <select id="rptIsoMatFilter" class="form-control" style="width:130px;height:32px;font-size:12px;"><option value="All">All Materials</option></select>
+                            <select id="rptIsoSizeFilter" class="form-control" style="width:100px;height:32px;font-size:12px;"><option value="All">All Sizes</option></select>
+                            <select id="rptIsoRatingFilter" class="form-control" style="width:110px;height:32px;font-size:12px;"><option value="All">All Ratings</option></select>
+                            <select id="rptIsoIsoFilter" class="form-control" style="width:190px;height:32px;font-size:12px;"><option value="All">All ISO</option></select>
+                            <select id="rptIsoLineFilter" class="form-control" style="width:150px;height:32px;font-size:12px;"><option value="All">All Lines</option></select>
                             <input type="text" id="rptIsoSearch" class="form-control" placeholder="ISO Drawing / Material..." style="width:220px;height:32px;font-size:12px;">
                             <button class="btn btn-outline" id="btnRptIsoExport" style="height:32px;font-size:12px;margin-left:auto;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export</button>
                             <button class="btn btn-outline" id="btnRptIsoPrint" style="height:32px;font-size:12px;"><i class="fas fa-print"></i> Print</button>
@@ -2749,7 +2758,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209zb"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209zc"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

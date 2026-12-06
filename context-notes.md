@@ -90,3 +90,5 @@
 - Short ISO Drawings 탭 표시 변경: BOM/Short Lines 열 삭제, ISO×자재 한 줄씩(Required/Short/Unit)으로 표시. 캐시 v=20261209z
 
 - Short ISO Drawings: Short Material을 Item/Material/Size/Rating 4열로 분리(Valve/Speciality/Support는 Item 아래 Tag 표시), 헤더 가운데 정렬. v=20261209zb
+
+- Shortage Report 필터 추가: Short Materials 탭(Mat 1/Mat 2/Size/Rating), Short ISO 탭(Material/Size/Rating/ISO Drawing/Line No, bom.line_no 사용). 옵션은 현재 부족 목록 값만. v=20261209zc
