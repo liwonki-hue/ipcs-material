@@ -98,3 +98,5 @@
 - Size 표기 전수검증(568 MatCode + Tag 3,383건): 분수 직경 정규식 버그가 STB 외 GSKT 1/2" 2종(2"로 표시)에도 있어 extractSizeFromDesc/LineNo 정규식에 순수 분수(1/2") 대안 추가. 수정 후 불일치 0건. v=20261209zh
 
 - Shortage Report Short Materials에 Remark 열 추가: buildSubstitutionCandidates() 결과(Substitution 화면과 동일 규칙)로 추천 대체 자재+여유 수량 표시(Pipe/Fitting/Others만, 최대 3건+more, Export/Print는 전체). v=20261209zi
+
+- Shortage Report 로딩 개선: 독립 조회 병렬화(Short Materials 11.7초→2.6초), Short ISO는 description 컬럼 제외+BOM 청크 4개 동시 조회+첫 탭 로딩 후 백그라운드 선계산(20초→약 10초, 탭 전환 시 대기 단축), ISO 목록 5분 재사용. 결과 건수는 변경 전과 동일(1,612 ISO/7,524건). v=20261209zj

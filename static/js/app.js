@@ -6883,7 +6883,10 @@ const RPT_CATS = ['Pipe', 'Fitting', 'Others', 'Valve', 'Speciality', 'Support']
 let _rptRows = [], _rptSummary = [], _rptInited = false, _rptLoading = false;
 
 async function _loadReportData() {
+    // 서로 독립인 조회를 한꺼번에 시작(순차 실행 시 약 11초 → 병렬 약 2초)
+    const tagLoads = Promise.all(['valve', 'speciality', 'support'].map(t => TAG_STOCK_TABS[t].load()));
     await Promise.all([ensureInstallQtyMap(), ensureSubstitutions(), ensureStockMat12Map()]);
+    const tagRowsAll = await tagLoads;
     const rows = [], summary = {};
     RPT_CATS.forEach(c => { summary[c] = { cat: c, items: 0, short: 0, bom: 0, rec: 0, shortage: 0 }; });
     // 1) Pipe / Fitting / Others — MatCode 단위
@@ -6897,8 +6900,8 @@ async function _loadReportData() {
                     bom: r.bom, rec: r.rec, shortage: r.shortage, tags: null, code: r.matCode });
     });
     // 2) Valve / Speciality / Support — Tag 단위 부족을 같은 사양끼리 묶음
-    for (const [tab, cat] of [['valve', 'Valve'], ['speciality', 'Speciality'], ['support', 'Support']]) {
-        const tagRows = await TAG_STOCK_TABS[tab].load();
+    for (const [i, cat] of ['Valve', 'Speciality', 'Support'].entries()) {
+        const tagRows = tagRowsAll[i];
         const sm = summary[cat], grp = new Map();
         tagRows.forEach(t => {
             const rec = t.recv.reduce((a, x) => a + x.qty, 0);
@@ -6999,21 +7002,35 @@ function renderReportTable() {
 // ===== Short ISO Drawings 탭 — 부족 자재가 걸린 ISO 목록 =====
 // 자재별 입고량을 ISO 순서(Installed/Ongoing 먼저 → System 우선순위 → ISO명)대로 FIFO 소진시켜 모자라는 라인을 찾는다.
 // Valve/Speciality는 Tag 입고 여부, Support는 Tag::Part 입고량으로 판정.
-let _rptIsoRows = null, _rptIsoLoading = false;
+let _rptIsoRows = null, _rptIsoLoading = false, _rptIsoAt = 0;
 
 async function _loadRptIsoData() {
-    await Promise.all([ensureInstallQtyMap(), ensureSubstitutions(), ensureStockMat12Map()]);
-    const isoStat = await ensureIsoInstallStatus().catch(() => ({}));
-    let lines = [], from = 0;
-    const CHUNK = 5000;
-    while (true) {   // 병렬 요청은 Supabase 오류가 확인돼 순차 청크 조회
-        const { data, error } = await fetchWithRetry(() => supabaseClient.from('bom')
-            .select('iso_dwg_no, system, mat_code, tag, category, qty, uom, line_no, full_description').range(from, from + CHUNK - 1), `bom(short iso) offset ${from}`);
-        if (error) throw error;
-        lines = lines.concat(data || []);
-        if (!data || data.length < CHUNK) break;
-        from += CHUNK;
-    }
+    // BOM 전체 라인(약 4.7만 행)을 4개씩 동시에 받는다(긴 description 컬럼은 제외 — 용량 절반). 완전 병렬은 Supabase 오류가 확인돼 4개로 제한
+    const tagLoads = Promise.all(['valve', 'speciality'].map(t => TAG_STOCK_TABS[t].load()));
+    const supLoad = _loadSupportStockRows();
+    const lineLoad = (async () => {
+        let acc = [], from = 0;
+        const CHUNK = 5000, WAVE = 4;
+        while (true) {
+            const wave = await Promise.all(Array.from({ length: WAVE }, (_, k) => {
+                const f = from + k * CHUNK;
+                return fetchWithRetry(() => supabaseClient.from('bom')
+                    .select('iso_dwg_no, system, mat_code, tag, category, qty, uom, line_no').range(f, f + CHUNK - 1), `bom(short iso) offset ${f}`);
+            }));
+            let last = false;
+            for (const { data, error } of wave) {
+                if (error) throw error;
+                acc = acc.concat(data || []);
+                if (!data || data.length < CHUNK) { last = true; break; }
+            }
+            if (last) return acc;
+            from += WAVE * CHUNK;
+        }
+    })();
+    const [, , isoStatRaw, lines0] = await Promise.all([Promise.all([ensureInstallQtyMap(), ensureSubstitutions(), ensureStockMat12Map()]),
+        tagLoads, ensureIsoInstallStatus().catch(() => ({})), lineLoad]);
+    const isoStat = isoStatRaw;
+    let lines = lines0;
     lines = lines.filter(l => l.iso_dwg_no && (parseFloat(l.qty) || 0) > 0);
 
     // 입고 공급량(MatCode별) — Material Status와 같은 기준 + 승인된 대체 수량
@@ -7059,13 +7076,13 @@ async function _loadRptIsoData() {
         if (mat && mat !== 'NONE') {
             const alloc = Math.min(Math.max(supply[mat] || 0, 0), qty);
             supply[mat] = (supply[mat] || 0) - alloc;
-            if (qty - alloc >= 0.5) addShort(e, window.getCategory(l.full_description, mat), bulkSpec(mat, l.full_description), qty - alloc, qty, l.uom, l.line_no);
+            if (qty - alloc >= 0.5) addShort(e, (masterMap[mat]?.category && masterMap[mat].category !== '-') ? masterMap[mat].category : window.getCategory('', mat), bulkSpec(mat, ''), qty - alloc, qty, l.uom, l.line_no);
         } else if (l.tag && (l.category === 'Valve' || l.category === 'Speciality')) {
-            if (!recTags.has(l.tag.trim().toUpperCase())) addShort(e, l.category, tagSpec[l.tag.trim().toUpperCase()] || { item: window.extractItemFromDesc(l.full_description || '') || l.category, material: '-', size: '-', rating: '-', tag: l.tag }, qty, qty, 'EA', l.line_no);
+            if (!recTags.has(l.tag.trim().toUpperCase())) addShort(e, l.category, tagSpec[l.tag.trim().toUpperCase()] || { item: l.category, material: '-', size: '-', rating: '-', tag: l.tag }, qty, qty, 'EA', l.line_no);
         }
     });
     // Support — Tag::Part 단위(ISO는 support_bom의 iso_dwg_no)
-    (await _loadSupportStockRows()).forEach(t => {
+    (await supLoad).forEach(t => {
         if (!t.iso || t.iso === '-') return;
         const e = entry(t.iso, t.system);
         e.total++;
@@ -7129,6 +7146,7 @@ async function _openRptIsoTab() {
     body.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#888;">Loading... (reads the full BOM, may take a few seconds)</td></tr>';
     try {
         _rptIsoRows = await _loadRptIsoData();
+        _rptIsoAt = Date.now();
         renderRptIsoTable();
     } catch (err) {
         console.error('Short ISO load failed:', err);
@@ -7204,11 +7222,12 @@ async function renderReport() {
     const dBody = document.querySelector('#rptTable tbody');
     if (_rptLoading || !dBody) return;
     _rptLoading = true;
-    _rptIsoRows = null;
+    if (Date.now() - _rptIsoAt > 5 * 60 * 1000) _rptIsoRows = null;   // ISO 목록은 무거워 5분 안에 재진입하면 재사용
     dBody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#888;">Loading...</td></tr>';
     try {
         await _loadReportData();
         renderReportTable();
+        _openRptIsoTab();   // 첫 탭을 보는 동안 Short ISO 목록을 백그라운드로 미리 계산(탭 전환 시 대기 없음)
     } catch (err) {
         console.error('Shortage report load failed:', err);
         dBody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#e53935;">Failed to load. Reopen the tab to retry.</td></tr>';
