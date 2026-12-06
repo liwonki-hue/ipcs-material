@@ -5,6 +5,9 @@ import os
 app = Flask(__name__)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0  # 정적 파일 캐시 비활성화 (항상 최신 로드)
 app.config['TEMPLATES_AUTO_RELOAD'] = True
+# Flask가 JS를 text/javascript로 내려주는데 flask-compress 기본 목록엔 없어 app.js(약 430KB)가 압축되지 않았음
+app.config['COMPRESS_MIMETYPES'] = ['text/html', 'text/css', 'text/xml', 'text/javascript', 'application/javascript', 'application/json']
+app.config['COMPRESS_ALGORITHM_STREAMING'] = ['gzip', 'deflate']  # 정적 파일 응답은 스트리밍이라 기본값(zstd/br/deflate, gzip 제외)에서는 압축이 안 됨
 Compress(app)  # 정적 파일(app.js 등) gzip 압축으로 전송량 축소
 
 @app.route('/')

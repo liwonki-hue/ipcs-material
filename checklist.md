@@ -83,3 +83,5 @@ Plan: ì„¤ê³„Â·Vendor MatCode ë¶ˆì¼ì¹˜ì™€ ISO ì´ë¦„ ë¶ˆì¼ì¹˜ë¡œ ì¸í•œ Stock ì
 - [x] (2026-12-06) Material Finding Support Material ÅÇµµ Installed/Ongoing/In Stock Àû¿ë, Material ÇÊÅÍ Ãß°¡, Search¡¤Export to Excel ´ÙÀ½ ÁÙ ºĞ¸® ¹èÄ¡(Print´Â ¿À¸¥ÂÊ ³¡), ISO ÅÇµµ °°Àº ¹èÄ¡+Export Ãß°¡
 
 - [x] Shortage Report: "Short ISO Drawings" íƒ­ ì¶”ê°€ (ë¶€ì¡± ìì¬ê°€ ìˆëŠ” ISO ëª©ë¡, ì¹´í…Œê³ ë¦¬/System/ê²€ìƒ‰ í•„í„°, Export/Print, í–‰ í´ë¦­ ì‹œ Material Finding ì´ë™)
+
+- [x] ìµœì í™”+finish: ì½”ë“œ ì ê²€(ë¯¸ì‚¬ìš© 0), gzip ì ìš©, ì‚¬ì´ë“œë°” ì „ í™”ë©´ ê²€ì¦, push

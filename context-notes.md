@@ -104,3 +104,5 @@
 - Search 버튼 추가(Shortage Report 두 탭·Substitution): 입력창 옆 Search 버튼과 Enter 키로 검색 실행(입력 즉시 필터 동작 유지). v=20261209zk
 
 - Search 입력창+버튼을 필터 뒤(Export 앞)로 재배치(Report 두 탭·Substitution). v=20261209zl
+
+- 최적화(2026-12-06): app.py gzip 설정 — 정적 파일(app.js 429KB→108KB, style.css 22KB→6KB)은 스트리밍 응답이라 flask-compress 기본값에서 gzip 제외였음 → COMPRESS_ALGORITHM_STREAMING에 gzip 추가, COMPRESS_MIMETYPES에 text/javascript 추가. 미사용 함수/디버그 코드 0건, 사이드바 전 화면 JS 오류 0. 교훈: 로컬 검증 전 이전 서버 프로세스가 남아 있으면 옛 설정으로 응답하니 PID 종료 확인할 것.
