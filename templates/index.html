@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209n">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209o">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -42,6 +42,9 @@
                  <div class="nav-item" data-target="ms_speciality"><i class="fas fa-star"></i> Speciality</div>
                  <div class="nav-item" data-target="ms_support"><i class="fas fa-tools"></i> Support</div>
                  <div class="nav-item" data-target="substitution"><i class="fas fa-exchange-alt"></i> Substitution</div>
+
+                 <div class="section-title">Report</div>
+                 <div class="nav-item" data-target="report"><i class="fas fa-file-lines"></i> Shortage Report</div>
 
                  <div class="section-title">Finding</div>
                  <div class="nav-item" data-target="issue"><i class="fas fa-file-signature"></i> Material Finding</div>
@@ -2359,6 +2362,48 @@
 
 
             <!-- ── Substitution: 부족 자재의 상위 자재 대체 지정 → 설계 승인 ───────────── -->
+            <section id="report" class="view-section">
+                <div class="page-header">
+                    <div>
+                        <h1>Shortage Report</h1>
+                        <p class="subtitle">Which materials are short: BOM quantity not yet covered by receiving, by category and item.</p>
+                    </div>
+                </div>
+                <div class="panel data-panel" style="margin-bottom:16px;">
+                    <div class="panel-header"><h3><i class="fas fa-table-list"></i> Shortage by Category</h3></div>
+                    <div class="table-responsive">
+                        <table class="data-table" id="rptSummaryTable" style="font-size:12px;">
+                            <thead><tr>
+                                <th>Category</th><th>BOM Items</th><th>Short Items</th><th>BOM Qty</th><th>Received Qty</th><th>Shortage Qty</th><th>Received %</th>
+                            </tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="panel data-panel">
+                    <div class="panel-header" style="flex-wrap:wrap;gap:8px;">
+                        <h3><i class="fas fa-triangle-exclamation"></i> Short Materials <span id="rptCount" style="font-size:11px;color:#666;font-weight:400;"></span></h3>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <input type="text" id="rptSearch" class="form-control" placeholder="Item / Material / Size..." style="width:200px;height:32px;font-size:12px;">
+                            <select id="rptCatFilter" class="form-control" style="width:130px;height:32px;font-size:12px;">
+                                <option value="All">All Categories</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
+                                <option value="Valve">Valve</option><option value="Speciality">Speciality</option><option value="Support">Support</option>
+                            </select>
+                            <button class="btn btn-outline" id="btnRptExport" style="height:32px;font-size:12px;"><i class="fas fa-file-excel"></i> Export</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive" style="max-height:560px;overflow:auto;">
+                        <table class="data-table" id="rptTable" style="font-size:12px;">
+                            <thead><tr>
+                                <th>Category</th><th>Item</th><th>Mat 1</th><th>Mat 2</th><th>Size</th><th>Rating</th><th>Unit</th>
+                                <th>BOM</th><th>Received</th><th>Shortage</th><th>Received %</th><th>Short Tags</th>
+                            </tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
             <section id="substitution" class="view-section">
                 <div class="page-header">
                     <div>
@@ -2699,7 +2744,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209n"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209o"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

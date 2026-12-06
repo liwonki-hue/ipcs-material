@@ -61,3 +61,8 @@
 - BOM 검증: 가스켓(1 joint=1장)×ASME B16.5 스터드수로 역산하면 BOM 스터드는 직경별로 거의 일치(5/8" 1,728=1,728, 1-3/8" 192=192) → BOM 누락 아님. 입고 쪽이 5/8"·3/4"·1-1/8"에서 역산 필요량보다도 +800/+840/+510 많음 → 구매 과다 의심(구매팀 확인).
 - 길이 어긋남: 부족 7/8"x100(187)·1"x130(64)·1/2"x80(148) vs 초과 7/8"x130(530)·1"x150(245) — 대체 후보는 Excel로만 제공(UI 기능화 안 함).
 - 산출물: `scratch/STB_SURPLUS_REVIEW_20261206.xlsx`
+
+## Shortage Report 탭 (2026-12-06)
+- 사용자 요청: 부족 자재 현황 탭을 Finding 위에 신설. 가정: "부족" = Material Status와 같은 기준(BOM − Received, 승인된 대체 반영).
+- Pipe/Fitting/Others는 MatCode 단위(`_buildStockRows`), Valve/Speciality/Support는 Tag 단위 부족을 Item+Matl+Size+Rating으로 묶고 "Short Tags"에 개수 표시. 요약의 Received는 BOM 수량으로 상한(초과입고가 다른 부족을 가리지 않게).
+- 화면 문구는 영문(코드 주석만 한글). 정적 캐시 v=20261209o.

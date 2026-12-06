@@ -66,3 +66,9 @@ Plan: 설계·Vendor MatCode 불일치와 ISO 이름 불일치로 인한 Stock �
 - [x] 2-1 `tools/matcode_gate.py check` — PL 행별 MatCode 추천·규칙 검사 리포트
 - [x] 2-2 `matcode_alias` 대응표 + `learn` 명령 (bom/receiving 확정쌍 학습, 충돌 제외)
 - [x] 2-2 learn 실행(988건 학습, 플랜지 RF/FF 충돌 11건 제외) / check CLI 시험 / 커밋
+
+# Checklist — Shortage Report 탭 (2026-12-06)
+- [x] 사이드바 Finding 위에 "Report > Shortage Report" 메뉴 추가
+- [x] `_buildStockRows(cats, ignoreFilters)` — 화면 필터와 무관한 전체 집계 옵션 추가(기존 호출은 동작 동일)
+- [x] 카테고리별 요약(BOM 항목/부족 항목/수량/입고율) + 부족 자재 상세 표(카테고리·검색 필터, Excel Export)
+- [x] 검증: Others 부족 565EA·Pipe PIS A106-B 1" 4,868m가 DB 계산과 일치, 콘솔 오류 0, Material Status 필터 정상
