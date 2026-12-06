@@ -55,3 +55,9 @@
 - 코드: `tools/matcode_rules.py` — 316H/304H 인식 추가, "L-grade를 일반 grade 대용 인정" 예외 제거. `docs/registration-rules.md` 규칙 교체(이전 "304L→304 대용" 폐기).
 - 결과: MatCode↔설명 grade 불일치 0건. S16H는 BOM·입고 모두 5종에서 매칭(입고 ≥ BOM). Substitution 후보표(`SUB_MATL_OK`)에는 S16H/S04H 대체 규칙을 넣지 않음 — 설계팀 확인 후 결정.
 - 남은 설계팀 문의: BOM에 없는 grade 입고(304L 엘보 DN80/150 12EA, 304 소구경 입고분 등) · 316L BOM 입고 0 — `scratch/MATERIAL_GRADE_DETAIL_REVIEW_20261206.xlsx`.
+
+## Others Surplus 분석 — 스터드 볼트(STB) (2026-12-06)
+- Others Surplus 3,753EA(필터 없음) 중 STB 3,399EA(90%). STB 입고 9,168 vs BOM 6,292(+46%).
+- BOM 검증: 가스켓(1 joint=1장)×ASME B16.5 스터드수로 역산하면 BOM 스터드는 직경별로 거의 일치(5/8" 1,728=1,728, 1-3/8" 192=192) → BOM 누락 아님. 입고 쪽이 5/8"·3/4"·1-1/8"에서 역산 필요량보다도 +800/+840/+510 많음 → 구매 과다 의심(구매팀 확인).
+- 길이 어긋남: 부족 7/8"x100(187)·1"x130(64)·1/2"x80(148) vs 초과 7/8"x130(530)·1"x150(245) — 대체 후보는 Excel로만 제공(UI 기능화 안 함).
+- 산출물: `scratch/STB_SURPLUS_REVIEW_20261206.xlsx`
