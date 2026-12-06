@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209x">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261209y">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -2374,6 +2374,11 @@
                         <p class="subtitle">Which materials are short: BOM quantity not yet covered by receiving, by category and item.</p>
                     </div>
                 </div>
+                <div class="tab-bar" style="margin-bottom:12px;">
+                    <button class="tab-btn active" id="rptTabMat" data-rpt-tab="mat">Short Materials</button>
+                    <button class="tab-btn" id="rptTabIso" data-rpt-tab="iso">Short ISO Drawings</button>
+                </div>
+                <div id="rptViewMat">
                 <div class="panel data-panel" style="margin-bottom:16px;">
                     <div class="panel-header"><h3><i class="fas fa-table-list"></i> Shortage by Category</h3></div>
                     <div class="table-responsive">
@@ -2406,6 +2411,32 @@
                             </tr></thead>
                             <tbody></tbody>
                         </table>
+                    </div>
+                </div>
+                </div>
+                <div id="rptViewIso" style="display:none;">
+                    <div class="panel data-panel">
+                        <div class="panel-header" style="flex-wrap:wrap;gap:8px;">
+                            <h3><i class="fas fa-diagram-project"></i> ISO Drawings with Short Materials <span id="rptIsoCount" style="font-size:11px;color:#666;font-weight:400;"></span></h3>
+                        </div>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;padding:10px 16px;border-bottom:1px solid #e5e9ef;">
+                            <select id="rptIsoCatFilter" class="form-control" style="width:140px;height:32px;font-size:12px;">
+                                <option value="All">All Categories</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
+                                <option value="Valve">Valve</option><option value="Speciality">Speciality</option><option value="Support">Support</option>
+                            </select>
+                            <select id="rptIsoSysFilter" class="form-control" style="width:120px;height:32px;font-size:12px;"><option value="All">All Systems</option></select>
+                            <input type="text" id="rptIsoSearch" class="form-control" placeholder="ISO Drawing / Material..." style="width:220px;height:32px;font-size:12px;">
+                            <button class="btn btn-outline" id="btnRptIsoExport" style="height:32px;font-size:12px;margin-left:auto;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export</button>
+                            <button class="btn btn-outline" id="btnRptIsoPrint" style="height:32px;font-size:12px;"><i class="fas fa-print"></i> Print</button>
+                        </div>
+                        <div class="table-responsive" style="max-height:600px;overflow:auto;">
+                            <table class="data-table" id="rptIsoTable" style="font-size:12px;">
+                                <thead><tr>
+                                    <th>System</th><th>ISO Drawing</th><th>ISO Status</th><th>BOM Lines</th><th>Short Lines</th><th>Categories</th><th>Short Materials</th>
+                                </tr></thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -2717,7 +2748,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209x"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261209y"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

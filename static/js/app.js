@@ -6957,9 +6957,166 @@ function renderReportTable() {
         : '<tr><td colspan="12" style="text-align:center;color:#888;">No shortage items.</td></tr>';
 }
 
+// ===== Short ISO Drawings 탭 — 부족 자재가 걸린 ISO 목록 =====
+// 자재별 입고량을 ISO 순서(Installed/Ongoing 먼저 → System 우선순위 → ISO명)대로 FIFO 소진시켜 모자라는 라인을 찾는다.
+// Valve/Speciality는 Tag 입고 여부, Support는 Tag::Part 입고량으로 판정.
+let _rptIsoRows = null, _rptIsoLoading = false;
+
+async function _loadRptIsoData() {
+    await Promise.all([ensureInstallQtyMap(), ensureSubstitutions(), ensureStockMat12Map()]);
+    const isoStat = await ensureIsoInstallStatus().catch(() => ({}));
+    let lines = [], from = 0;
+    const CHUNK = 5000;
+    while (true) {   // 병렬 요청은 Supabase 오류가 확인돼 순차 청크 조회
+        const { data, error } = await fetchWithRetry(() => supabaseClient.from('bom')
+            .select('iso_dwg_no, system, mat_code, tag, category, qty, full_description').range(from, from + CHUNK - 1), `bom(short iso) offset ${from}`);
+        if (error) throw error;
+        lines = lines.concat(data || []);
+        if (!data || data.length < CHUNK) break;
+        from += CHUNK;
+    }
+    lines = lines.filter(l => l.iso_dwg_no && (parseFloat(l.qty) || 0) > 0);
+
+    // 입고 공급량(MatCode별) — Material Status와 같은 기준 + 승인된 대체 수량
+    const supply = {};
+    const { recMap } = buildRecvMaps(r => isCountableReceiving(r) && isKpiReceiving(r) && STOCK_BULK_CATS.includes(r.category));
+    Object.entries(recMap).forEach(([k, q]) => { const m = window.parseStockKey(k).matCode; supply[m] = (supply[m] || 0) + q; });
+    Object.entries(_subApprovedDelta()).forEach(([m, d]) => { supply[m] = (supply[m] || 0) + d; });
+    const recTags = new Set();
+    db.receiving.filter(isCountableReceiving).forEach(r => {
+        if ((r.category === 'Valve' || r.category === 'Speciality') && r.tag && r.tag !== '-') recTags.add(r.tag.trim().toUpperCase());
+    });
+
+    const instRank = iso => { const st = isoStat[iso]; return st === 'Installed' ? 0 : st === 'Ongoing' ? 1 : 2; };
+    lines.sort((a, b) => instRank(a.iso_dwg_no) - instRank(b.iso_dwg_no) || systemRank(a.system) - systemRank(b.system)
+        || (a.iso_dwg_no < b.iso_dwg_no ? -1 : a.iso_dwg_no > b.iso_dwg_no ? 1 : 0));
+
+    const isoMap = {};
+    const entry = (iso, system) => isoMap[iso] || (isoMap[iso] = { system: system || '-', iso, status: isoStat[iso] || '-', total: 0, shorts: [] });
+    const addShort = (e, cat, label, shortQty) => {
+        const f = e.shorts.find(s => s.cat === cat && s.label === label);
+        if (f) f.qty += shortQty; else e.shorts.push({ cat, label, qty: shortQty });
+    };
+    const labelOf = (mat, desc) => {
+        const m = _stockMat12Map?.[mat] || {};
+        const d = db.bomDesc[mat] || desc || '';
+        return d ? d.replace(/\s+/g, ' ').slice(0, 60) : `${mat}${m.mat2 ? ' / ' + m.mat2 : ''}`;
+    };
+    lines.forEach(l => {
+        const e = entry(l.iso_dwg_no, l.system);
+        const qty = parseFloat(l.qty) || 0;
+        const mat = (l.mat_code || '').trim().toUpperCase();
+        e.total++;
+        if (mat && mat !== 'NONE') {
+            const alloc = Math.min(Math.max(supply[mat] || 0, 0), qty);
+            supply[mat] = (supply[mat] || 0) - alloc;
+            if (qty - alloc >= 0.5) addShort(e, window.getCategory(l.full_description, mat), labelOf(mat, l.full_description) + ` [${mat}]`, qty - alloc);
+        } else if (l.tag && (l.category === 'Valve' || l.category === 'Speciality')) {
+            if (!recTags.has(l.tag.trim().toUpperCase())) addShort(e, l.category, `${window.extractItemFromDesc(l.full_description || '') || l.category} ${l.tag}`, qty);
+        }
+    });
+    // Support — Tag::Part 단위(ISO는 support_bom의 iso_dwg_no)
+    (await _loadSupportStockRows()).forEach(t => {
+        if (!t.iso || t.iso === '-') return;
+        const e = entry(t.iso, t.system);
+        e.total++;
+        const rec = t.recv.reduce((a, x) => a + x.qty, 0);
+        if (t.bom - rec >= 0.5) addShort(e, 'Support', `${t.item} ${t.tag}::${t.partNo}`, t.bom - rec);
+    });
+    return Object.values(isoMap).filter(e => e.shorts.length)
+        .sort((a, b) => systemRank(a.system) - systemRank(b.system) || a.system.localeCompare(b.system) || a.iso.localeCompare(b.iso));
+}
+
+function _rptIsoFiltered() {
+    const cat = document.getElementById('rptIsoCatFilter')?.value || 'All';
+    const sys = document.getElementById('rptIsoSysFilter')?.value || 'All';
+    const q = (document.getElementById('rptIsoSearch')?.value || '').trim().toLowerCase();
+    return (_rptIsoRows || []).map(e => ({ ...e, view: cat === 'All' ? e.shorts : e.shorts.filter(s => s.cat === cat) }))
+        .filter(e => e.view.length && (sys === 'All' || e.system === sys) &&
+            (!q || e.iso.toLowerCase().includes(q) || e.view.some(s => s.label.toLowerCase().includes(q))));
+}
+
+function renderRptIsoTable() {
+    const body = document.querySelector('#rptIsoTable tbody');
+    if (!body) return;
+    const sysSel = document.getElementById('rptIsoSysFilter');
+    if (sysSel && sysSel.options.length <= 1) {
+        [...new Set(_rptIsoRows.map(e => e.system))].sort((a, b) => systemRank(a) - systemRank(b) || a.localeCompare(b))
+            .forEach(s => sysSel.add(new Option(s, s)));
+    }
+    const rows = _rptIsoFiltered();
+    document.getElementById('rptIsoCount').textContent = `(${rows.length.toLocaleString()} ISO)`;
+    body.innerHTML = rows.length ? rows.map(e => {
+        const cats = [...new Set(e.view.map(s => s.cat))].join(', ');
+        const first = e.view.slice(0, 3).map(s => esc(s.label)).join('<br>') + (e.view.length > 3 ? `<br><span style="color:#888;">+${e.view.length - 3} more</span>` : '');
+        return `<tr data-iso="${esc(e.iso)}" title="Click to open in Material Finding" style="cursor:pointer;">
+            <td style="text-align:center;">${esc(e.system)}</td>
+            <td style="text-align:center;font-weight:600;">${esc(e.iso)}</td>
+            <td style="text-align:center;">${esc(e.status)}</td>
+            <td style="text-align:center;">${_qty(e.total)}</td>
+            <td style="text-align:center;color:#d32f2f;font-weight:700;">${_qty(e.view.length)}</td>
+            <td style="text-align:center;">${esc(cats)}</td>
+            <td style="text-align:left;font-size:11px;line-height:1.5;">${first}</td></tr>`;
+    }).join('') : '<tr><td colspan="7" style="text-align:center;color:#888;">No ISO Drawings with short materials.</td></tr>';
+}
+
+async function _openRptIsoTab() {
+    const body = document.querySelector('#rptIsoTable tbody');
+    if (_rptIsoRows || _rptIsoLoading || !body) { if (_rptIsoRows) renderRptIsoTable(); return; }
+    _rptIsoLoading = true;
+    body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#888;">Loading... (reads the full BOM, may take a few seconds)</td></tr>';
+    try {
+        _rptIsoRows = await _loadRptIsoData();
+        renderRptIsoTable();
+    } catch (err) {
+        console.error('Short ISO load failed:', err);
+        body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#e53935;">Failed to load. Reopen the tab to retry.</td></tr>';
+    } finally { _rptIsoLoading = false; }
+}
+
+function _initRptIsoTab() {
+    document.querySelectorAll('[data-rpt-tab]').forEach(btn => btn.addEventListener('click', () => {
+        const iso = btn.dataset.rptTab === 'iso';
+        document.querySelectorAll('[data-rpt-tab]').forEach(b => b.classList.toggle('active', b === btn));
+        document.getElementById('rptViewMat').style.display = iso ? 'none' : '';
+        document.getElementById('rptViewIso').style.display = iso ? '' : 'none';
+        if (iso) _openRptIsoTab();
+    }));
+    ['rptIsoSearch', 'rptIsoCatFilter', 'rptIsoSysFilter'].forEach(id => {
+        const el = document.getElementById(id);
+        el?.addEventListener(id === 'rptIsoSearch' ? 'input' : 'change', () => { if (_rptIsoRows) renderRptIsoTable(); });
+    });
+    // ISO 행 클릭 → Material Finding에서 해당 ISO 열기
+    document.querySelector('#rptIsoTable tbody')?.addEventListener('click', e => {
+        const tr = e.target.closest('tr[data-iso]');
+        if (!tr) return;
+        showSection('issue');
+        const modeBtn = document.querySelector('.mf-mode-btn[data-mode="iso"]');
+        if (modeBtn && !modeBtn.classList.contains('active')) modeBtn.click();
+        const inp = document.getElementById('issueIsoSearch');
+        if (inp) inp.value = tr.dataset.iso;
+        document.getElementById('btnFilterIssue')?.click();
+    });
+    const flat = () => _rptIsoFiltered().flatMap(e => e.view.map(s => [e.system, e.iso, e.status, s.cat, s.label, Math.round(s.qty)]));
+    document.getElementById('btnRptIsoPrint')?.addEventListener('click', () => {
+        const rows = _rptIsoFiltered();
+        _printRows('Short ISO Drawings', `${rows.length} ISO Drawings`, ['System', 'ISO Drawing', 'ISO Status', 'Short Lines', 'Categories', 'Short Materials'],
+            rows.map(e => [e.system, e.iso, e.status, e.view.length, [...new Set(e.view.map(s => s.cat))].join(', '), e.view.map(s => s.label).join('; ')]));
+    });
+    document.getElementById('btnRptIsoExport')?.addEventListener('click', () => {
+        const rows = _rptIsoFiltered();
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.map(e => ({ System: e.system, 'ISO Drawing': e.iso, 'ISO Status': e.status,
+            'BOM Lines': e.total, 'Short Lines': e.view.length, Categories: [...new Set(e.view.map(s => s.cat))].join(', ') }))), 'Short ISO');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(flat().map(r => ({ System: r[0], 'ISO Drawing': r[1], 'ISO Status': r[2], Category: r[3], Material: r[4], 'Short Qty': r[5] }))), 'Short Lines');
+        XLSX.writeFile(wb, `Short_ISO_Drawings_${new Date().toISOString().split('T')[0]}.xlsx`);
+    });
+}
+
 async function renderReport() {
     if (!_rptInited) {
         _rptInited = true;
+        _initRptIsoTab();
         document.getElementById('rptSearch')?.addEventListener('input', renderReportTable);
         document.getElementById('rptCatFilter')?.addEventListener('change', renderReportTable);
         // 요약 표의 카테고리 행 클릭 → 아래 목록을 해당 카테고리로 필터(같은 행 다시 클릭하면 해제)
@@ -6990,6 +7147,7 @@ async function renderReport() {
     const dBody = document.querySelector('#rptTable tbody');
     if (_rptLoading || !dBody) return;
     _rptLoading = true;
+    _rptIsoRows = null;
     dBody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:#888;">Loading...</td></tr>';
     try {
         await _loadReportData();
