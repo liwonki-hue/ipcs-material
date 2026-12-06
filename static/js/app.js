@@ -6969,7 +6969,8 @@ function renderReportTable() {
     const sBody = document.querySelector('#rptSummaryTable tbody');
     const dBody = document.querySelector('#rptTable tbody');
     if (!sBody || !dBody) return;
-    sBody.innerHTML = _rptSummary.map(s => `<tr>
+    const curCat = document.getElementById('rptCatFilter')?.value || 'All';
+    sBody.innerHTML = _rptSummary.map(s => `<tr data-cat="${s.cat}" title="Click to show only ${s.cat} below" style="cursor:pointer;${curCat === s.cat ? 'background:#e8f1fb;' : ''}">
         <td style="text-align:center;font-weight:600;">${s.cat}</td>
         <td style="text-align:center;">${_qty(s.items)}</td>
         <td style="text-align:center;${s.short ? 'color:#d32f2f;font-weight:700;' : 'color:#999;'}">${s.short ? _qty(s.short) : '-'}</td>
@@ -7001,6 +7002,14 @@ async function renderReport() {
         _rptInited = true;
         document.getElementById('rptSearch')?.addEventListener('input', renderReportTable);
         document.getElementById('rptCatFilter')?.addEventListener('change', renderReportTable);
+        // 요약 표의 카테고리 행 클릭 → 아래 목록을 해당 카테고리로 필터(같은 행 다시 클릭하면 해제)
+        document.querySelector('#rptSummaryTable tbody')?.addEventListener('click', e => {
+            const tr = e.target.closest('tr[data-cat]');
+            const sel = document.getElementById('rptCatFilter');
+            if (!tr || !sel) return;
+            sel.value = sel.value === tr.dataset.cat ? 'All' : tr.dataset.cat;
+            renderReportTable();
+        });
         document.getElementById('btnRptExport')?.addEventListener('click', () => {
             const out = _rptFiltered().map(r => ({ Category: r.cat, Item: r.item, 'Mat 1': r.mat1, 'Mat 2': r.mat2, Size: r.size, Rating: r.rating,
                 Unit: r.unit, BOM: Math.round(r.bom), Received: Math.round(r.rec), Shortage: Math.round(r.shortage),
