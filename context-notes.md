@@ -96,3 +96,5 @@
 - STB Size 표기 수정: getEffectiveSize가 description "5/8\" x 100mm"에서 "8\""만 잘라 표시하던 버그 → STB MatCode의 직경 x 길이("5/8\" x 100mm")로 표시(전 화면 공통). v=20261209zf
 
 - Size 표기 전수검증(568 MatCode + Tag 3,383건): 분수 직경 정규식 버그가 STB 외 GSKT 1/2" 2종(2"로 표시)에도 있어 extractSizeFromDesc/LineNo 정규식에 순수 분수(1/2") 대안 추가. 수정 후 불일치 0건. v=20261209zh
+
+- Shortage Report Short Materials에 Remark 열 추가: buildSubstitutionCandidates() 결과(Substitution 화면과 동일 규칙)로 추천 대체 자재+여유 수량 표시(Pipe/Fitting/Others만, 최대 3건+more, Export/Print는 전체). v=20261209zi

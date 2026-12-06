@@ -6894,7 +6894,7 @@ async function _loadReportData() {
         if (Math.round(r.shortage) < 1) return;
         sm.short++; sm.shortage += r.shortage;
         rows.push({ cat: r.cat, item: r.item, mat1: r.mat1, mat2: r.mat2, size: r.size, rating: r.rating, unit: r.unitStr,
-                    bom: r.bom, rec: r.rec, shortage: r.shortage, tags: null });
+                    bom: r.bom, rec: r.rec, shortage: r.shortage, tags: null, code: r.matCode });
     });
     // 2) Valve / Speciality / Support — Tag 단위 부족을 같은 사양끼리 묶음
     for (const [tab, cat] of [['valve', 'Valve'], ['speciality', 'Speciality'], ['support', 'Support']]) {
@@ -6913,6 +6913,16 @@ async function _loadReportData() {
         });
         grp.forEach(g => { if (g.shortage >= 1) rows.push(g); });
     }
+    // Remark: Substitution 화면과 같은 규칙으로 찾은 대체 가능 상위 자재와 그 여유 수량(Pipe/Fitting/Others, 제안·승인분 차감 후)
+    const masterMap = _buildMasterMap(), candBy = {};
+    buildSubstitutionCandidates().forEach(c => (candBy[c.shortCode] ||= []).push(c));
+    rows.forEach(r => {
+        const list = (candBy[r.code] || []).sort((a, b) => b.avail - a.avail);
+        r.remark = list.map(c => {
+            const a = _subLabel(c.shortCode, masterMap), b = _subLabel(c.subCode, masterMap);
+            return `${b.item === a.item ? b.matl : `${b.item} / ${b.matl}`} ${b.rating} - Surplus ${_subNum(c.avail)} ${c.unit}`;
+        });
+    });
     const order = c => RPT_CATS.indexOf(c);
     rows.sort((a, b) => order(a.cat) - order(b.cat) || b.shortage - a.shortage);
     _rptRows = rows;
@@ -6929,6 +6939,11 @@ function _rptFiltered() {
         (!q || [r.item, r.mat1, r.mat2, r.size, r.rating].join(' ').toLowerCase().includes(q)));
 }
 
+function _rptRemarkHtml(r) {
+    const l = r.remark || [];
+    if (!l.length) return '<span style="color:#999;">-</span>';
+    return l.slice(0, 3).map(esc).join('<br>') + (l.length > 3 ? `<br><span style="color:#888;">+${l.length - 3} more</span>` : '');
+}
 function _rptPct(rec, bom) { return bom > 0 ? Math.round(rec / bom * 100) + '%' : '-'; }
 
 // 필터 드롭다운 옵션(현재 부족 목록에 있는 값만) — 선택값 유지
@@ -6976,8 +6991,9 @@ function renderReportTable() {
         <td style="text-align:center;">${_qty(r.rec)}</td>
         <td style="text-align:center;color:#d32f2f;font-weight:700;">${_qty(r.shortage)}</td>
         <td style="text-align:center;">${_rptPct(r.rec, r.bom)}</td>
-        <td style="text-align:center;">${r.tags == null ? '-' : _qty(r.tags)}</td></tr>`).join('')
-        : '<tr><td colspan="12" style="text-align:center;color:#888;">No shortage items.</td></tr>';
+        <td style="text-align:center;">${r.tags == null ? '-' : _qty(r.tags)}</td>
+        <td style="text-align:center;font-size:11px;line-height:1.5;">${_rptRemarkHtml(r)}</td></tr>`).join('')
+        : '<tr><td colspan="13" style="text-align:center;color:#888;">No shortage items.</td></tr>';
 }
 
 // ===== Short ISO Drawings 탭 — 부족 자재가 걸린 ISO 목록 =====
@@ -7171,13 +7187,13 @@ async function renderReport() {
         document.getElementById('btnRptPrint')?.addEventListener('click', () => {
             const cat = document.getElementById('rptCatFilter')?.value || 'All';
             _printRows('Shortage Report', `Category: ${cat === 'All' ? 'All Categories' : cat}`,
-                ['Category', 'Item', 'Mat 1', 'Mat 2', 'Size', 'Rating', 'Unit', 'BOM', 'Received', 'Shortage', 'Received %', 'Short Tags'],
-                _rptFiltered().map(r => [r.cat, r.item, r.mat1, r.mat2, r.size, r.rating, r.unit, _qty(r.bom), _qty(r.rec), _qty(r.shortage), _rptPct(r.rec, r.bom), r.tags == null ? '-' : r.tags]));
+                ['Category', 'Item', 'Mat 1', 'Mat 2', 'Size', 'Rating', 'Unit', 'BOM', 'Received', 'Shortage', 'Received %', 'Short Tags', 'Remark'],
+                _rptFiltered().map(r => [r.cat, r.item, r.mat1, r.mat2, r.size, r.rating, r.unit, _qty(r.bom), _qty(r.rec), _qty(r.shortage), _rptPct(r.rec, r.bom), r.tags == null ? '-' : r.tags, (r.remark || []).join('; ') || '-']));
         });
         document.getElementById('btnRptExport')?.addEventListener('click', () => {
             const out = _rptFiltered().map(r => ({ Category: r.cat, Item: r.item, 'Mat 1': r.mat1, 'Mat 2': r.mat2, Size: r.size, Rating: r.rating,
                 Unit: r.unit, BOM: Math.round(r.bom), Received: Math.round(r.rec), Shortage: Math.round(r.shortage),
-                'Received %': _rptPct(r.rec, r.bom), 'Short Tags': r.tags == null ? '' : r.tags }));
+                'Received %': _rptPct(r.rec, r.bom), 'Short Tags': r.tags == null ? '' : r.tags, Remark: (r.remark || []).join('; ') }));
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(_rptSummary.map(s => ({ Category: s.cat, 'BOM Items': s.items, 'Short Items': s.short,
                 'BOM Qty': Math.round(s.bom), 'Received Qty': Math.round(s.rec), 'Shortage Qty': Math.round(s.shortage), 'Received %': _rptPct(s.rec, s.bom) }))), 'Summary');
@@ -7189,13 +7205,13 @@ async function renderReport() {
     if (_rptLoading || !dBody) return;
     _rptLoading = true;
     _rptIsoRows = null;
-    dBody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:#888;">Loading...</td></tr>';
+    dBody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#888;">Loading...</td></tr>';
     try {
         await _loadReportData();
         renderReportTable();
     } catch (err) {
         console.error('Shortage report load failed:', err);
-        dBody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:#e53935;">Failed to load. Reopen the tab to retry.</td></tr>';
+        dBody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#e53935;">Failed to load. Reopen the tab to retry.</td></tr>';
     } finally { _rptLoading = false; }
 }
 
