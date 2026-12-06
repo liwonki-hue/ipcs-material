@@ -86,3 +86,5 @@
 - 자재별 입고량을 ISO 순서(Installed/Ongoing → System 우선순위 → ISO명)로 FIFO 소진시켜 모자라는 BOM 라인을 가진 ISO를 추출. Valve/Speciality는 Tag 입고 여부, Support는 Tag::Part 입고량 기준.
 - bom 전체 라인을 순차 청크로 읽어 첫 진입 시 ~13초 소요(탭 최초 열 때만 지연 로딩, Report 재진입 시 캐시 무효화). 캐시 v=20261209y.
 - 검증: 부족 ISO 1,612개(Pipe 594/Fitting 391/Others 57/Valve 3/Support 718), 콘솔 오류 없음.
+
+- Short ISO Drawings 탭 표시 변경: BOM/Short Lines 열 삭제, ISO×자재 한 줄씩(Required/Short/Unit)으로 표시. 캐시 v=20261209z
