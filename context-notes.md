@@ -73,3 +73,5 @@
 - FIFO 순서 변경: 설치·시공 중 ISO를 먼저 배분(실제로 자재를 먼저 소진). Material-Ready ISO Excel의 배분은 별개 로직이라 이번에 건드리지 않음(순서 차이로 숫자가 다를 수 있음).
 - Issued(PKG Issue Date) 기반 계산은 이 표에서 제거. `isPkgIssued`는 PKG 목록 표시·Support 탭에서 계속 사용.
 - 캐시 v=20261209s.
+
+- MIV(Material Issue Voucher) ��� ����(2026-12-06, ����� ���� "�ǹ� ����"): Record MIV ��ư����ޡ�MIV Qty �������� JS ����. DB�� issuance ���̺�(tag/miv_no �÷� ����)�� �״�� ��. ĳ�� v=20261209t.
