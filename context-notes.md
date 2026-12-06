@@ -110,3 +110,5 @@
 - Shortage Report 페이지 네비게이터 추가: Short Materials 50행/페이지, Short ISO 30 ISO/페이지(공용 renderPagination). 필터·검색 변경 시 1페이지로, Export/Print는 필터 결과 전체. v=20261209zm
 
 - Shortage Report 표 여백 축소: 행 패딩 축소, Support Tag를 Item 옆 한 줄로(행 높이 44→28px, 화면당 11→26행), 표 높이를 화면 높이에 맞춤, ISO 탭 열 너비 재배분. v=20261209zp
+
+- Shortage Report 페이지 크기 13행으로 변경(두 탭 모두 행 단위, ISO가 페이지를 넘기면 다음 페이지 첫 줄에 ISO 정보 재표시), 표 내부 스크롤 제거. v=20261209zq

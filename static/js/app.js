@@ -6881,7 +6881,7 @@ function _printRows(title, subtitle, head, rows) {
 // Item+Matl+Size+Rating으로 묶어 표시. 모든 수치는 Material Status와 같은 기준(BOM − Received, 승인된 대체 수량 반영)
 const RPT_CATS = ['Pipe', 'Fitting', 'Others', 'Valve', 'Speciality', 'Support'];
 let _rptRows = [], _rptSummary = [], _rptInited = false, _rptLoading = false, _rptPage = 1;
-const RPT_PAGE_SIZE = 50, RPT_ISO_PAGE_SIZE = 30;   // 목록 1페이지 행 수(ISO 탭은 ISO 단위)
+const RPT_PAGE_SIZE = 13, RPT_ISO_PAGE_SIZE = 13;   // 목록 1페이지 행 수
 
 async function _loadReportData() {
     // 서로 독립인 조회를 한꺼번에 시작(순차 실행 시 약 11초 → 병렬 약 2초)
@@ -7141,12 +7141,17 @@ function renderRptIsoTable(keepPage) {
     const rows = _rptIsoFiltered();
     const lineCnt = rows.reduce((a, e) => a + e.view.length, 0);
     document.getElementById('rptIsoCount').textContent = `(${rows.length.toLocaleString()} ISO, ${lineCnt.toLocaleString()} short materials)`;
-    const isoPages = Math.max(1, Math.ceil(rows.length / RPT_ISO_PAGE_SIZE));
+    // 13행 단위로 페이지를 나눔(한 ISO가 페이지를 넘어가면 다음 페이지 첫 줄에 ISO 정보를 다시 표시)
+    const flat = rows.flatMap(e => e.view.map(s => ({ e, s })));
+    const isoPages = Math.max(1, Math.ceil(flat.length / RPT_ISO_PAGE_SIZE));
     _rptIsoPage = Math.min(_rptIsoPage, isoPages);
-    body.innerHTML = rows.length ? rows.slice((_rptIsoPage - 1) * RPT_ISO_PAGE_SIZE, _rptIsoPage * RPT_ISO_PAGE_SIZE).map(e => e.view.map((s, i) => `<tr data-iso="${esc(e.iso)}" title="Click to open in Material Finding" style="cursor:pointer;${i === 0 ? 'border-top:2px solid #cfd8e3;' : ''}">
-            <td style="text-align:center;">${i === 0 ? esc(e.system) : ''}</td>
-            <td style="text-align:center;font-weight:600;">${i === 0 ? esc(e.iso) : ''}</td>
-            <td style="text-align:center;">${i === 0 ? esc(e.status) : ''}</td>
+    const pageRows = flat.slice((_rptIsoPage - 1) * RPT_ISO_PAGE_SIZE, _rptIsoPage * RPT_ISO_PAGE_SIZE);
+    body.innerHTML = pageRows.length ? pageRows.map(({ e, s }, i) => {
+        const first = i === 0 || pageRows[i - 1].e !== e;
+        return `<tr data-iso="${esc(e.iso)}" title="Click to open in Material Finding" style="cursor:pointer;${first && i ? 'border-top:2px solid #cfd8e3;' : ''}">
+            <td style="text-align:center;">${first ? esc(e.system) : ''}</td>
+            <td style="text-align:center;font-weight:600;">${first ? esc(e.iso) : ''}</td>
+            <td style="text-align:center;">${first ? esc(e.status) : ''}</td>
             <td style="text-align:center;">${esc(s.cat)}</td>
             <td style="text-align:center;">${esc(s.item)}${s.tag ? ` <span style="font-size:10px;color:#888;">${esc(s.tag)}</span>` : ''}</td>
             <td style="text-align:center;">${esc(s.material)}</td>
@@ -7154,7 +7159,8 @@ function renderRptIsoTable(keepPage) {
             <td style="text-align:center;">${esc(s.rating)}</td>
             <td style="text-align:center;">${_qty(s.need)}</td>
             <td style="text-align:center;color:#d32f2f;font-weight:700;">${_qty(s.qty)}</td>
-            <td style="text-align:center;">${esc(s.unit)}</td></tr>`).join('')).join('')
+            <td style="text-align:center;">${esc(s.unit)}</td></tr>`;
+    }).join('')
         : '<tr><td colspan="11" style="text-align:center;color:#888;">No ISO Drawings with short materials.</td></tr>';
     renderPagination('rptIsoPagination', _rptIsoPage, isoPages, 'goRptIsoPage');
 }
