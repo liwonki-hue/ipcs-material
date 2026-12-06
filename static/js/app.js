@@ -352,6 +352,9 @@ window.extractSizeFromDesc = function(desc) {
 
 // 통합 사이즈 추출: matCode D-code → description → size1 → item 기본값 순으로 폴백
 window.getEffectiveSize = function(matCode, fullDesc, size1) {
+    // STB(스터드 볼트)는 사이즈가 "볼트 직경 x 길이" — description의 "5/8\" x 100mm"에서 분수 일부("8\"")만 잘려 나오는 것을 방지
+    const stb = /^STB-[^-]+-[^-]+-[^-]+-(\d+(?:-\d+\/\d+|\/\d+)?)"x(\d+)$/i.exec(matCode || '');
+    if (stb) return `${stb[1]}" x ${stb[2]}mm`;
     const fromCode = window.extractSizeFromMatCode(matCode);
     if (fromCode && fromCode !== '-') return fromCode;
     const fromDesc = window.extractSizeFromDesc(fullDesc);

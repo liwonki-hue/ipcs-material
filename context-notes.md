@@ -92,3 +92,5 @@
 - Short ISO Drawings: Short Material을 Item/Material/Size/Rating 4열로 분리(Valve/Speciality/Support는 Item 아래 Tag 표시), 헤더 가운데 정렬. v=20261209zb
 
 - Shortage Report 필터 추가: Short Materials 탭(Mat 1/Mat 2/Size/Rating), Short ISO 탭(Material/Size/Rating/ISO Drawing/Line No, bom.line_no 사용). 옵션은 현재 부족 목록 값만. v=20261209zc
+
+- STB Size 표기 수정: getEffectiveSize가 description "5/8\" x 100mm"에서 "8\""만 잘라 표시하던 버그 → STB MatCode의 직경 x 길이("5/8\" x 100mm")로 표시(전 화면 공통). v=20261209zf
