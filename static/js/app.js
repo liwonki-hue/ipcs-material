@@ -6880,7 +6880,8 @@ function _printRows(title, subtitle, head, rows) {
 // Pipe/Fitting/Others는 Material Status와 같은 _buildStockRows(필터 무시), Valve/Speciality/Support는 Tag 단위 부족을
 // Item+Matl+Size+Rating으로 묶어 표시. 모든 수치는 Material Status와 같은 기준(BOM − Received, 승인된 대체 수량 반영)
 const RPT_CATS = ['Pipe', 'Fitting', 'Others', 'Valve', 'Speciality', 'Support'];
-let _rptRows = [], _rptSummary = [], _rptInited = false, _rptLoading = false;
+let _rptRows = [], _rptSummary = [], _rptInited = false, _rptLoading = false, _rptPage = 1;
+const RPT_PAGE_SIZE = 50, RPT_ISO_PAGE_SIZE = 30;   // 목록 1페이지 행 수(ISO 탭은 ISO 단위)
 
 async function _loadReportData() {
     // 서로 독립인 조회를 한꺼번에 시작(순차 실행 시 약 11초 → 병렬 약 2초)
@@ -6959,7 +6960,8 @@ function _fillSelect(id, values, allLabel) {
 }
 const _uniqSorted = arr => [...new Set(arr.filter(v => v && v !== '-'))].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
 
-function renderReportTable() {
+function renderReportTable(keepPage) {
+    if (keepPage !== true) _rptPage = 1;   // 필터·검색이 바뀌면 1페이지로
     // 선택한 Category의 값만 옵션으로 노출 — 다른 Category에 없는 이전 선택값(예: Pipe의 S-80)이 남아 목록이 비는 것을 방지
     const catSel = document.getElementById('rptCatFilter')?.value || 'All';
     const base = catSel === 'All' ? _rptRows : _rptRows.filter(r => r.cat === catSel);
@@ -6982,7 +6984,9 @@ function renderReportTable() {
     const rows = _rptFiltered();
     const label = document.getElementById('rptCount');
     if (label) label.textContent = `(${rows.length.toLocaleString()} items)`;
-    dBody.innerHTML = rows.length ? rows.map(r => `<tr>
+    const pages = Math.max(1, Math.ceil(rows.length / RPT_PAGE_SIZE));
+    _rptPage = Math.min(_rptPage, pages);
+    dBody.innerHTML = rows.length ? rows.slice((_rptPage - 1) * RPT_PAGE_SIZE, _rptPage * RPT_PAGE_SIZE).map(r => `<tr>
         <td style="text-align:center;font-weight:600;">${r.cat}</td>
         <td style="text-align:center;">${esc(r.item || '-')}</td>
         <td style="text-align:center;">${esc(r.mat1 || '-')}</td>
@@ -6997,7 +7001,9 @@ function renderReportTable() {
         <td style="text-align:center;">${r.tags == null ? '-' : _qty(r.tags)}</td>
         <td style="text-align:center;font-size:11px;line-height:1.5;">${_rptRemarkHtml(r)}</td></tr>`).join('')
         : '<tr><td colspan="13" style="text-align:center;color:#888;">No shortage items.</td></tr>';
+    renderPagination('rptPagination', _rptPage, pages, 'goRptPage');
 }
+function goRptPage(p) { _rptPage = p; renderReportTable(true); }
 
 // Search 버튼/Enter 키 — 입력창에 입력하는 즉시 필터되는 기존 동작에 더해 명시적으로 검색을 실행(Shortage Report 두 탭·Substitution)
 const _SEARCH_IDS = ['rptSearch', 'rptIsoSearch', 'subSearch'];
@@ -7012,7 +7018,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && _SEARCH_IDS
 // ===== Short ISO Drawings 탭 — 부족 자재가 걸린 ISO 목록 =====
 // 자재별 입고량을 ISO 순서(Installed/Ongoing 먼저 → System 우선순위 → ISO명)대로 FIFO 소진시켜 모자라는 라인을 찾는다.
 // Valve/Speciality는 Tag 입고 여부, Support는 Tag::Part 입고량으로 판정.
-let _rptIsoRows = null, _rptIsoLoading = false, _rptIsoAt = 0;
+let _rptIsoRows = null, _rptIsoLoading = false, _rptIsoAt = 0, _rptIsoPage = 1;
 
 async function _loadRptIsoData() {
     // BOM 전체 라인(약 4.7만 행)을 4개씩 동시에 받는다(긴 description 컬럼은 제외 — 용량 절반). 완전 병렬은 Supabase 오류가 확인돼 4개로 제한
@@ -7116,7 +7122,8 @@ function _rptIsoFiltered() {
             (!q || e.iso.toLowerCase().includes(q) || e.view.some(s => [s.item, s.material, s.size, s.rating, s.tag || ''].join(' ').toLowerCase().includes(q))));
 }
 
-function renderRptIsoTable() {
+function renderRptIsoTable(keepPage) {
+    if (keepPage !== true) _rptIsoPage = 1;
     const body = document.querySelector('#rptIsoTable tbody');
     if (!body) return;
     const sysSel = document.getElementById('rptIsoSysFilter');
@@ -7134,7 +7141,9 @@ function renderRptIsoTable() {
     const rows = _rptIsoFiltered();
     const lineCnt = rows.reduce((a, e) => a + e.view.length, 0);
     document.getElementById('rptIsoCount').textContent = `(${rows.length.toLocaleString()} ISO, ${lineCnt.toLocaleString()} short materials)`;
-    body.innerHTML = rows.length ? rows.map(e => e.view.map((s, i) => `<tr data-iso="${esc(e.iso)}" title="Click to open in Material Finding" style="cursor:pointer;${i === 0 ? 'border-top:2px solid #cfd8e3;' : ''}">
+    const isoPages = Math.max(1, Math.ceil(rows.length / RPT_ISO_PAGE_SIZE));
+    _rptIsoPage = Math.min(_rptIsoPage, isoPages);
+    body.innerHTML = rows.length ? rows.slice((_rptIsoPage - 1) * RPT_ISO_PAGE_SIZE, _rptIsoPage * RPT_ISO_PAGE_SIZE).map(e => e.view.map((s, i) => `<tr data-iso="${esc(e.iso)}" title="Click to open in Material Finding" style="cursor:pointer;${i === 0 ? 'border-top:2px solid #cfd8e3;' : ''}">
             <td style="text-align:center;">${i === 0 ? esc(e.system) : ''}</td>
             <td style="text-align:center;font-weight:600;">${i === 0 ? esc(e.iso) : ''}</td>
             <td style="text-align:center;">${i === 0 ? esc(e.status) : ''}</td>
@@ -7147,7 +7156,9 @@ function renderRptIsoTable() {
             <td style="text-align:center;color:#d32f2f;font-weight:700;">${_qty(s.qty)}</td>
             <td style="text-align:center;">${esc(s.unit)}</td></tr>`).join('')).join('')
         : '<tr><td colspan="11" style="text-align:center;color:#888;">No ISO Drawings with short materials.</td></tr>';
+    renderPagination('rptIsoPagination', _rptIsoPage, isoPages, 'goRptIsoPage');
 }
+function goRptIsoPage(p) { _rptIsoPage = p; renderRptIsoTable(true); }
 
 async function _openRptIsoTab() {
     const body = document.querySelector('#rptIsoTable tbody');
