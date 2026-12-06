@@ -347,3 +347,4 @@ ul { list-style: none; }
 #mfModeIso .filter-panel select, #mfModeSupport .filter-panel select { text-overflow: ellipsis; }
 
 #rptIsoTable th { text-align: center; }
+#rptTable th, #rptSummaryTable th { text-align: center; }
