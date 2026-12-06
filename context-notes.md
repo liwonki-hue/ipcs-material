@@ -48,3 +48,10 @@
 - 추천 순서: 대응표(`matcode_alias`, 설명을 영숫자만 남겨 정규화한 키) → 규칙(품목·재질·사이즈로 마스터 검색, Rating 완전일치 우선 → 동등 관례) → 못 정하면 추천하지 않고 REVIEW. 규칙만으로 기존 입고 704개 설명 중 658개 정확, **오추천 0건**. 미결정은 주로 플랜지 RF/FF(설명에 면 형식 표기가 없으면 근거가 없어 일부러 결정하지 않음).
 - `matcode_alias`는 스크립트(SUPABASE_DB_URL) 전용이라 RLS를 켜고 정책을 두지 않음(anon 접근 불가). 같은 설명이 서로 다른 코드로 들어간 경우는 학습에서 제외하고 충돌로 출력.
 - ISO 불일치 대부분은 Speciality ISO의 시트번호 누락. 시트 1장뿐인 것만 자동 확정, 여러 장인 것은 추정 금지(Valve와 같은 원칙) → OCR 결과로 확정 예정.
+
+## MatCode Grade 세분화 (2026-12-06)
+- 결정(사용자): 304L/316L/316H를 MatCode로 구분(SS04/S04L/SS16/S16L/**S16H**, 304H는 S04H 예약). 제조방식 차이(F/WP, 용접 W)는 같은 grade라 구분 안 함. CS A106-B/C는 동일(CS06) 유지.
+- DB 반영: bom 194행(316H 피팅 101·파이프 93) SS16→S16H, receiving 316H 5행 SS16→S16H·304L 2행(15594/15592) SS04→S04L, `matcode_alias` 12행 갱신, `matcode_master` 신규 7건(S16H 5, S04L 2). 백업 `scratch/BACKUP_matcode_grade_split_20261206.xlsx`.
+- 코드: `tools/matcode_rules.py` — 316H/304H 인식 추가, "L-grade를 일반 grade 대용 인정" 예외 제거. `docs/registration-rules.md` 규칙 교체(이전 "304L→304 대용" 폐기).
+- 결과: MatCode↔설명 grade 불일치 0건. S16H는 BOM·입고 모두 5종에서 매칭(입고 ≥ BOM). Substitution 후보표(`SUB_MATL_OK`)에는 S16H/S04H 대체 규칙을 넣지 않음 — 설계팀 확인 후 결정.
+- 남은 설계팀 문의: BOM에 없는 grade 입고(304L 엘보 DN80/150 12EA, 304 소구경 입고분 등) · 316L BOM 입고 0 — `scratch/MATERIAL_GRADE_DETAIL_REVIEW_20261206.xlsx`.

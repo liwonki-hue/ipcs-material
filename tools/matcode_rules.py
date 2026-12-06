@@ -14,7 +14,9 @@ def matl_family(d):
     """규격 표기 → MATL 세그먼트(재질 계열)."""
     d = re.sub(r'\bSA[- ]?(\d)', r'A\1', d.upper())
     if re.search(r'316L', d): return 'S16L'
+    if re.search(r'316H', d): return 'S16H'     # H-grade는 일반 grade와 별도 코드(2026-12-06)
     if re.search(r'304L', d): return 'S04L'
+    if re.search(r'304H', d): return 'S04H'
     if re.search(r'316', d): return 'SS16'
     if re.search(r'304', d): return 'SS04'
     if re.search(r'\b(P|WP|F)91\b|WP91|F91|P91', d): return 'AS91'
@@ -72,7 +74,7 @@ def rating_matches(item, matl, size, rating, desc):
         return None if not cls else cls[0] == rating
     if item == 'TR' and rating in st: return True       # TR은 BOM/Receiving 표기 순서가 달라 어느 쪽이든 인정
     t = st[0]
-    ss = matl in ('SS04', 'SS16', 'S04L', 'S16L')
+    ss = matl in ('SS04', 'SS16', 'S04L', 'S16L', 'S04H', 'S16H')
     norm = lambda x: x[:-1] if ss and x.startswith('S') and x.endswith('S') else x   # 스테인리스 S40=S40S
     m = re.match(r'D(\d{3})', size); big = int(m.group(1)) / 10 if m else 0
     return norm(t) == norm(rating) or ({t, rating} == {'STD', 'S40'} and big <= 10)  # ≤10" STD=S40 동일두께
@@ -108,8 +110,7 @@ def check(mc, desc):
     if ip and ip != item and not (item == 'PIW' and ip == 'PIS' and 'WELD' in desc.upper()):
         out.append(('ITEM', f'desc→{ip}'))
     mf = matl_family(desc)
-    if mf and mf != matl and not (matl == 'CS05' and mf == 'CS06' and item == 'TR') \
-            and (matl, mf) not in (('SS04', 'S04L'), ('SS16', 'S16L')):   # L-grade를 일반 grade 대용으로 인정(2026-12-05)
+    if mf and mf != matl and not (matl == 'CS05' and mf == 'CS06' and item == 'TR'):   # L/H-grade는 일반 grade와 별도 코드 — 대용 인정 없음(2026-12-06)
         out.append(('MATL', f'desc→{mf}'))
     exp = size_code(item, desc)
     if exp and exp != size and not (len(exp) == 4 and size.startswith(exp)):

@@ -19,7 +19,7 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 2. REVIEW 행만 사용자 확인. 신규 코드는 `matcode_master`에 추가(마스터 규칙: `ITEM-MATL-SIZE-RATING-ET`, D코드=인치×10, 플랜지는 항상 Class, GSKT/STB 전용 포맷).
 3. 등록 후 `python tools/matcode_gate.py learn`(대응표 `matcode_alias` 갱신).
 - 플랜지 RF/FF: 설명에 표기 없으면 Supply List에서 Tag 조회(최신 배치 Tag가 파일에 있는지 먼저 확인), 없으면 사용자 확인.
-- L-grade(304L/316L) 입고분이 일반 grade(304/316) BOM에 대응되면 일반 grade 코드로 등록(304L→304 대용 인정, 2026-12-05). **반대 방향(일반 grade를 L-grade BOM에)은 설계 승인 없이는 같은 코드로 합치지 않음.**
+- **Grade는 MatCode로 구분(2026-12-06)**: 304=SS04, 304L=S04L, 304H=S04H, 316=SS16, 316L=S16L, 316H=S16H. 설명에 L/H가 있으면 해당 grade 코드로 등록(일반 grade 코드로 합치지 않음 — 이전 "304L→304 대용 인정" 규칙 폐기). 제조방식 차이(F304/WP304, 용접 W 접미)는 같은 grade라 구분하지 않음. CS A106-B/C는 동일 취급(CS06). 새 코드는 `matcode_master`에도 추가.
 - Insulation Kit은 MatCode 불필요.
 - `rating` 열도 채움(예: `SCH 40`, `CL150`).
 
