@@ -352,4 +352,4 @@ ul { list-style: none; }
 #rptTable th, #rptIsoTable th { padding-top: 8px; padding-bottom: 8px; }
 
 /* Accessory 서브탭 표: 헤더도 본문처럼 가운데 정렬 */
-#accTable th, #accTable td { text-align: center; }
+#accTable th, #accTable td { text-align: center; padding-left: 6px; padding-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

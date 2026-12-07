@@ -4535,7 +4535,7 @@ const ACCESSORY_CFG = {
     rowFilter: r => isAccessoryRow(r) && r.category === _accCategory(), mapRow: toAccessoryRow,
     includeTagInSearch: true,
     hideOpType: true,
-    tagCell: r => r.tag || '-',
+    tagCell: r => `<span title="${r.tag}">${r.tag}</span>`,
     getPage: () => currentAccPage,
     paginationId: 'accPagination', goPageFn: '_accGoPage'
 };
@@ -5532,7 +5532,7 @@ function attachEventListeners() {
     if (btnExportAcc) {
         btnExportAcc.addEventListener('click', () => {
             // 화면 컬럼과 맞춤: TAG NO → Parent Tag, Operation Type 제외
-            const rows = _buildValveSpareExportRows(ACCESSORY_CFG).map(({ 'TAG NO': tag, 'Operation Type': _op, PKG, 'PKG NO': pkgNo, ...rest }) =>
+            const rows = _buildValveSpareExportRows({ ...ACCESSORY_CFG, tagCell: r => r.tag }).map(({ 'TAG NO': tag, 'Operation Type': _op, PKG, 'PKG NO': pkgNo, ...rest }) =>
                 ({ PKG, 'PKG NO': pkgNo, 'Parent Tag': tag, ...rest }));
             _exportTagRecvRows(rows, 'Accessory', `${_accCategory()}_Accessory_Receiving`);
         });
