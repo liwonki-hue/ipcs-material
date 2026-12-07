@@ -89,3 +89,5 @@ Plan: 설계·Vendor MatCode 불일치와 ISO 이름 불일치로 인한 Stock �
 - [x] (2026-12-07) TAG Item Accessory 탭 추가 (Valve/Speciality 부속 자재, Item/Mat/Size/Rating 분리, 필터, Export)
 
 - [x] (2026-12-07) finish: Description 툴팁 따옴표 잘림·Accessory 검색(Item)·Excel 열 너비 수정, 사이드바 19개 JS 오류 0, push. v=20261210h
+
+- [x] (2026-12-08) finish: Data Health 페이지 네비게이터, 사이드바 19개 JS 오류 0, push
