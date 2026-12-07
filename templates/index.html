@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210b">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210c">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -1215,6 +1215,10 @@
                                         <select id="accPkgFilter" class="form-control" style="width:100%;"><option value="All">All PKGs</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
+                                        <label>Parent Tag</label>
+                                        <select id="accParentFilter" class="form-control" style="width:100%;"><option value="All">All Parent Tags</option></select>
+                                    </div>
+                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
                                         <label>Item</label>
                                         <select id="accItemFilter" class="form-control" style="width:100%;"><option value="All">All Items</option></select>
                                     </div>
@@ -1233,16 +1237,6 @@
                                     <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
                                         <label>Rating</label>
                                         <select id="accRatingFilter" class="form-control" style="width:100%;"><option value="All">All Ratings</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;">
-                                        <label>Status</label>
-                                        <select id="accStatusFilter" class="form-control" style="width:100%;">
-                                            <option value="All">All Status</option>
-                                            <option value="Preparing">Preparing</option>
-                                            <option value="Shipping">Shipping</option>
-                                            <option value="On-Site">On-Site</option>
-                                            <option value="Issued">Issued</option>
-                                        </select>
                                     </div>
                                     <div style="padding-bottom:1px;flex-shrink:0;">
                                         <button class="btn btn-primary" id="btnFilterAcc" style="white-space:nowrap;"><i class="fas fa-search"></i> Search</button>
@@ -2861,8 +2855,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210b"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210b"></script>
+    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210c"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210c"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

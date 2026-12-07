@@ -120,3 +120,5 @@
 - Accessory 탭: 대상은 Valve/Speciality의 -ACC-/-SPARE- 합성 Tag 행(Spare 예비 본체는 제외, Spare 탭 소관). Item/Mat/Size/Rating은 DB를 바꾸지 않고 static/js/accessory_parse.js가 Description에서 화면 표시 시점에 분리(DB 값이 있으면 우선). Valve/Speciality 탭의 기존 표시는 그대로 둠. v=20261210a
 
 - (2026-12-07) 사용자 지시로 Accessory를 사이드바 별도 메뉴에서 Valve/Speciality 탭 안의 ACCESSORY 서브탭으로 변경. 화면은 하나를 공유하고 category로 구분, Category 열·필터 삭제. v=20261210b
+
+- (2026-12-07) Accessory 필터에서 Status 제거(표의 Status 열은 유지), Parent Tag 필터 추가. v=20261210c

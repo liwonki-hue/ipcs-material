@@ -4438,6 +4438,7 @@ function _filterValveSpareRows(cfg) {
     const statusF  = document.getElementById(`${p}StatusFilter`)?.value || 'All';
 
     const ratingF  = document.getElementById(`${p}RatingFilter`)?.value || 'All';
+    const parentF  = document.getElementById(`${p}ParentFilter`)?.value || 'All';
 
     const source = cfg.mapRow ? db.receiving.filter(cfg.rowFilter).map(cfg.mapRow) : db.receiving.filter(cfg.rowFilter);
     return source.filter(r => {
@@ -4454,10 +4455,11 @@ function _filterValveSpareRows(cfg) {
         const matchMat2F  = mat2F === 'All' || r.mat2 === mat2F;
         const matchSizeF  = sizeF === 'All' || r.size === sizeF;
         const matchRatingF = ratingF === 'All' || r.rating === ratingF;
+        const matchParentF = parentF === 'All' || r.tag === parentF;
         const pkgSt       = (_plUpdatesCache[r.plNo] || {}).status || '';
         const pkgIssueDateF = (_plUpdatesCache[r.plNo] || {}).issue_date || '';
         const matchStatusF = statusF === 'All' || (statusF === 'Issued' ? !!pkgIssueDateF : pkgSt === statusF);
-        return matchSearch && matchDoc && matchPkg && matchOpType && matchItemF && matchMat1F && matchMat2F && matchSizeF && matchRatingF && matchStatusF;
+        return matchSearch && matchDoc && matchPkg && matchOpType && matchItemF && matchMat1F && matchMat2F && matchSizeF && matchRatingF && matchParentF && matchStatusF;
     }).sort((a, b) => a.docNo.localeCompare(b.docNo) || a.plNo.localeCompare(b.plNo));
 }
 
@@ -4543,7 +4545,7 @@ function _accCategory() {
 }
 function fillAccessoryFilters(category) {
     const rows = db.receiving.filter(r => isReceivingActive(r.plNo) && r.category === category && isAccessoryRow(r)).map(toAccessoryRow);
-    [['accDocFilter', 'docNo', 'All DOCs'], ['accPkgFilter', 'plNo', 'All PKGs'], ['accItemFilter', 'item', 'All Items'],
+    [['accDocFilter', 'docNo', 'All DOCs'], ['accPkgFilter', 'plNo', 'All PKGs'], ['accParentFilter', 'tag', 'All Parent Tags'], ['accItemFilter', 'item', 'All Items'],
      ['accMat1Filter', 'mat1', 'All Mat 1'], ['accMat2Filter', 'mat2', 'All Mat 2'],
      ['accSizeFilter', 'size', 'All Sizes'], ['accRatingFilter', 'rating', 'All Ratings']].forEach(([id, key, label]) => {
         const el = document.getElementById(id);
@@ -4575,7 +4577,6 @@ function showTagSubTab() {
         // 다른 탭에서 넘어오면 이전 검색어/필터/페이지를 버림
         panel.dataset.cat = category;
         document.getElementById('accItemSearch').value = '';
-        document.getElementById('accStatusFilter').value = 'All';
         currentAccPage = 1;
         fillAccessoryFilters(category);
         document.getElementById('accTitle').textContent = `${category} Accessory Receiving`;
