@@ -85,3 +85,5 @@ Plan: 설계·Vendor MatCode 불일치와 ISO 이름 불일치로 인한 Stock �
 - [x] Shortage Report: "Short ISO Drawings" 탭 추가 (부족 자재가 있는 ISO 목록, 카테고리/System/검색 필터, Export/Print, 행 클릭 시 Material Finding 이동)
 
 - [x] 최적화+finish: 코드 점검(미사용 0), gzip 적용, 사이드바 전 화면 검증, push
+
+- [x] (2026-12-07) TAG Item Accessory 탭 추가 (Valve/Speciality 부속 자재, Item/Mat/Size/Rating 분리, 필터, Export)

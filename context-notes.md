@@ -116,3 +116,5 @@
 - Shortage Report 페이지 행 수를 화면 높이에 자동 맞춤(_fitRptRows): 실측 행 높이로 남는 공간/넘침을 계산해 행 수 보정, ResizeObserver로 창 크기 변경·탭 전환 시 재계산(최소 5행). 해상도별 고정 13행 방식 폐기. v=20261209zu
 
 - 버그 수정: 마지막(덜 찬) 페이지에서 자동 맞춤이 행 수를 늘려 현재 페이지가 사라지며 1페이지로 되돌아가던 문제(2페이지로 안 넘어감). 덜 찬 페이지에서는 행 수를 늘리지 않음. v=20261209zv
+
+- Accessory 탭: 대상은 Valve/Speciality의 -ACC-/-SPARE- 합성 Tag 행(Spare 예비 본체는 제외, Spare 탭 소관). Item/Mat/Size/Rating은 DB를 바꾸지 않고 static/js/accessory_parse.js가 Description에서 화면 표시 시점에 분리(DB 값이 있으면 우선). Valve/Speciality 탭의 기존 표시는 그대로 둠. v=20261210a

@@ -53,6 +53,7 @@ function _mapReceivingRow(r) {
     return {
         id:       r.id,
         matCode,  tag: tagRaw,
+        parentTag: r.parent_tag || '-',
         key:      matCode || (isSynthetic ? '' : tag),
         category: r.category || '-',
         docNo:    r.doc_no || '-',
@@ -628,6 +629,7 @@ function initNavigation() {
         rec_tag_speciality: { sec: 'tag',  tab: 'speciality' },
         rec_tag_support:    { sec: 'tag',  tab: 'support' },
         rec_tag_spare:      { sec: 'tag',  tab: 'spare' },
+        rec_tag_accessory:  { sec: 'tag',  tab: 'accessory' },
     };
 
     // Material Status 계열 — 카테고리별(Piping/Valve/Speciality/Others) 사이드바 항목과 Data Health가
@@ -3329,6 +3331,21 @@ function initFilterOptions() {
         sprMat1El.innerHTML = '<option value="All">All Mat 1</option>'
             + mat1s.map(m => `<option value="${m.replace(/"/g,'&quot;')}">${m}</option>`).join('');
     }
+    // Accessory Filters — 파싱된 Item/Mat/Size/Rating 기준 (Category는 OpType 필터 자리를 재사용)
+    const accRows = db.receiving.filter(r => isReceivingActive(r.plNo) && isAccessoryRow(r)).map(toAccessoryRow);
+    const accDoc = document.getElementById('accDocFilter'), accPkg = document.getElementById('accPkgFilter');
+    if (accDoc && accPkg) setDocPkg(accDoc, accPkg, accRows);
+    [['accOpTypeFilter', 'opType', 'All Categories'], ['accItemFilter', 'item', 'All Items'],
+     ['accMat1Filter', 'mat1', 'All Mat 1'], ['accMat2Filter', 'mat2', 'All Mat 2'],
+     ['accSizeFilter', 'size', 'All Sizes'], ['accRatingFilter', 'rating', 'All Ratings']].forEach(([id, key, label]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const vals = [...new Set(accRows.map(r => r[key]).filter(v => v && v !== '-'))]
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        el.innerHTML = `<option value="All">${label}</option>`
+            + vals.map(v => `<option value="${v.replace(/"/g,'&quot;')}">${v}</option>`).join('');
+    });
+
     const sprMat2El = document.getElementById('sprMat2Filter');
     if (sprMat2El) {
         const mat2s = [...new Set(spareRows.map(r => r.mat2).filter(v => v && v !== '-'))].sort();
@@ -4367,6 +4384,7 @@ let currentOthPage = 1;
 let currentValPage = 1;
 let currentSplPage = 1;
 let currentSprPage = 1;
+let currentAccPage = 1;
 
 function renderBulkPipingTable() {
     _renderRecvCore({
@@ -4432,9 +4450,11 @@ function _filterValveSpareRows(cfg) {
     const sizeF    = document.getElementById(`${p}SizeFilter`)?.value   || 'All';
     const statusF  = document.getElementById(`${p}StatusFilter`)?.value || 'All';
 
-    return db.receiving.filter(r => {
-        if (!cfg.rowFilter(r)) return false;
-        const item = window.extractItemFromDesc(r.valveType);
+    const ratingF  = document.getElementById(`${p}RatingFilter`)?.value || 'All';
+
+    const source = cfg.mapRow ? db.receiving.filter(cfg.rowFilter).map(cfg.mapRow) : db.receiving.filter(cfg.rowFilter);
+    return source.filter(r => {
+        const item = r.item || window.extractItemFromDesc(r.valveType);
         const matchSearch = !search
             || (cfg.includeTagInSearch && (r.tag || '').toUpperCase().includes(search))
             || (r.valveType || '').toUpperCase().includes(search)
@@ -4446,10 +4466,11 @@ function _filterValveSpareRows(cfg) {
         const matchMat1F  = mat1F === 'All' || r.mat1 === mat1F;
         const matchMat2F  = mat2F === 'All' || r.mat2 === mat2F;
         const matchSizeF  = sizeF === 'All' || r.size === sizeF;
+        const matchRatingF = ratingF === 'All' || r.rating === ratingF;
         const pkgSt       = (_plUpdatesCache[r.plNo] || {}).status || '';
         const pkgIssueDateF = (_plUpdatesCache[r.plNo] || {}).issue_date || '';
         const matchStatusF = statusF === 'All' || (statusF === 'Issued' ? !!pkgIssueDateF : pkgSt === statusF);
-        return matchSearch && matchDoc && matchPkg && matchOpType && matchItemF && matchMat1F && matchMat2F && matchSizeF && matchStatusF;
+        return matchSearch && matchDoc && matchPkg && matchOpType && matchItemF && matchMat1F && matchMat2F && matchSizeF && matchRatingF && matchStatusF;
     }).sort((a, b) => a.docNo.localeCompare(b.docNo) || a.plNo.localeCompare(b.plNo));
 }
 
@@ -4462,7 +4483,7 @@ function _renderValveSpareCore(cfg) {
     const data = _filterValveSpareRows(cfg);
     const page = cfg.getPage();
     const rows = data.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(r => {
-        const item = window.extractItemFromDesc(r.valveType);
+        const item = r.item || window.extractItemFromDesc(r.valveType);
         const pkgStatus    = (_plUpdatesCache[r.plNo] || {}).status || '';
         const pkgIssueDate = (_plUpdatesCache[r.plNo] || {}).issue_date || '';
         const isOnSite   = pkgStatus === 'On-Site' || !!pkgIssueDate;
@@ -4506,6 +4527,32 @@ const SPARE_CFG = {
     paginationId: 'sprPagination', goPageFn: '_sprGoPage'
 };
 
+// Accessory — Valve/Speciality와 함께 입고된 부속 자재({PKG NO}-ACC-nnn / -SPARE-nnn 합성 Tag).
+// Spare 예비 본체는 Spare 탭 소관이라 제외
+function isAccessoryRow(r) {
+    return (r.category === 'Valve' || r.category === 'Speciality')
+        && /-ACC-\d|-SPARE-\d/i.test(r.tag || '') && !isSpareBodyRow(r);
+}
+// DB에 값이 있으면 그대로 쓰고, 비어 있는 항목만 Description 파싱값으로 채움.
+// 공용 렌더러를 쓰기 위해 Category를 opType, Parent Tag를 tag 자리에 둔다
+function toAccessoryRow(r) {
+    const p = window.parseAccessory(r.desc, r.valveType === '-' ? '' : r.valveType);
+    const pick = key => (r[key] && r[key] !== '-') ? r[key] : p[key];
+    return { ...r, tag: r.parentTag, opType: r.category, item: p.item,
+        mat1: pick('mat1'), mat2: pick('mat2'), size: pick('size'), rating: pick('rating') };
+}
+const ACCESSORY_CFG = {
+    tableId: 'accTable', idPrefix: 'acc',
+    rowFilter: isAccessoryRow, mapRow: toAccessoryRow,
+    includeTagInSearch: true,
+    tagCell: r => r.tag || '-',
+    getPage: () => currentAccPage,
+    paginationId: 'accPagination', goPageFn: '_accGoPage'
+};
+function renderTagAccessoryTable() {
+    _renderValveSpareCore(ACCESSORY_CFG);
+}
+
 function renderTagValveTable() {
     _renderValveSpareCore(VALVE_CFG);
 }
@@ -4545,6 +4592,7 @@ function renderActiveReceivingTab() {
             else renderSupportReceivingTable();
         }
         else if (_recActiveTagTab === 'spare') renderTagSpareTable();
+        else if (_recActiveTagTab === 'accessory') renderTagAccessoryTable();
     }
 }
 
@@ -4576,6 +4624,8 @@ function switchReceivingTab(sec, tab) {
         if (sl) sl.style.display = tab === 'speciality' ? '' : 'none';
         if (su) su.style.display = tab === 'support'    ? '' : 'none';
         if (sr) sr.style.display = tab === 'spare'      ? '' : 'none';
+        const ac = document.getElementById('recTagAccessory');
+        if (ac) ac.style.display = tab === 'accessory'  ? '' : 'none';
     }
 
     renderActiveReceivingTab();
@@ -4636,6 +4686,7 @@ function initReceivingTabs() {
     document.getElementById('btnFilterVal')?.addEventListener('click', () => { currentValPage = 1; renderTagValveTable(); });
     document.getElementById('btnFilterSpl')?.addEventListener('click', () => { currentSplPage = 1; renderTagSpecialityTable(); });
     document.getElementById('btnFilterSpr')?.addEventListener('click', () => { currentSprPage = 1; renderTagSpareTable(); });
+    document.getElementById('btnFilterAcc')?.addEventListener('click', () => { currentAccPage = 1; renderTagAccessoryTable(); });
 }
 
 window._plGoPage  = function(p) { currentPlPage  = p; renderBulkPipingTable(); };
@@ -4644,6 +4695,7 @@ window._othGoPage = function(p) { currentOthPage = p; renderBulkOthersTable(); }
 window._valGoPage = function(p) { currentValPage = p; renderTagValveTable(); };
 window._splGoPage = function(p) { currentSplPage = p; renderTagSpecialityTable(); };
 window._sprGoPage = function(p) { currentSprPage = p; renderTagSpareTable(); };
+window._accGoPage = function(p) { currentAccPage = p; renderTagAccessoryTable(); };
 
 // Support Receiving: Tag(태그 있는 항목) / Bulk(무태그 참고자재) 서브탭 — 기존엔 화면 위/아래로 같이 보이던 걸 분리
 let _supportSubTab = 'tag';
@@ -5404,7 +5456,7 @@ function attachEventListeners() {
                 'PKG NO':  r.plNo  || '-',
                 'TAG NO':  cfg.tagCell(r),
                 'Operation Type': r.opType || '-',
-                'Item':    window.extractItemFromDesc(r.valveType),
+                'Item':    r.item || window.extractItemFromDesc(r.valveType),
                 'Description': r.desc || '-',
                 'Mat 1':   r.mat1 || '-',
                 'Mat 2':   r.mat2 || '-',
@@ -5437,6 +5489,16 @@ function attachEventListeners() {
     if (btnExportSpr) {
         btnExportSpr.addEventListener('click', () => {
             _exportTagRecvRows(_buildValveSpareExportRows(SPARE_CFG), 'Spare', 'Spare_Receiving');
+        });
+    }
+
+    const btnExportAcc = document.getElementById('btnExportAcc');
+    if (btnExportAcc) {
+        btnExportAcc.addEventListener('click', () => {
+            // 화면 헤더와 맞추기 위해 TAG NO/Operation Type 컬럼명만 교체
+            const rows = _buildValveSpareExportRows(ACCESSORY_CFG).map(({ 'TAG NO': tag, 'Operation Type': cat, PKG, 'PKG NO': pkgNo, ...rest }) =>
+                ({ PKG, 'PKG NO': pkgNo, 'Parent Tag': tag, 'Category': cat, ...rest }));
+            _exportTagRecvRows(rows, 'Accessory', 'Accessory_Receiving');
         });
     }
 
