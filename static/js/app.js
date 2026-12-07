@@ -3197,7 +3197,7 @@ function initFilterOptions() {
     // Receiving 단일 패스 분류 (5회 반복 filter → 1회 forEach)
     const recByCat = { Pipe: [], Fitting: [], Others: [], Valve: [], Speciality: [] };
     db.receiving.forEach(r => {
-        if (isSpareBodyRow(r)) return;
+        if (isSpareBodyRow(r) || isAccessoryRow(r)) return;
         if (isReceivingActive(r.plNo) && recByCat[r.category]) recByCat[r.category].push(r);
     });
 
@@ -4178,7 +4178,7 @@ async function _computeRecvCoreData(cfg) {
     }
 
     const data = db.receiving.filter(r => {
-        if (isSpareBodyRow(r)) return false; // Spare 예비 본체는 별도 Spare 탭에서 관리
+        if (isSpareBodyRow(r) || isAccessoryRow(r)) return false; // Spare 예비 본체와 부속 자재는 각자의 탭에서 관리
         const matchSearch  = !search || (r.matCode||'').toUpperCase().includes(search) || r.plNo.toUpperCase().includes(search) || (r.category||'').toUpperCase().includes(search) || r.desc.toUpperCase().includes(search) || (r.tag||'').toUpperCase().includes(search);
         const matchDoc     = doc  === 'All' || r.docNo === doc;
         const matchPkg     = pkg  === 'All' || r.plNo  === pkg;
@@ -4501,7 +4501,7 @@ function _renderValveSpareCore(cfg) {
 // Valve/Spare 화면 렌더러·Export가 공유하는 설정 (필터 id 접두사, 행 predicate, TAG 컬럼 표시)
 const VALVE_CFG = {
     tableId: 'valTable', idPrefix: 'val',
-    rowFilter: r => r.category === 'Valve' && !isSpareBodyRow(r), // Spare 예비 밸브 본체는 별도 Spare 탭에서 관리
+    rowFilter: r => r.category === 'Valve' && !isSpareBodyRow(r) && !isAccessoryRow(r), // Spare 본체/부속 자재는 각자의 탭에서 관리
     includeTagInSearch: true,
     tagCell: r => (r.tag && r.tag !== '-' ? r.tag : '-'),
     getPage: () => currentValPage,
@@ -4527,7 +4527,9 @@ function isAccessoryRow(r) {
 function toAccessoryRow(r) {
     const p = window.parseAccessory(r.desc, r.valveType === '-' ? '' : r.valveType);
     const pick = key => (r[key] && r[key] !== '-') ? r[key] : p[key];
-    return { ...r, tag: r.parentTag, item: p.item,
+    // 본체 Tag를 모르는 부속은 Parent 자리에 PKG NO가 들어 있음 — 정식 Tag가 아니므로 표시하지 않음
+    const parent = r.parentTag === r.plNo ? '-' : r.parentTag;
+    return { ...r, tag: parent, item: p.item,
         mat1: pick('mat1'), mat2: pick('mat2'), size: pick('size'), rating: pick('rating') };
 }
 const ACCESSORY_CFG = {
