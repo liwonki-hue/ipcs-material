@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210h">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210i">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -2375,6 +2375,7 @@
                                  <tbody></tbody>
                              </table>
                          </div>
+                         <div id="dhPagination-valve"></div>
                      </div>
 
                      <div id="dhDetail-support" class="panel data-panel" style="display:none;margin-top:16px;">
@@ -2389,6 +2390,7 @@
                                  <tbody></tbody>
                              </table>
                          </div>
+                         <div id="dhPagination-support"></div>
                      </div>
 
                      <div id="dhDetail-bucket" class="panel data-panel" style="display:none;margin-top:16px;">
@@ -2402,6 +2404,7 @@
                                  <tbody></tbody>
                              </table>
                          </div>
+                         <div id="dhPagination-bucket"></div>
                      </div>
 
                      <div id="dhDetail-newmat" class="panel data-panel" style="display:none;margin-top:16px;">
@@ -2415,6 +2418,7 @@
                                  <tbody></tbody>
                              </table>
                          </div>
+                         <div id="dhPagination-newmat"></div>
                      </div>
                      <div id="dhDetail-nostatus" class="panel data-panel" style="display:none;margin-top:16px;">
                          <div class="panel-header">
@@ -2427,6 +2431,7 @@
                                  <tbody></tbody>
                              </table>
                          </div>
+                         <div id="dhPagination-nostatus"></div>
                      </div>
                      <div id="dhDetail-isojm" class="panel data-panel" style="display:none;margin-top:16px;">
                          <div class="panel-header">
@@ -2439,6 +2444,7 @@
                                  <tbody></tbody>
                              </table>
                          </div>
+                         <div id="dhPagination-isojm"></div>
                      </div>
                      <div id="dhDetail-isodw" class="panel data-panel" style="display:none;margin-top:16px;">
                          <div class="panel-header">
@@ -2452,6 +2458,7 @@
                                  <tbody></tbody>
                              </table>
                          </div>
+                         <div id="dhPagination-isodw"></div>
                      </div>
                  </div>
             </section>
@@ -2855,8 +2862,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210h"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210h"></script>
+    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210i"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210i"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

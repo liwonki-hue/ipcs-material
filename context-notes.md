@@ -124,3 +124,5 @@
 - (2026-12-07) Accessory 필터에서 Status 제거(표의 Status 열은 유지), Parent Tag 필터 추가. v=20261210c
 
 - (2026-12-07) -ACC-/-SPARE- 합성 Tag 부속은 Valve/Speciality 본체 탭에서 제외하고 ACCESSORY 서브탭에서만 표시(합성 Tag는 화면 비노출, DB 식별자로는 유지). Parent가 PKG NO인 행은 정식 Tag가 아니므로 "-". v=20261210g
+
+- (2026-12-08) Data Health 상세 표 7개에 페이지 네비게이터(25행, renderPagination 공용) 추가. 필터 변경 시 1페이지, Export는 전체 행 그대로. v=20261210i

@@ -2158,6 +2158,9 @@ function exportHealthList(rows, columns, sheetName, filenamePrefix) {
 
 let _dhRows = { valve: [], support: [], bucket: [], newmat: [], nostatus: [], isojm: [], isodw: [] };
 const DH_KEYS = Object.keys(_dhRows);
+const _dhPage = {};
+// renderPagination의 onclick 문자열(_dhGoPage.valve(2))에서 호출
+window._dhGoPage = Object.fromEntries(DH_KEYS.map(k => [k, p => { _dhPage[k] = p; _dhRenderTable(k, DH_COLUMNS[k]); }]));
 
 // 상세 표 필터 — text는 부분일치 입력칸, 나머지는 값 목록 드롭다운(완전일치). 수량 열은 대상 아님
 const DH_FILTERS = {
@@ -2206,13 +2209,14 @@ const _dhKeyOf = el => el.closest('.dh-filters')?.id.replace('dhFilters-', '');
 document.addEventListener('input', e => {
     if (!e.target.matches('.dh-filters [data-dh-f]')) return;
     const key = _dhKeyOf(e.target);
-    if (key) _dhRenderTable(key, DH_COLUMNS[key]);
+    if (key) { _dhPage[key] = 1; _dhRenderTable(key, DH_COLUMNS[key]); }
 });
 document.addEventListener('click', e => {
     const btn = e.target.closest('.dh-f-clear');
     if (!btn) return;
     const key = btn.dataset.dhKey;
     document.querySelectorAll(`#dhFilters-${key} [data-dh-f]`).forEach(el => { el.value = el.tagName === 'SELECT' ? 'All' : ''; });
+    _dhPage[key] = 1;
     _dhRenderTable(key, DH_COLUMNS[key]);
 });
 let _dhInited = false;
@@ -2237,12 +2241,16 @@ function _dhRenderTable(key, columns) {
     const rows = _dhFilteredRows(key);
     const countEl = document.getElementById(`dhCount-${key}`);
     if (countEl) countEl.textContent = `(${rows.length.toLocaleString()} of ${_dhRows[key].length.toLocaleString()})`;
+    // 수정/재조회로 행이 줄어도 빈 페이지에 머물지 않도록 보정
+    const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    const page = _dhPage[key] = Math.min(_dhPage[key] || 1, totalPages);
+    renderPagination(`dhPagination-${key}`, page, totalPages, `_dhGoPage.${key}`);
     if (rows.length === 0) {
         tbody.innerHTML = `<tr><td colspan="${columns.length}" style="text-align:center;color:#666;padding:16px;">No issues found.</td></tr>`;
         return;
     }
     const editable = DH_EDITABLE_FIELDS[key] || new Set();
-    tbody.innerHTML = rows.map(r => `<tr data-dh-tag="${r.tag || ''}">${columns.map(c => {
+    tbody.innerHTML = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(r => `<tr data-dh-tag="${r.tag || ''}">${columns.map(c => {
         if (c.key === 'action') {
             const iso = r.iso;
             return (iso && iso !== '-')
@@ -2347,6 +2355,7 @@ function _dhToggle(key, columns) {
     });
     if (!isOpen) {
         panel.style.display = '';
+        _dhPage[key] = 1;
         _dhRenderTable(key, columns);
     }
 }
