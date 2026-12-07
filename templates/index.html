@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210a">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210b">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -60,7 +60,6 @@
                  <div class="section-title">TAG Item (Receiving)</div>
                  <div class="nav-item" data-target="rec_tag_valve"><i class="fas fa-faucet"></i> Valve</div>
                  <div class="nav-item" data-target="rec_tag_speciality"><i class="fas fa-star"></i> Speciality</div>
-                 <div class="nav-item" data-target="rec_tag_accessory"><i class="fas fa-puzzle-piece"></i> Accessory</div>
                  <div class="nav-item" data-target="rec_tag_spool"><i class="fas fa-circle-notch"></i> Spool</div>
                  <div class="nav-item" data-target="rec_tag_support"><i class="fas fa-tools"></i> Support</div>
                  <div class="nav-item" data-target="rec_tag_spare"><i class="fas fa-box-archive"></i> Spare</div>
@@ -1019,6 +1018,11 @@
 
                     <!-- Valve tab -->
                     <div id="recTagValve" style="display:none;">
+                        <div class="tab-bar">
+                            <button class="tag-subtab-btn tab-btn tab-btn-sub active" data-cat="valve" data-subtab="main">VALVE</button>
+                            <button class="tag-subtab-btn tab-btn tab-btn-sub" data-cat="valve" data-subtab="accessory">ACCESSORY</button>
+                        </div>
+                        <div id="valveMainView">
                         <div class="panel filter-panel" style="margin-bottom:20px;">
                             <div style="display:flex;align-items:flex-end;justify-content:space-between;width:100%;gap:10px;flex-wrap:nowrap;">
                                 <div style="display:flex;align-items:flex-end;gap:10px;flex:1;min-width:0;">
@@ -1107,100 +1111,16 @@
                             </div>
                             <div id="valPagination"></div>
                         </div>
+                        </div><!-- end valveMainView -->
                     </div><!-- end recTagValve -->
-
-                    <!-- Accessory tab (Valve/Speciality 부속 자재) -->
-                    <div id="recTagAccessory" style="display:none;">
-                        <div class="panel filter-panel" style="margin-bottom:20px;">
-                            <div style="display:flex;align-items:flex-end;justify-content:space-between;width:100%;gap:10px;flex-wrap:nowrap;">
-                                <div style="display:flex;align-items:flex-end;gap:10px;flex:1;min-width:0;">
-                                    <div class="form-group" style="flex:2;min-width:0;margin-bottom:0;">
-                                        <label>Search</label>
-                                        <input type="text" id="accItemSearch" class="form-control" style="width:100%;" placeholder="Search by Parent Tag, Item, Description...">
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
-                                        <label>PKG</label>
-                                        <select id="accDocFilter" class="form-control" style="width:100%;"><option value="All">All DOCs</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
-                                        <label>PKG NO</label>
-                                        <select id="accPkgFilter" class="form-control" style="width:100%;"><option value="All">All PKGs</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
-                                        <label>Category</label>
-                                        <select id="accOpTypeFilter" class="form-control" style="width:100%;"><option value="All">All Categories</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
-                                        <label>Item</label>
-                                        <select id="accItemFilter" class="form-control" style="width:100%;"><option value="All">All Items</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
-                                        <label>Mat 1</label>
-                                        <select id="accMat1Filter" class="form-control" style="width:100%;"><option value="All">All Mat 1</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
-                                        <label>Mat 2</label>
-                                        <select id="accMat2Filter" class="form-control" style="width:100%;"><option value="All">All Mat 2</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
-                                        <label>Size</label>
-                                        <select id="accSizeFilter" class="form-control" style="width:100%;"><option value="All">All Sizes</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
-                                        <label>Rating</label>
-                                        <select id="accRatingFilter" class="form-control" style="width:100%;"><option value="All">All Ratings</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;">
-                                        <label>Status</label>
-                                        <select id="accStatusFilter" class="form-control" style="width:100%;">
-                                            <option value="All">All Status</option>
-                                            <option value="Preparing">Preparing</option>
-                                            <option value="Shipping">Shipping</option>
-                                            <option value="On-Site">On-Site</option>
-                                            <option value="Issued">Issued</option>
-                                        </select>
-                                    </div>
-                                    <div style="padding-bottom:1px;flex-shrink:0;">
-                                        <button class="btn btn-primary" id="btnFilterAcc" style="white-space:nowrap;"><i class="fas fa-search"></i> Search</button>
-                                    </div>
-                                </div>
-                                <div style="display:flex;gap:8px;align-items:flex-end;padding-bottom:1px;">
-                                    <button class="btn btn-outline" id="btnExportAcc" style="white-space:nowrap;display:flex;align-items:center;gap:6px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export Excel</button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="panel data-panel">
-                            <div class="panel-header"><h3>Valve &amp; Speciality Accessory Receiving</h3></div>
-                            <div class="table-responsive">
-                                <table class="data-table" id="accTable" style="table-layout:fixed;width:100%;">
-                                    <colgroup>
-                                        <col style="width:8%;"><col style="width:13%;"><col style="width:9%;"><col style="width:6%;"><col style="width:10%;"><col style="width:19%;"><col style="width:5%;"><col style="width:8%;"><col style="width:8%;"><col style="width:5%;"><col style="width:3%;"><col style="width:3%;"><col style="width:6%;">
-                                    </colgroup>
-                                    <thead>
-                                        <tr>
-                                            <th>PKG</th><th>PKG NO</th>
-                                            <th>Parent Tag</th>
-                                            <th>Category</th>
-                                            <th>Item</th>
-                                            <th>Description</th>
-                                            <th>Mat 1</th>
-                                            <th>Mat 2</th>
-                                            <th>Size</th>
-                                            <th>Rating</th>
-                                            <th>Unit</th>
-                                            <th>Qty</th>
-                                            <th>Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody></tbody>
-                                </table>
-                            </div>
-                            <div id="accPagination"></div>
-                        </div>
-                    </div><!-- end recTagAccessory -->
 
                     <!-- Speciality tab -->
                     <div id="recTagSpeciality" style="display:none;">
+                        <div class="tab-bar">
+                            <button class="tag-subtab-btn tab-btn tab-btn-sub active" data-cat="speciality" data-subtab="main">SPECIALITY</button>
+                            <button class="tag-subtab-btn tab-btn tab-btn-sub" data-cat="speciality" data-subtab="accessory">ACCESSORY</button>
+                        </div>
+                        <div id="specialityMainView">
                         <div class="panel filter-panel" style="margin-bottom:20px;">
                             <div style="display:flex;align-items:flex-end;justify-content:space-between;width:100%;gap:10px;flex-wrap:nowrap;">
                                 <div style="display:flex;align-items:flex-end;gap:10px;flex:1;min-width:0;">
@@ -1274,7 +1194,94 @@
                             </div>
                             <div id="splPagination"></div>
                         </div>
+                        </div><!-- end specialityMainView -->
                     </div><!-- end recTagSpeciality -->
+
+                    <!-- Accessory 서브탭 화면 (Valve/Speciality 탭이 공유) -->
+                    <div id="recTagAccessory" style="display:none;">
+                        <div class="panel filter-panel" style="margin-bottom:20px;">
+                            <div style="display:flex;align-items:flex-end;justify-content:space-between;width:100%;gap:10px;flex-wrap:nowrap;">
+                                <div style="display:flex;align-items:flex-end;gap:10px;flex:1;min-width:0;">
+                                    <div class="form-group" style="flex:2;min-width:0;margin-bottom:0;">
+                                        <label>Search</label>
+                                        <input type="text" id="accItemSearch" class="form-control" style="width:100%;" placeholder="Search by Parent Tag, Item, Description...">
+                                    </div>
+                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
+                                        <label>PKG</label>
+                                        <select id="accDocFilter" class="form-control" style="width:100%;"><option value="All">All DOCs</option></select>
+                                    </div>
+                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
+                                        <label>PKG NO</label>
+                                        <select id="accPkgFilter" class="form-control" style="width:100%;"><option value="All">All PKGs</option></select>
+                                    </div>
+                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
+                                        <label>Item</label>
+                                        <select id="accItemFilter" class="form-control" style="width:100%;"><option value="All">All Items</option></select>
+                                    </div>
+                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
+                                        <label>Mat 1</label>
+                                        <select id="accMat1Filter" class="form-control" style="width:100%;"><option value="All">All Mat 1</option></select>
+                                    </div>
+                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
+                                        <label>Mat 2</label>
+                                        <select id="accMat2Filter" class="form-control" style="width:100%;"><option value="All">All Mat 2</option></select>
+                                    </div>
+                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
+                                        <label>Size</label>
+                                        <select id="accSizeFilter" class="form-control" style="width:100%;"><option value="All">All Sizes</option></select>
+                                    </div>
+                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
+                                        <label>Rating</label>
+                                        <select id="accRatingFilter" class="form-control" style="width:100%;"><option value="All">All Ratings</option></select>
+                                    </div>
+                                    <div class="form-group" style="flex:1;min-width:0;">
+                                        <label>Status</label>
+                                        <select id="accStatusFilter" class="form-control" style="width:100%;">
+                                            <option value="All">All Status</option>
+                                            <option value="Preparing">Preparing</option>
+                                            <option value="Shipping">Shipping</option>
+                                            <option value="On-Site">On-Site</option>
+                                            <option value="Issued">Issued</option>
+                                        </select>
+                                    </div>
+                                    <div style="padding-bottom:1px;flex-shrink:0;">
+                                        <button class="btn btn-primary" id="btnFilterAcc" style="white-space:nowrap;"><i class="fas fa-search"></i> Search</button>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:8px;align-items:flex-end;padding-bottom:1px;">
+                                    <button class="btn btn-outline" id="btnExportAcc" style="white-space:nowrap;display:flex;align-items:center;gap:6px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export Excel</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="panel data-panel">
+                            <div class="panel-header"><h3 id="accTitle">Accessory Receiving</h3></div>
+                            <div class="table-responsive">
+                                <table class="data-table" id="accTable" style="table-layout:fixed;width:100%;">
+                                    <colgroup>
+                                        <col style="width:8%;"><col style="width:13%;"><col style="width:9%;"><col style="width:12%;"><col style="width:23%;"><col style="width:5%;"><col style="width:8%;"><col style="width:8%;"><col style="width:5%;"><col style="width:3%;"><col style="width:3%;"><col style="width:6%;">
+                                    </colgroup>
+                                    <thead>
+                                        <tr>
+                                            <th>PKG</th><th>PKG NO</th>
+                                            <th>Parent Tag</th>
+                                            
+                                            <th>Item</th>
+                                            <th>Description</th>
+                                            <th>Mat 1</th>
+                                            <th>Mat 2</th>
+                                            <th>Size</th>
+                                            <th>Rating</th>
+                                            <th>Unit</th>
+                                            <th>Qty</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                            <div id="accPagination"></div>
+                        </div>
+                    </div><!-- end recTagAccessory -->
 
                     <!-- Support tab -->
                     <div id="recTagSupport" style="display:none;">
@@ -2854,8 +2861,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210a"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210a"></script>
+    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210b"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210b"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;
