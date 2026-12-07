@@ -3330,15 +3330,15 @@ function initFilterOptions() {
         sprMat1El.innerHTML = '<option value="All">All Mat 1</option>'
             + mat1s.map(m => `<option value="${m.replace(/"/g,'&quot;')}">${m}</option>`).join('');
     }
-    const accCat = document.getElementById('recTagAccessory')?.dataset.cat;
-    if (accCat) fillAccessoryFilters(accCat);
-
     const sprMat2El = document.getElementById('sprMat2Filter');
     if (sprMat2El) {
         const mat2s = [...new Set(spareRows.map(r => r.mat2).filter(v => v && v !== '-'))].sort();
         sprMat2El.innerHTML = '<option value="All">All Mat 2</option>'
             + mat2s.map(m => `<option value="${m.replace(/"/g,'&quot;')}">${m}</option>`).join('');
     }
+
+    const accCat = document.getElementById('recTagAccessory')?.dataset.cat;
+    if (accCat) fillAccessoryFilters(accCat);
 
 }
 
@@ -4445,6 +4445,7 @@ function _filterValveSpareRows(cfg) {
         const item = r.item || window.extractItemFromDesc(r.valveType);
         const matchSearch = !search
             || (cfg.includeTagInSearch && (r.tag || '').toUpperCase().includes(search))
+            || item.toUpperCase().includes(search)
             || (r.valveType || '').toUpperCase().includes(search)
             || (r.desc || '').toUpperCase().includes(search);
         const matchDoc    = doc === 'All' || r.docNo === doc;
@@ -4484,7 +4485,7 @@ function _renderValveSpareCore(cfg) {
             <td style="text-align:center;">${cfg.tagCell(r)}</td>
             ${cfg.hideOpType ? '' : `<td style="text-align:center;white-space:nowrap;">${r.opType}</td>`}
             <td style="text-align:center;font-weight:600;white-space:nowrap;">${item}</td>
-            <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.desc || ''}">${r.desc || '-'}</td>
+            <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${(r.desc || '').replace(/"/g, '&quot;')}">${r.desc || '-'}</td>
             <td style="text-align:center;">${r.mat1}</td>
             <td style="text-align:center;">${r.mat2}</td>
             <td style="text-align:center;font-weight:600;">${r.size}</td>
@@ -5507,9 +5508,9 @@ function attachEventListeners() {
         });
     }
 
-    function _exportTagRecvRows(rows, sheetName, filenamePrefix) {
+    function _exportTagRecvRows(rows, sheetName, filenamePrefix, widths = [10, 18, 12, 22, 14, 30, 10, 10, 8, 8, 10, 14]) {
         const ws = XLSX.utils.json_to_sheet(rows);
-        ws['!cols'] = [10, 18, 12, 22, 14, 30, 10, 10, 8, 8, 10, 14].map(w => ({ wch: w }));
+        ws['!cols'] = widths.map(w => ({ wch: w }));
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, sheetName);
         const today = new Date().toISOString().split('T')[0];
@@ -5536,7 +5537,8 @@ function attachEventListeners() {
             // 화면 컬럼과 맞춤: TAG NO → Parent Tag, Operation Type 제외
             const rows = _buildValveSpareExportRows({ ...ACCESSORY_CFG, tagCell: r => r.tag }).map(({ 'TAG NO': tag, 'Operation Type': _op, PKG, 'PKG NO': pkgNo, ...rest }) =>
                 ({ PKG, 'PKG NO': pkgNo, 'Parent Tag': tag, ...rest }));
-            _exportTagRecvRows(rows, 'Accessory', `${_accCategory()}_Accessory_Receiving`);
+            _exportTagRecvRows(rows, 'Accessory', `${_accCategory()}_Accessory_Receiving`,
+                [14, 28, 22, 22, 60, 10, 22, 20, 12, 7, 7, 12]);
         });
     }
 
