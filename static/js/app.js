@@ -1391,12 +1391,14 @@ function renderMsKpi(tab, rows) {
     if (!unit) return;
     const sum = k => rows && rows.reduce((s, r) => s + r[k], 0);
     const bom = sum('bom'), rec = sum('rec');
+    // 입고율은 품목별로 BOM 수량까지만 인정 — 한 품목의 초과입고가 다른 품목의 부족을 메우지 않음
+    const matched = rows && rows.reduce((s, r) => s + Math.min(r.rec, r.bom), 0);
     const card = (title, value, desc) => `<div class="kpi-card"><div style="flex:1;">
         <div class="kpi-title">${title}</div><div class="kpi-value">${value}</div><div class="kpi-desc">${desc}</div></div></div>`;
     const q = v => rows ? _qty(v) : '—';
     grid.innerHTML = card('BOM', q(bom), unit)
         + card('Received', q(rec), unit)
-        + card('Received %', rows && bom > 0 ? (rec / bom * 100).toFixed(1) + '%' : '—', 'Received / BOM')
+        + card('Received %', rows && bom > 0 ? (matched / bom * 100).toFixed(1) + '%' : '—', rows ? `${_qty(matched)} of BOM received` : '')
         + card('Installed', q(sum('inst')), unit)
         + card('Ongoing', q(sum('ong')), unit)
         + card('Stock', q(sum('stock')), unit);
