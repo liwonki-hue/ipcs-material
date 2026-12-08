@@ -126,3 +126,6 @@
 - (2026-12-07) -ACC-/-SPARE- 합성 Tag 부속은 Valve/Speciality 본체 탭에서 제외하고 ACCESSORY 서브탭에서만 표시(합성 Tag는 화면 비노출, DB 식별자로는 유지). Parent가 PKG NO인 행은 정식 Tag가 아니므로 "-". v=20261210g
 
 - (2026-12-08) Data Health 상세 표 7개에 페이지 네비게이터(25행, renderPagination 공용) 추가. 필터 변경 시 1페이지, Export는 전체 행 그대로. v=20261210i
+
+- (2026-12-08) Shortage Report Short Materials에 Item 필터 추가. v=20261210j
+- (2026-12-08) ISO 검토 Excel의 -ACC-/-SPARE- Tag 출처 확인: 2026-08 Valve/Speciality Receiving 재적재 때 Tag 없는 부속에 부여한 내부 식별자이며, 12-05 검토 파일 생성 시 제외하지 않은 것이 원인. 사용자 지시로 오늘은 파일·DB 미변경.

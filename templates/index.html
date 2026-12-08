@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210i">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210j">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -2498,6 +2498,7 @@
                             <option value="All">All Categories</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
                             <option value="Valve">Valve</option><option value="Speciality">Speciality</option><option value="Support">Support</option>
                         </select>
+                        <select id="rptItemFilter" class="form-control" style="width:160px;height:32px;font-size:12px;"><option value="All">All Items</option></select>
                         <select id="rptMat1Filter" class="form-control" style="width:110px;height:32px;font-size:12px;"><option value="All">All Mat 1</option></select>
                         <select id="rptMat2Filter" class="form-control" style="width:130px;height:32px;font-size:12px;"><option value="All">All Mat 2</option></select>
                         <select id="rptSizeFilter" class="form-control" style="width:110px;height:32px;font-size:12px;"><option value="All">All Sizes</option></select>
@@ -2862,8 +2863,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210i"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210i"></script>
+    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210j"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210j"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

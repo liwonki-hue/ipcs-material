@@ -7080,8 +7080,9 @@ function _rptFiltered() {
     const q = (document.getElementById('rptSearch')?.value || '').trim().toLowerCase();
     const cat = document.getElementById('rptCatFilter')?.value || 'All';
     const fv = id => document.getElementById(id)?.value || 'All';
+    const fi = fv('rptItemFilter');
     const [f1, f2, fs, fr] = [fv('rptMat1Filter'), fv('rptMat2Filter'), fv('rptSizeFilter'), fv('rptRatingFilter')];
-    return _rptRows.filter(r => (cat === 'All' || r.cat === cat) &&
+    return _rptRows.filter(r => (cat === 'All' || r.cat === cat) && (fi === 'All' || r.item === fi) &&
         (f1 === 'All' || r.mat1 === f1) && (f2 === 'All' || r.mat2 === f2) && (fs === 'All' || r.size === fs) && (fr === 'All' || r.rating === fr) &&
         (!q || [r.item, r.mat1, r.mat2, r.size, r.rating].join(' ').toLowerCase().includes(q)));
 }
@@ -7108,6 +7109,7 @@ function renderReportTable(keepPage) {
     // 선택한 Category의 값만 옵션으로 노출 — 다른 Category에 없는 이전 선택값(예: Pipe의 S-80)이 남아 목록이 비는 것을 방지
     const catSel = document.getElementById('rptCatFilter')?.value || 'All';
     const base = catSel === 'All' ? _rptRows : _rptRows.filter(r => r.cat === catSel);
+    _fillSelect('rptItemFilter', _uniqSorted(base.map(r => r.item)), 'All Items');
     _fillSelect('rptMat1Filter', _uniqSorted(base.map(r => r.mat1)), 'All Mat 1');
     _fillSelect('rptMat2Filter', _uniqSorted(base.map(r => r.mat2)), 'All Mat 2');
     _fillSelect('rptSizeFilter', _uniqSorted(base.map(r => r.size)), 'All Sizes');
@@ -7366,7 +7368,7 @@ async function renderReport() {
         _rptInited = true;
         _initRptIsoTab();
         document.getElementById('rptSearch')?.addEventListener('input', renderReportTable);
-        ['rptCatFilter', 'rptMat1Filter', 'rptMat2Filter', 'rptSizeFilter', 'rptRatingFilter'].forEach(id => document.getElementById(id)?.addEventListener('change', renderReportTable));
+        ['rptCatFilter', 'rptItemFilter', 'rptMat1Filter', 'rptMat2Filter', 'rptSizeFilter', 'rptRatingFilter'].forEach(id => document.getElementById(id)?.addEventListener('change', renderReportTable));
         // 요약 표의 카테고리 행 클릭 → 아래 목록을 해당 카테고리로 필터(같은 행 다시 클릭하면 해제)
         document.querySelector('#rptSummaryTable tbody')?.addEventListener('click', e => {
             const tr = e.target.closest('tr[data-cat]');
