@@ -3368,14 +3368,8 @@ function _applyBomTabFilters(q) {
     const mat2    = document.getElementById('bomMat2Filter')?.value || 'All';
     const size    = document.getElementById('bomSizeFilter')?.value || 'All';
     const rating  = document.getElementById('bomRatingFilter')?.value || 'All';
-    const isoStatus = document.getElementById('bomIsoStatusFilter')?.value || 'All';
-    const lineStatus = document.getElementById('bomLineNoStatusFilter')?.value || 'All';
 
     if (sys  !== 'All') q = q.eq('system', sys);
-    if (isoStatus === 'Has') q = q.not('iso_dwg_no', 'is', null).neq('iso_dwg_no', '');
-    else if (isoStatus === 'Missing') q = q.or('iso_dwg_no.is.null,iso_dwg_no.eq.');
-    if (lineStatus === 'Has') q = q.not('line_no', 'is', null).neq('line_no', '');
-    else if (lineStatus === 'Missing') q = q.or('line_no.is.null,line_no.eq.');
     if (search) q = q.or(`iso_dwg_no.ilike.%${search}%,mat_code.ilike.%${search}%,category.ilike.%${search}%,full_description.ilike.%${search}%,tag.ilike.%${search}%`);
     if (cat  !== 'All') q = q.eq('category', cat);
     if (mat1 !== 'All') q = q.eq('mat1', mat1);
@@ -3429,7 +3423,7 @@ function _applyBomTabFilters(q) {
 async function renderBomTable() {
     let tbody = document.querySelector('#bomTable tbody');
     if(!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
     const applyFilters = _applyBomTabFilters;
 
@@ -3448,7 +3442,7 @@ async function renderBomTable() {
 
     const [dataRes, countRes] = await Promise.all([dataQ, countQ]);
     if (dataRes.error) {
-        tbody.innerHTML = `<tr><td colspan="12" style="color:red;text-align:center;">Error: ${dataRes.error.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13" style="color:red;text-align:center;">Error: ${dataRes.error.message}</td></tr>`;
         return;
     }
 
@@ -3494,6 +3488,7 @@ async function renderBomTable() {
         const codeDisplay = b.mat_code || b.tag || '-';
         return `<tr>
             <td style="text-align:center;white-space:nowrap;"><span class="status-badge ${badgeClass}">${codeDisplay}</span></td>
+            <td style="text-align:center;white-space:nowrap;">${b.category || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${b.iso_dwg_no || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${b.line_no || '-'}</td>
@@ -3636,6 +3631,8 @@ function renderActiveBomTab() {
     if (_bomActiveTab === 'vendor') { initVendorFilters(); renderVendorTable(); return; }
     if (_bomActiveTab === 'spool')  { initBomSpoolFilters(); renderBomSpoolTable(); return; }
     if (_bomActiveTab === 'support') { initBomSupportFilters(); renderBomSupportTable(); return; }
+    const catEl = document.getElementById('bomCategoryFilter');
+    if (catEl) catEl.value = _bomActiveTab;
     currentBomPage = 1;
     refreshBomItemFilter();
     renderBomTable();
@@ -3645,6 +3642,9 @@ let _bomTabsInited = false;
 function initBomTabs() {
     if (_bomTabsInited) return;
     _bomTabsInited = true;
+    document.getElementById('bomCategoryFilter')?.addEventListener('change', e => {
+        document.querySelector(`.bom-tab-btn[data-tab="${e.target.value}"]`)?.click();
+    });
     document.querySelectorAll('.bom-tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             _bomActiveTab = btn.dataset.tab;
@@ -3713,7 +3713,7 @@ async function initVendorFilters() {
         document.getElementById('btnFilterVendor')?.addEventListener('click', () => { currentVendorPage = 1; renderVendorTable(); });
         document.getElementById('btnClearVendorFilters')?.addEventListener('click', () => {
             const isoEl = document.getElementById('vendorIsoSearch'); if (isoEl) isoEl.value = '';
-            ['vendorSystemFilter', 'vendorItemFilter', 'vendorMat1Filter', 'vendorSizeFilter', 'vendorRatingFilter', 'vendorIsoStatusFilter', 'vendorLineNoStatusFilter'].forEach(id => {
+            ['vendorSystemFilter', 'vendorItemFilter', 'vendorMat1Filter', 'vendorSizeFilter', 'vendorRatingFilter'].forEach(id => {
                 const el = document.getElementById(id); if (el) el.value = 'All';
             });
             currentVendorPage = 1;
@@ -3739,6 +3739,7 @@ async function initVendorFilters() {
                     const rows = (data || []).map(b => {
                         const rating = getRatingForMatCode(b.mat_code, masterMap);
                         return {
+                            'Category':    'Others',
                             'System Area': b.system || '-',
                             'ISO Drawing': b.iso_dwg_no || '-',
                             'Line No':     b.line_no || '-',
@@ -3750,7 +3751,7 @@ async function initVendorFilters() {
                         };
                     });
                     const ws = XLSX.utils.json_to_sheet(rows);
-                    ws['!cols'] = [12, 30, 24, 24, 10, 50, 8, 12].map(w => ({ wch: w }));
+                    ws['!cols'] = [10, 12, 30, 24, 24, 10, 50, 8, 12].map(w => ({ wch: w }));
                     const wb = XLSX.utils.book_new();
                     XLSX.utils.book_append_sheet(wb, ws, 'Vendor');
                     const today = new Date().toISOString().split('T')[0];
@@ -3774,14 +3775,8 @@ function _applyVendorFilters(q) {
     const mat1   = document.getElementById('vendorMat1Filter')?.value || 'All';
     const size   = document.getElementById('vendorSizeFilter')?.value || 'All';
     const rating = document.getElementById('vendorRatingFilter')?.value || 'All';
-    const isoStatus = document.getElementById('vendorIsoStatusFilter')?.value || 'All';
-    const lineStatus = document.getElementById('vendorLineNoStatusFilter')?.value || 'All';
 
     if (sys !== 'All') q = q.eq('system', sys);
-    if (isoStatus === 'Has') q = q.not('iso_dwg_no', 'is', null).neq('iso_dwg_no', '');
-    else if (isoStatus === 'Missing') q = q.or('iso_dwg_no.is.null,iso_dwg_no.eq.');
-    if (lineStatus === 'Has') q = q.not('line_no', 'is', null).neq('line_no', '');
-    else if (lineStatus === 'Missing') q = q.or('line_no.is.null,line_no.eq.');
     if (search) q = q.or(`iso_dwg_no.ilike.%${search}%,mat_code.ilike.%${search}%,full_description.ilike.%${search}%`);
     if (mat1 !== 'All') q = q.eq('mat1', mat1);
     if (item !== 'All') {
@@ -3803,7 +3798,7 @@ function _applyVendorFilters(q) {
 async function renderVendorTable() {
     let tbody = document.querySelector('#vendorTable tbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
     const applyFilters = _applyVendorFilters;
 
@@ -3818,7 +3813,7 @@ async function renderVendorTable() {
 
     const [dataRes, countRes] = await Promise.all([dataQ, countQ]);
     if (dataRes.error) {
-        tbody.innerHTML = `<tr><td colspan="12" style="color:red;text-align:center;">Error: ${dataRes.error.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13" style="color:red;text-align:center;">Error: ${dataRes.error.message}</td></tr>`;
         return;
     }
 
@@ -3833,6 +3828,7 @@ async function renderVendorTable() {
         const rating = getRatingForMatCode(b.mat_code, masterMap);
         return `<tr>
             <td style="text-align:center;white-space:nowrap;"><span class="status-badge ok">${b.mat_code || '-'}</span></td>
+            <td style="text-align:center;white-space:nowrap;">Others</td>
             <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${b.iso_dwg_no || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${b.line_no || '-'}</td>
@@ -3845,7 +3841,7 @@ async function renderVendorTable() {
             <td style="text-align:center;white-space:nowrap;">${b.uom || 'EA'}</td>
             <td style="text-align:center;white-space:nowrap;">${parseFloat(b.qty || 0).toFixed(2)}</td>
         </tr>`;
-    }).join('') || '<tr><td colspan="12" style="text-align:center;color:#888;">No vendor items found.</td></tr>';
+    }).join('') || '<tr><td colspan="13" style="text-align:center;color:#888;">No vendor items found.</td></tr>';
 
     const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
     renderPagination('vendorPagination', currentVendorPage, totalPages, '_vendorGoPage');
@@ -3871,8 +3867,6 @@ async function initBomSpoolFilters() {
         document.getElementById('btnClearBomSpoolFilters')?.addEventListener('click', () => {
             const searchEl = document.getElementById('bomSpoolSearch'); if (searchEl) searchEl.value = '';
             const sysEl = document.getElementById('bomSpoolSystemFilter'); if (sysEl) sysEl.value = 'All';
-            const isoStEl = document.getElementById('bomSpoolIsoStatusFilter'); if (isoStEl) isoStEl.value = 'All';
-            const lineStEl = document.getElementById('bomSpoolLineNoStatusFilter'); if (lineStEl) lineStEl.value = 'All';
             currentBomSpoolPage = 1;
             renderBomSpoolTable();
         });
@@ -3886,6 +3880,7 @@ async function initBomSpoolFilters() {
                     const { rows } = await _fetchBomSpoolRows({ forExport: true });
                     const excelRows = rows.map(b => ({
                         'Tag No':      b.tag_no || '-',
+                        'Category':    'Spool',
                         'System':      b.system || '-',
                         'ISO Drawing': b.iso_dwg_no || '-',
                         'Line No':     b.line_no || '-',
@@ -3898,7 +3893,7 @@ async function initBomSpoolFilters() {
                         'Design Qty':  parseFloat(b.qty || 0)
                     }));
                     const ws = XLSX.utils.json_to_sheet(excelRows);
-                    ws['!cols'] = [22, 8, 24, 24, 26, 8, 14, 14, 10, 8, 12].map(w => ({ wch: w }));
+                    ws['!cols'] = [22, 10, 8, 24, 24, 26, 8, 14, 14, 10, 8, 12].map(w => ({ wch: w }));
                     const wb = XLSX.utils.book_new();
                     XLSX.utils.book_append_sheet(wb, ws, 'Spool BOM');
                     const today = new Date().toISOString().split('T')[0];
@@ -3918,8 +3913,6 @@ async function initBomSpoolFilters() {
 async function _fetchBomSpoolRows({ page = 1, forExport = false } = {}) {
     const search = _pgOrSafe((document.getElementById('bomSpoolSearch')?.value || '').trim());
     const sys    = document.getElementById('bomSpoolSystemFilter')?.value || 'All';
-    const isoStatus = document.getElementById('bomSpoolIsoStatusFilter')?.value || 'All';
-    const lineStatus = document.getElementById('bomSpoolLineNoStatusFilter')?.value || 'All';
 
     let query = supabaseClient.from('spool_bom')
         .select('tag_no, system, iso_dwg_no, line_no, description, size, mat1, mat2, rating, uom, qty', forExport ? undefined : { count: 'exact' })
@@ -3927,10 +3920,6 @@ async function _fetchBomSpoolRows({ page = 1, forExport = false } = {}) {
 
     if (sys !== 'All') query = query.eq('system', sys);
     if (search) query = query.or(`tag_no.ilike.%${search}%,iso_dwg_no.ilike.%${search}%,description.ilike.%${search}%`);
-    if (isoStatus === 'Has') query = query.not('iso_dwg_no', 'is', null).neq('iso_dwg_no', '');
-    else if (isoStatus === 'Missing') query = query.or('iso_dwg_no.is.null,iso_dwg_no.eq.');
-    if (lineStatus === 'Has') query = query.not('line_no', 'is', null).neq('line_no', '');
-    else if (lineStatus === 'Missing') query = query.or('line_no.is.null,line_no.eq.');
 
     if (forExport) {
         query = query.limit(100000);
@@ -3947,18 +3936,19 @@ async function _fetchBomSpoolRows({ page = 1, forExport = false } = {}) {
 async function renderBomSpoolTable() {
     const tbody = document.querySelector('#bomSpoolTable tbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
     let rows, count;
     try {
         ({ rows, count } = await _fetchBomSpoolRows({ page: currentBomSpoolPage }));
     } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="11" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="12" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
         return;
     }
 
     tbody.innerHTML = rows.map(b => `<tr>
         <td style="text-align:center;font-weight:600;white-space:nowrap;">${b.tag_no || '-'}</td>
+        <td style="text-align:center;white-space:nowrap;">Spool</td>
         <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.iso_dwg_no || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.line_no || '-'}</td>
@@ -3969,7 +3959,7 @@ async function renderBomSpoolTable() {
         <td style="text-align:center;white-space:nowrap;">${b.rating || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.uom || 'EA'}</td>
         <td style="text-align:center;white-space:nowrap;">${parseFloat(b.qty || 0).toFixed(2)}</td>
-    </tr>`).join('') || '<tr><td colspan="11" style="text-align:center;color:#888;">No Spool BOM items found.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="12" style="text-align:center;color:#888;">No Spool BOM items found.</td></tr>';
 
     const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
     renderPagination('bomSpoolPagination', currentBomSpoolPage, totalPages, '_bomSpoolGoPage');
@@ -4043,7 +4033,6 @@ async function initBomSupportFilters() {
             if (tagEl) tagEl.value = 'All';
             if (pkgEl) pkgEl.value = 'All';
             const typEl = document.getElementById('bomSupportTypeFilter'); if (typEl) typEl.value = 'All';
-            const isoStEl = document.getElementById('bomSupportIsoStatusFilter'); if (isoStEl) isoStEl.value = 'All';
             currentBomSupportPage = 1;
             renderBomSupportTable();
         });
@@ -4056,6 +4045,7 @@ async function initBomSupportFilters() {
                 try {
                     const { rows } = await _fetchBomSupportRows({ forExport: true });
                     const excelRows = rows.map(b => ({
+                        'Category':        'Support',
                         'System':          b.system || '-',
                         'ISO Drawing':     b.iso_dwg_no || '-',
                         'Support Tag':     b.support_tag || '-',
@@ -4067,7 +4057,7 @@ async function initBomSupportFilters() {
                         'Package No':      b.package_no || '-'
                     }));
                     const ws = XLSX.utils.json_to_sheet(excelRows);
-                    ws['!cols'] = [8, 22, 22, 10, 18, 10, 18, 8, 20].map(w => ({ wch: w }));
+                    ws['!cols'] = [10, 8, 22, 22, 10, 18, 10, 18, 8, 20].map(w => ({ wch: w }));
                     const wb = XLSX.utils.book_new();
                     XLSX.utils.book_append_sheet(wb, ws, 'Support BOM');
                     const today = new Date().toISOString().split('T')[0];
@@ -4091,7 +4081,6 @@ async function _fetchBomSupportRows({ page = 1, forExport = false } = {}) {
     const tag    = document.getElementById('bomSupportTagFilter')?.value || 'All';
     const pkgNo  = document.getElementById('bomSupportPackageNoFilter')?.value || 'All';
     const type   = document.getElementById('bomSupportTypeFilter')?.value || 'All';
-    const isoStatus = document.getElementById('bomSupportIsoStatusFilter')?.value || 'All';
 
     const buildQuery = () => {
         let query = supabaseClient.from('support_bom')
@@ -4110,8 +4099,6 @@ async function _fetchBomSupportRows({ page = 1, forExport = false } = {}) {
         if (type === 'SPECIAL') query = query.eq('type', 'SPECIAL');
         else if (type !== 'All') query = query.ilike('type', `(${type}-%`);
         if (search) query = query.or(`support_tag.ilike.%${search}%,iso_dwg_no.ilike.%${search}%,item.ilike.%${search}%`);
-        if (isoStatus === 'Has') query = query.not('iso_dwg_no', 'is', null).neq('iso_dwg_no', '');
-        else if (isoStatus === 'Missing') query = query.or('iso_dwg_no.is.null,iso_dwg_no.eq.');
         return query;
     };
 
@@ -4136,17 +4123,18 @@ async function _fetchBomSupportRows({ page = 1, forExport = false } = {}) {
 async function renderBomSupportTable() {
     const tbody = document.querySelector('#bomSupportTable tbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
     let rows, count;
     try {
         ({ rows, count } = await _fetchBomSupportRows({ page: currentBomSupportPage }));
     } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="9" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
         return;
     }
 
     tbody.innerHTML = rows.map(b => `<tr>
+        <td style="text-align:center;white-space:nowrap;">Support</td>
         <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
         <td style="text-align:center;white-space:nowrap;" title="${b.iso_dwg_no || ''}">${b.iso_dwg_no || '-'}</td>
         <td style="text-align:center;font-weight:600;white-space:nowrap;">${b.support_tag || '-'}</td>
@@ -4156,7 +4144,7 @@ async function renderBomSupportTable() {
         <td style="text-align:center;white-space:nowrap;" title="${b.size_or_type || ''}">${b.size_or_type || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${parseFloat(b.qty || 0).toFixed(0)}</td>
         <td style="text-align:center;white-space:nowrap;">${b.package_no || '-'}</td>
-    </tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:#888;">No Support BOM items found.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="10" style="text-align:center;color:#888;">No Support BOM items found.</td></tr>';
 
     const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
     renderPagination('bomSupportPagination', currentBomSupportPage, totalPages, '_bomSupportGoPage');
@@ -5203,10 +5191,6 @@ function attachEventListeners() {
             if (bomSizeFilter) bomSizeFilter.value = 'All';
             const bomRatingFilter = document.getElementById('bomRatingFilter');
             if (bomRatingFilter) bomRatingFilter.value = 'All';
-            const bomIsoStatusFilter = document.getElementById('bomIsoStatusFilter');
-            if (bomIsoStatusFilter) bomIsoStatusFilter.value = 'All';
-            const bomLineNoStatusFilter = document.getElementById('bomLineNoStatusFilter');
-            if (bomLineNoStatusFilter) bomLineNoStatusFilter.value = 'All';
             currentBomPage = 1;
             renderBomTable();
         });
@@ -5302,10 +5286,10 @@ function attachEventListeners() {
                 const rows = (data || []).map(b => {
                     const rating = getRatingForMatCode(b.mat_code, masterMap, b.full_description);
                     return {
+                        'Category':    b.category || '-',
                         'System Area': b.system || '-',
                         'ISO Drawing': b.iso_dwg_no || '-',
                         'Line No':     b.line_no || '-',
-                        'Category':    b.category || '-',
                         'Mat Code / Tag': b.mat_code || b.tag || '-',
                         'Item':        window.extractItemFromDesc(b.full_description),
                         'Rating':      rating,
@@ -5316,7 +5300,7 @@ function attachEventListeners() {
                 });
 
                 const ws = XLSX.utils.json_to_sheet(rows);
-                ws['!cols'] = [18,30,20,14,24,16,10,50,8,12].map(w => ({ wch: w }));
+                ws['!cols'] = [14,18,30,20,24,16,10,50,8,12].map(w => ({ wch: w }));
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'BOM');
 

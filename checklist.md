@@ -93,3 +93,5 @@ Plan: 설계·Vendor MatCode 불일치와 ISO 이름 불일치로 인한 Stock �
 - [x] (2026-12-08) finish: Data Health 페이지 네비게이터, 사이드바 19개 JS 오류 0, push
 
 - [x] (2026-12-08) finish: Shortage Report Item 필터, 문법 검사·화면 확인, push
+
+- [x] (2026-12-08) BOM tab: Category replaces System, ISO/Line No status filters removed

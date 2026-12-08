@@ -129,3 +129,6 @@
 
 - (2026-12-08) Shortage Report Short Materials에 Item 필터 추가. v=20261210j
 - (2026-12-08) ISO 검토 Excel의 -ACC-/-SPARE- Tag 출처 확인: 2026-08 Valve/Speciality Receiving 재적재 때 Tag 없는 부속에 부여한 내부 식별자이며, 12-05 검토 파일 생성 시 제외하지 않은 것이 원인. 사용자 지시로 오늘은 파일·DB 미변경.
+
+## 2026-12-08 BOM tab: Category column
+- Category takes the System position in tables and main filter bar (filter switches sub-tab). System moves after Rating. ISO Drawing/Line No status filters removed. Vendor/Spool/Support are single-category: column only.

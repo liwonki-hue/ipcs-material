@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210j">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210k">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -231,8 +231,8 @@
                                   <input type="text" id="bomIsoSearch" class="form-control" style="width: 100%;" placeholder="ISO Drawing, MatCode, Description...">
                               </div>
                               <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
-                                  <label>System</label>
-                                  <select id="bomSystemFilter" class="form-control" style="width: 100%;"><option value="All">All Systems</option></select>
+                                  <label>Category</label>
+                                  <select id="bomCategoryFilter" class="form-control" style="width: 100%;"><option value="piping">Pipe</option><option value="fitting">Fitting</option><option value="valve">Valve</option><option value="speciality">Speciality</option><option value="others">Others</option></select>
                               </div>
                               <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
                                   <label>Item</label>
@@ -254,21 +254,9 @@
                                   <label>Rating</label>
                                   <select id="bomRatingFilter" class="form-control" style="width: 100%;"><option value="All">All Ratings</option></select>
                               </div>
-                              <div class="form-group" style="flex: 1; min-width: 80px; margin-bottom: 0;">
-                                  <label>ISO Drawing</label>
-                                  <select id="bomIsoStatusFilter" class="form-control" style="width: 100%;">
-                                      <option value="All">All</option>
-                                      <option value="Has">Has ISO Drawing</option>
-                                      <option value="Missing">Missing ISO Drawing</option>
-                                  </select>
-                              </div>
-                              <div class="form-group" style="flex: 1; min-width: 80px; margin-bottom: 0;">
-                                  <label>Line No</label>
-                                  <select id="bomLineNoStatusFilter" class="form-control" style="width: 100%;">
-                                      <option value="All">All</option>
-                                      <option value="Has">Has Line No</option>
-                                      <option value="Missing">Missing Line No</option>
-                                  </select>
+                              <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
+                                  <label>System</label>
+                                  <select id="bomSystemFilter" class="form-control" style="width: 100%;"><option value="All">All Systems</option></select>
                               </div>
                               <div style="padding-bottom: 1px; display: flex; gap: 8px; flex-shrink: 0;">
                                   <button class="btn btn-primary" id="btnFilterBom" style="white-space: nowrap;"><i class="fas fa-search"></i> Search</button>
@@ -285,14 +273,12 @@
                      <div class="table-responsive">
                          <table class="data-table" id="bomTable" style="font-size:0.82em;width:100%;">
                              <colgroup>
-                                 <col style="width:10%;"><col style="width:6%;"><col style="width:14%;">
-                                 <col style="width:13%;"><col style="width:9%;"><col style="width:6%;">
-                                 <col style="width:8%;"><col style="width:6%;"><col style="width:6%;">
-                                 <col style="width:12%;"><col style="width:4%;"><col style="width:6%;">
+                                 <col style="width:9%;"><col style="width:6%;"><col style="width:5%;"><col style="width:13%;"><col style="width:13%;"><col style="width:9%;"><col style="width:6%;"><col style="width:8%;"><col style="width:6%;"><col style="width:5%;"><col style="width:10%;"><col style="width:4%;"><col style="width:6%;">
                              </colgroup>
                              <thead>
                                  <tr>
                                      <th style="text-align:center;" id="bomCol1Header">Mat Code</th>
+                                     <th style="text-align:center;">Category</th>
                                      <th style="text-align:center;">System</th>
                                      <th style="text-align:center;">ISO Drawing</th>
                                      <th style="text-align:center;">Line No.</th>
@@ -411,22 +397,6 @@
                                   <label>Rating</label>
                                   <select id="vendorRatingFilter" class="form-control" style="width: 100%;"><option value="All">All Ratings</option></select>
                               </div>
-                              <div class="form-group" style="flex: 1; min-width: 80px; margin-bottom: 0;">
-                                  <label>ISO Drawing</label>
-                                  <select id="vendorIsoStatusFilter" class="form-control" style="width: 100%;">
-                                      <option value="All">All</option>
-                                      <option value="Has">Has ISO Drawing</option>
-                                      <option value="Missing">Missing ISO Drawing</option>
-                                  </select>
-                              </div>
-                              <div class="form-group" style="flex: 1; min-width: 80px; margin-bottom: 0;">
-                                  <label>Line No</label>
-                                  <select id="vendorLineNoStatusFilter" class="form-control" style="width: 100%;">
-                                      <option value="All">All</option>
-                                      <option value="Has">Has Line No</option>
-                                      <option value="Missing">Missing Line No</option>
-                                  </select>
-                              </div>
                               <div style="padding-bottom: 1px; display: flex; gap: 8px; flex-shrink: 0;">
                                   <button class="btn btn-primary" id="btnFilterVendor" style="white-space: nowrap;"><i class="fas fa-search"></i> Search</button>
                                   <button class="btn btn-outline" id="btnClearVendorFilters" style="white-space: nowrap;">Clear</button>
@@ -443,14 +413,12 @@
                      <div class="table-responsive">
                          <table class="data-table" id="vendorTable" style="font-size:0.82em;width:100%;">
                              <colgroup>
-                                 <col style="width:14%;"><col style="width:5%;"><col style="width:13%;">
-                                 <col style="width:12%;"><col style="width:8%;"><col style="width:6%;">
-                                 <col style="width:6%;"><col style="width:7%;"><col style="width:5%;">
-                                 <col style="width:14%;"><col style="width:4%;"><col style="width:6%;">
+                                 <col style="width:13%;"><col style="width:6%;"><col style="width:5%;"><col style="width:12%;"><col style="width:11%;"><col style="width:8%;"><col style="width:6%;"><col style="width:6%;"><col style="width:6%;"><col style="width:5%;"><col style="width:13%;"><col style="width:4%;"><col style="width:5%;">
                              </colgroup>
                              <thead>
                                  <tr>
                                      <th style="text-align:center;">Mat Code</th>
+                                     <th style="text-align:center;">Category</th>
                                      <th style="text-align:center;">System</th>
                                      <th style="text-align:center;">ISO Drawing</th>
                                      <th style="text-align:center;">Line No.</th>
@@ -464,7 +432,7 @@
                                      <th style="text-align:center;">Design Qty</th>
                                  </tr>
                              </thead>
-                             <tbody><tr><td colspan="12" style="text-align:center;color:#888;">Loading...</td></tr></tbody>
+                             <tbody><tr><td colspan="13" style="text-align:center;color:#888;">Loading...</td></tr></tbody>
                          </table>
                      </div>
                      <div id="vendorPagination"></div>
@@ -483,22 +451,6 @@
                                   <label>System</label>
                                   <select id="bomSpoolSystemFilter" class="form-control" style="width: 100%;"><option value="All">All Systems</option></select>
                               </div>
-                              <div class="form-group" style="flex: 1; min-width: 80px; margin-bottom: 0;">
-                                  <label>ISO Drawing</label>
-                                  <select id="bomSpoolIsoStatusFilter" class="form-control" style="width: 100%;">
-                                      <option value="All">All</option>
-                                      <option value="Has">Has ISO Drawing</option>
-                                      <option value="Missing">Missing ISO Drawing</option>
-                                  </select>
-                              </div>
-                              <div class="form-group" style="flex: 1; min-width: 80px; margin-bottom: 0;">
-                                  <label>Line No</label>
-                                  <select id="bomSpoolLineNoStatusFilter" class="form-control" style="width: 100%;">
-                                      <option value="All">All</option>
-                                      <option value="Has">Has Line No</option>
-                                      <option value="Missing">Missing Line No</option>
-                                  </select>
-                              </div>
                               <div style="padding-bottom: 1px; display: flex; gap: 8px; flex-shrink: 0;">
                                   <button class="btn btn-primary" id="btnFilterBomSpool" style="white-space: nowrap;"><i class="fas fa-search"></i> Search</button>
                                   <button class="btn btn-outline" id="btnClearBomSpoolFilters" style="white-space: nowrap;">Clear</button>
@@ -515,14 +467,12 @@
                      <div class="table-responsive">
                          <table class="data-table" id="bomSpoolTable" style="font-size:0.82em;width:100%;">
                              <colgroup>
-                                 <col style="width:14%;"><col style="width:6%;"><col style="width:16%;">
-                                 <col style="width:14%;"><col style="width:9%;"><col style="width:5%;">
-                                 <col style="width:9%;"><col style="width:11%;"><col style="width:6%;">
-                                 <col style="width:4%;"><col style="width:6%;">
+                                 <col style="width:13%;"><col style="width:6%;"><col style="width:6%;"><col style="width:15%;"><col style="width:13%;"><col style="width:9%;"><col style="width:5%;"><col style="width:8%;"><col style="width:11%;"><col style="width:5%;"><col style="width:4%;"><col style="width:5%;">
                              </colgroup>
                              <thead>
                                  <tr>
                                      <th style="text-align:center;">Tag No</th>
+                                     <th style="text-align:center;">Category</th>
                                      <th style="text-align:center;">System</th>
                                      <th style="text-align:center;">ISO Drawing</th>
                                      <th style="text-align:center;">Line No.</th>
@@ -535,7 +485,7 @@
                                      <th style="text-align:center;">Design Qty</th>
                                  </tr>
                              </thead>
-                             <tbody><tr><td colspan="11" style="text-align:center;color:#888;">Loading...</td></tr></tbody>
+                             <tbody><tr><td colspan="12" style="text-align:center;color:#888;">Loading...</td></tr></tbody>
                          </table>
                      </div>
                      <div id="bomSpoolPagination"></div>
@@ -576,14 +526,6 @@
                                   <label>Package No</label>
                                   <select id="bomSupportPackageNoFilter" class="form-control" style="width: 100%;"><option value="All">All Package No</option></select>
                               </div>
-                              <div class="form-group" style="flex: 1; min-width: 80px; margin-bottom: 0;">
-                                  <label>ISO Drawing Status</label>
-                                  <select id="bomSupportIsoStatusFilter" class="form-control" style="width: 100%;">
-                                      <option value="All">All</option>
-                                      <option value="Has">Has ISO Drawing</option>
-                                      <option value="Missing">Missing ISO Drawing</option>
-                                  </select>
-                              </div>
                               <div style="padding-bottom: 1px; display: flex; gap: 8px; flex-shrink: 0;">
                                   <button class="btn btn-primary" id="btnFilterBomSupport" style="white-space: nowrap;"><i class="fas fa-search"></i> Search</button>
                                   <button class="btn btn-outline" id="btnClearBomSupportFilters" style="white-space: nowrap;">Clear</button>
@@ -600,12 +542,11 @@
                      <div class="table-responsive">
                          <table class="data-table" id="bomSupportTable" style="font-size:0.82em;width:100%;">
                              <colgroup>
-                                 <col style="width:5%;"><col style="width:15%;"><col style="width:14%;">
-                                 <col style="width:8%;"><col style="width:17%;"><col style="width:10%;">
-                                 <col style="width:14%;"><col style="width:5%;"><col style="width:12%;">
+                                 <col style="width:6%;"><col style="width:5%;"><col style="width:15%;"><col style="width:14%;"><col style="width:8%;"><col style="width:16%;"><col style="width:9%;"><col style="width:12%;"><col style="width:5%;"><col style="width:10%;">
                              </colgroup>
                              <thead>
                                  <tr>
+                                     <th style="text-align:center;">Category</th>
                                      <th style="text-align:center;">System</th>
                                      <th style="text-align:center;">ISO Drawing</th>
                                      <th style="text-align:center;">Support Tag</th>
@@ -617,7 +558,7 @@
                                      <th style="text-align:center;">Package No.</th>
                                  </tr>
                              </thead>
-                             <tbody><tr><td colspan="9" style="text-align:center;color:#888;">Loading...</td></tr></tbody>
+                             <tbody><tr><td colspan="10" style="text-align:center;color:#888;">Loading...</td></tr></tbody>
                          </table>
                      </div>
                      <div id="bomSupportPagination"></div>
@@ -2863,8 +2804,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210j"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210j"></script>
+    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210k"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210k"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;
