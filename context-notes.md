@@ -132,3 +132,8 @@
 
 ## 2026-12-08 BOM tab: Category column
 - Category takes the System position in tables and main filter bar (filter switches sub-tab). System moves after Rating. ISO Drawing/Line No status filters removed. Vendor/Spool/Support are single-category: column only.
+
+## 2026-12-08 Material Status KPI
+- KPI는 화면 필터와 무관한 카테고리 전체 합계.
+- Speciality KPI의 Received는 행별 BOM 수량까지만 인정(Dashboard Tag 개수 기준과 맞춤). 수량 422, Dashboard는 Tag 420.
+- Category 드롭다운은 탭 분리로 삭제. 배너 숨김은 Material Status 카테고리 화면에만 적용.

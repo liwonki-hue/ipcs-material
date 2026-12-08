@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210k">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210l">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -38,9 +38,11 @@
 
                  <div class="section-title">Material Status</div>
                  <div class="nav-item" data-target="ms_piping"><i class="fas fa-stream"></i> Piping</div>
+                 <div class="nav-item" data-target="ms_fitting"><i class="fas fa-puzzle-piece"></i> Fitting</div>
                  <div class="nav-item" data-target="ms_valve"><i class="fas fa-faucet"></i> Valve</div>
                  <div class="nav-item" data-target="ms_speciality"><i class="fas fa-star"></i> Speciality</div>
                  <div class="nav-item" data-target="ms_support"><i class="fas fa-tools"></i> Support</div>
+                 <div class="nav-item" data-target="ms_others"><i class="fas fa-bolt"></i> Others</div>
                  <div class="nav-item" data-target="substitution"><i class="fas fa-exchange-alt"></i> Substitution</div>
 
                  <div class="section-title">Report</div>
@@ -1667,7 +1669,8 @@
                  </div>
 
                  <div id="msPanelStock">
-                 <!-- Stock Filter Panel (Piping/Others 공용) -->
+                 <div id="msKpiGrid" class="kpi-grid" style="grid-template-columns:repeat(6,1fr);"></div>
+                 <!-- Stock Filter Panel (Piping/Fitting/Others 공용) -->
                  <div id="stockDefaultFilterPanel" class="panel filter-panel" style="margin-bottom: 20px;">
                      <div style="display: flex; align-items: flex-end; justify-content: space-between; width: 100%;">
                          <div style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;">
@@ -1682,10 +1685,6 @@
                              <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>PKG NO</label>
                                  <select id="stockPkgFilter" class="form-control"><option value="All">All PKGs</option></select>
-                             </div>
-                             <div class="form-group" style="flex: 1; min-width: 110px;">
-                                 <label>Category</label>
-                                 <select id="stockCatFilter" class="form-control"><option value="All">All Categories</option></select>
                              </div>
                              <div class="form-group" style="flex: 1; min-width: 110px;">
                                  <label>Item</label>
@@ -2804,8 +2803,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210k"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210k"></script>
+    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210l"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210l"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

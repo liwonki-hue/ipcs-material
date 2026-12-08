@@ -97,3 +97,8 @@ Plan: 설계·Vendor MatCode 불일치와 ISO 이름 불일치로 인한 Stock �
 - [x] (2026-12-08) BOM tab: Category replaces System, ISO/Line No status filters removed
 
 - [x] (2026-12-08) optimize+finish: BOM Category change verified (19 screens, 5 BOM exports, no JS errors), push
+
+## 2026-12-08 Material Status KPI
+- [x] Piping/Fitting/Others 탭 분리(Others 맨 아래)
+- [x] Piping/Fitting/Valve/Speciality KPI 6장, 상단 배너·페이지 제목 숨김
+- [x] 화면 검증(분리 합계 = 기존 통합, Dashboard 입고율 일치, JS 오류 없음)
