@@ -138,3 +138,4 @@
 - Speciality KPI의 Received는 행별 BOM 수량까지만 인정(Dashboard Tag 개수 기준과 맞춤). 수량 422, Dashboard는 Tag 420.
 - Category 드롭다운은 탭 분리로 삭제. 배너 숨김은 Material Status 카테고리 화면에만 적용.
 - 입고율 = 품목별 min(Received, BOM) 합 / BOM (2026-12-08 사용자 지정). Received 카드는 실제 입고량 그대로. Dashboard 입고율은 변경하지 않음.
+- Overview의 Pipe/Fitting/Others도 같은 기준 적용(2026-12-08 사용자 요청). Shortage 카드·진행 막대·Overall에 함께 반영.

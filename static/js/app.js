@@ -995,6 +995,7 @@ function updateCategoryCharts() {
         bomCount('Pipe'), bomCount('Fitting'), bomCount('Valve'), bomCount('Speciality'), bomCount('Others'),
         fetchWithRetry(() => supabaseClient.from('support_bom').select('support_tag', { count: 'exact', head: true })
             .not('support_tag', 'is', null).neq('support_tag', 'BULK').neq('support_tag', '-'), 'support_bom(tag count)'),
+        ensureSubstitutions().catch(err => console.error('material_substitution load failed:', err)),
     ]).then(([catRes, spoolBomRes, spoolRecRes, suppKpiRes, cntPipe, cntFit, cntValve, cntSpc, cntOth, cntSup]) => {
         const data = catRes.data;
         if (catRes.error || !data) {
@@ -1037,6 +1038,10 @@ function updateCategoryCharts() {
         // Speciality는 Qty 합계 대신 Tag 개수 기준으로 교체 (BOM=전체 Tag 수, Received=매칭된 Tag 수)
         bomDataArr[3] = cntSpc.count || 0;
         recDataArr[3] = specialityRecTagSet.size;
+        // Pipe/Fitting/Others는 Material Status와 같은 기준 — 품목별로 BOM 수량까지만 입고로 인정
+        [[0, 'Pipe'], [1, 'Fitting'], [5, 'Others']].forEach(([i, cat]) => {
+            recDataArr[i] = _buildStockRows([cat], true).reduce((s, r) => s + Math.min(r.rec, r.bom), 0);
+        });
 
         // Category KPI cards — % progress per category (반환값은 Overall 평균 계산에 재사용)
         function setCatKpi(pctId, subId, bom, rec, unit) {
