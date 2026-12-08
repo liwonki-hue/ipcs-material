@@ -1403,6 +1403,7 @@ function renderMsKpi(tab, rows) {
     const q = v => rows ? _qty(v) : '—';
     grid.innerHTML = card('BOM', q(bom), unit)
         + card('Received', q(rec), unit)
+        + card('Not Received', q(bom - matched), unit)
         + card('Received %', rows && bom > 0 ? (matched / bom * 100).toFixed(1) + '%' : '—', rows ? `${_qty(matched)} of BOM received` : '')
         + card('Installed', q(sum('inst')), unit)
         + card('Ongoing', q(sum('ong')), unit)
