@@ -647,9 +647,6 @@ function initNavigation() {
         navItems.forEach(n => n.classList.remove('active'));
         sections.forEach(s => s.classList.remove('active'));
 
-        // Material Status 카테고리 화면은 상단 배너 없이 KPI를 바로 보여줌
-        document.querySelector('.top-header').style.display = MS_TAB_MAP[targetId] && MS_TAB_MAP[targetId] !== 'datahealth' ? 'none' : '';
-
         const navItem = Array.from(navItems).find(n => n.getAttribute('data-target') === targetId);
         if (navItem) navItem.classList.add('active');
 
@@ -1242,7 +1239,9 @@ let _stockMat12Map = null;
 async function ensureStockMat12Map() {
     if (_stockMat12Map) return _stockMat12Map;
     const m = {};
-    (await loadMssItemAgg()).forEach(r => { m[r.matCode] = { mat1: r.mat1, mat2: r.mat2 }; });
+    const agg = await loadMssItemAgg();
+    if (!agg.length) throw new Error('bom_mat12_agg load failed');   // 빈 맵을 캐시하면 Mat 1/Mat 2가 계속 '-'
+    agg.forEach(r => { m[r.matCode] = { mat1: r.mat1, mat2: r.mat2 }; });
     _stockMat12Map = m;
     return m;
 }
@@ -1540,8 +1539,8 @@ function renderActiveStockTab() {
         const tbody = document.querySelector('#stockTable tbody');
         if (tbody) tbody.innerHTML = '<tr><td colspan="16" style="text-align:center;color:#888;">Loading installation status...</td></tr>';
         Promise.all([ensureInstallQtyMap(), ensureSubstitutions(), ensureStockMat12Map()]).then(() => { initStockFilters(); renderActiveStockTab(); }).catch(err => {
-            console.error('v_mat_install_qty load failed:', err);
-            if (tbody) tbody.innerHTML = '<tr><td colspan="16" style="text-align:center;color:#e53935;">Failed to load installation status. Reopen the tab to retry.</td></tr>';
+            console.error('Stock data load failed:', err);
+            if (tbody) tbody.innerHTML = '<tr><td colspan="16" style="text-align:center;color:#e53935;">Failed to load stock data. Reopen the tab to retry.</td></tr>';
         });
         return;
     }
@@ -1875,7 +1874,7 @@ async function loadMssItemAgg() {
 // mat1/mat2는 같은 mat_code라도 데이터상 드물게 값이 갈리는 행이 있어(재질 표기 이슈), 그 경우
 // DISTINCT ON으로 대표값 1개만 사용 — 기존 클라이언트 로직(첫 행 값 채택)과 동일한 방식.
 async function _loadMssItemAggFetch() {
-    const { data, error } = await supabaseClient.from('bom_mat12_agg').select('mat_code, category, mat1, mat2, uom, bom_qty');
+    const { data, error } = await fetchWithRetry(() => supabaseClient.from('bom_mat12_agg').select('mat_code, category, mat1, mat2, uom, bom_qty'), 'bom_mat12_agg');
     if (error) {
         console.error('loadMssItemAgg 조회 실패:', error);
         return [];

@@ -139,3 +139,5 @@
 - Category 드롭다운은 탭 분리로 삭제. 배너 숨김은 Material Status 카테고리 화면에만 적용.
 - 입고율 = 품목별 min(Received, BOM) 합 / BOM (2026-12-08 사용자 지정). Received 카드는 실제 입고량 그대로. Dashboard 입고율은 변경하지 않음.
 - Overview의 Pipe/Fitting/Others도 같은 기준 적용(2026-12-08 사용자 요청). Shortage 카드·진행 막대·Overall에 함께 반영.
+- 배너 숨김은 사용자 요청으로 되돌림(페이지 제목만 숨김). finish 중 bom_mat12_agg 실패 시 빈 캐시 고착 수정.
+- [x] finish: 사이드바 21개 JS 오류 0, Export 3종 행수 확인(52/374/63)
