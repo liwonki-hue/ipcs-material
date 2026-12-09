@@ -45,6 +45,7 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 - **교체 시 이전 BOM에서 보정한 값 재적용**: Valve/Speciality Tag→ISO(도면 OCR 매칭 결과 `match_result.json`), Speciality 시트번호 보정. 새 BOM 원본이 같은 오류를 갖고 있으면 그대로 다시 들어오므로 등록 스크립트에서 다시 적용.
 - MatCode: Pipe/Fitting/Others는 `tools/matcode_gate.py`의 `Gate.review()`로 설명과 대조, Valve/Speciality는 NULL.
 - mat1/mat2: mat1=재질등급(Pipe/Fitting: CS/SS/ALLOY, Others: S/S(304)/S/S(316)/HDG/ALLOY), mat2=실규격.
+- **mat2의 용접(W) 접미사는 제거(2026-12-09)**: W는 Welding Type이지 재질 접미사가 아님 → `TP304W→TP304`, `WP304W→WP304`, `TP304LW→TP304L`, `WPBW→WPB`. 등록 시 mat2에 W를 붙이지 않는다(스크립트 `scratch/normalize_mat2_w_suffix_20261209.py`).
 - 등록 전후로 `python tools/sync_drawing_iso.py` 실행(ipcs-drawing 최신 Rev 스냅샷 갱신) → Data Check "ISO vs Drawing DB"에서 BOM에만 있는 ISO(VOID·시트번호 누락·미등록)와 도면에만 있는 ISO 확인.
 - 등록 후 확인: `v_iso_joint_unmatched`(Data Check "ISO vs Joint Master"), Material Status Shortage/Surplus 건수 변화, `bom_mat12_agg`(일반 뷰, 자동 반영).
 - 기존 BOM은 반드시 전체 백업 후 교체.

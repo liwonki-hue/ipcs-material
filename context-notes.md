@@ -141,3 +141,8 @@
 - Overview의 Pipe/Fitting/Others도 같은 기준 적용(2026-12-08 사용자 요청). Shortage 카드·진행 막대·Overall에 함께 반영.
 - 배너 숨김은 사용자 요청으로 되돌림(페이지 제목만 숨김). finish 중 bom_mat12_agg 실패 시 빈 캐시 고착 수정.
 - [x] finish: 사이드바 21개 JS 오류 0, Export 3종 행수 확인(52/374/63)
+
+## 2026-12-09 BOM 원본(LB/SB 260420) 대조 + mat2 W 접미사 정리
+- mat2의 W(Welding) 접미사 제거: bom 648행(TP304W 265, WP304W 228, WPBW 145, TP304LW 10). mat_code는 이미 grade 기준이라 불변. 수량 합계 전후 동일. 백업 `scratch/BACKUP_bom_before_mat2_w_*.xlsx`. receiving/vendor/spool_bom mat2에는 W 표기 없음. `full_description`/`matcode_master.matl_desc`의 원문 표기는 설계 원문이라 유지.
+- 대조 결과는 `scratch/BOM_VERIFY_RAW_VS_DB_20261209.xlsx`: Pipe 수량 일치, Fitting 원본이 18EA 많음(1" UW 라인 8개 ISO의 CAP+NIPPLE 16 + NOZZLE 2), Bolt&Gasket 건수·수량 전부 일치.
+- 재질 grade 상이 61키(TP304↔TP304L 29, F92↔F304L 20, WP304↔WP304L 12)와 GSKT 사이즈 기준 차이(DB=Line 사이즈, 원본 PipeSize는 일부 상이)는 설계팀 확인 필요.
