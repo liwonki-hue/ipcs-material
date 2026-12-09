@@ -7043,7 +7043,9 @@ async function _loadReportData() {
         });
     });
     const order = c => RPT_CATS.indexOf(c);
-    rows.sort((a, b) => order(a.cat) - order(b.cat) || b.shortage - a.shortage);
+    const cmp = (x, y) => String(x || '').localeCompare(String(y || ''), undefined, { numeric: true });
+    rows.sort((a, b) => order(a.cat) - order(b.cat) || cmp(a.item, b.item) || parseSizeSortKey(a.size) - parseSizeSortKey(b.size) ||
+        cmp(a.mat1, b.mat1) || cmp(a.mat2, b.mat2) || cmp(a.rating, b.rating));
     _rptRows = rows;
     _rptSummary = RPT_CATS.map(c => summary[c]);
 }
