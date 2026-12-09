@@ -146,3 +146,9 @@
 - mat2의 W(Welding) 접미사 제거: bom 648행(TP304W 265, WP304W 228, WPBW 145, TP304LW 10). mat_code는 이미 grade 기준이라 불변. 수량 합계 전후 동일. 백업 `scratch/BACKUP_bom_before_mat2_w_*.xlsx`. receiving/vendor/spool_bom mat2에는 W 표기 없음. `full_description`/`matcode_master.matl_desc`의 원문 표기는 설계 원문이라 유지.
 - 대조 결과는 `scratch/BOM_VERIFY_RAW_VS_DB_20261209.xlsx`: Pipe 수량 일치, Fitting 원본이 18EA 많음(1" UW 라인 8개 ISO의 CAP+NIPPLE 16 + NOZZLE 2), Bolt&Gasket 건수·수량 전부 일치.
 - 재질 grade 상이 61키(TP304↔TP304L 29, F92↔F304L 20, WP304↔WP304L 12)와 GSKT 사이즈 기준 차이(DB=Line 사이즈, 원본 PipeSize는 일부 상이)는 설계팀 확인 필요.
+
+## 2026-12-09 원본 BOM 대조 결과 반영 (사용자 지시)
+- TP304↔TP304L 29키(53행) 원본 기준 정렬: DW 라인 9키는 L→TP304, CD 라인 20키는 TP304→L. mat_code/mat2/full_description 동시 수정. master에 없던 `PIN-S04L-D005/D020-S40S-PE` 추가.
+- 1" UW 라인 8개 ISO(067/068/078/079/082~085)의 CAP·NIPPLE 16EA 추가(DB에 ISO 자체가 없어 System=SW는 UW 서비스 코드로 결정). NOZZLE 2EA는 같은 라인에 Speciality `SPRAY NOZZLE`이 이미 있어 추가하지 않음.
+- GSKT 279행(bom+vendor) 사이즈를 원본 PipeSize 기준으로 변경, master에 `GSKT-SW304-1-1/4"-CL150`·`GSKT-SW316-10"-CL150` 신규. **GSKT 사이즈는 이제 Line 사이즈가 아니라 원본 PipeSize 기준.**
+- 미처리(지시 없음): 재질 상이 F92↔F304L 20키, WP304↔WP304L 12키. 백업 `scratch/BACKUP_bom_vendor_master_before_raw_fixes_20261209_191001.xlsx`, 스크립트 `scratch/apply_bom_raw_fixes_20261209.py`.
