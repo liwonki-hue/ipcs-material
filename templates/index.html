@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210r">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210s">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -241,16 +241,16 @@
                                   <select id="bomItemFilter" class="form-control" style="width: 100%;"><option value="All">All Items</option></select>
                               </div>
                               <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
+                                  <label>Size</label>
+                                  <select id="bomSizeFilter" class="form-control" style="width: 100%;"><option value="All">All Sizes</option></select>
+                              </div>
+                              <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
                                   <label>Mat 1</label>
                                   <select id="bomMat1Filter" class="form-control" style="width: 100%;"><option value="All">All Mat 1</option></select>
                               </div>
                               <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
                                   <label>Mat 2</label>
                                   <select id="bomMat2Filter" class="form-control" style="width: 100%;"><option value="All">All Mat 2</option></select>
-                              </div>
-                              <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
-                                  <label>Size</label>
-                                  <select id="bomSizeFilter" class="form-control" style="width: 100%;"><option value="All">All Sizes</option></select>
                               </div>
                               <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
                                   <label>Rating</label>
@@ -388,12 +388,12 @@
                                   <select id="vendorItemFilter" class="form-control" style="width: 100%;"><option value="All">All Items</option></select>
                               </div>
                               <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
-                                  <label>Mat 1</label>
-                                  <select id="vendorMat1Filter" class="form-control" style="width: 100%;"><option value="All">All Mat 1</option></select>
-                              </div>
-                              <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
                                   <label>Size</label>
                                   <select id="vendorSizeFilter" class="form-control" style="width: 100%;"><option value="All">All Sizes</option></select>
+                              </div>
+                              <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
+                                  <label>Mat 1</label>
+                                  <select id="vendorMat1Filter" class="form-control" style="width: 100%;"><option value="All">All Mat 1</option></select>
                               </div>
                               <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
                                   <label>Rating</label>
@@ -603,16 +603,16 @@
                                         <select id="plItemFilter" class="form-control" style="width:100%;"><option value="All">All Items</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;">
+                                        <label>Size</label>
+                                        <select id="plSizeFilter" class="form-control" style="width:100%;"><option value="All">All Sizes</option></select>
+                                    </div>
+                                    <div class="form-group" style="flex:1;min-width:0;">
                                         <label>Mat 1</label>
                                         <select id="plMat1Filter" class="form-control" style="width:100%;"><option value="All">All Mat 1</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;">
                                         <label>Mat 2</label>
                                         <select id="plMat2Filter" class="form-control" style="width:100%;"><option value="All">All Mat 2</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;">
-                                        <label>Size</label>
-                                        <select id="plSizeFilter" class="form-control" style="width:100%;"><option value="All">All Sizes</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;">
                                         <label>Rating</label>
@@ -693,16 +693,16 @@
                                         <select id="fitItemFilter" class="form-control" style="width:100%;"><option value="All">All Items</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;">
+                                        <label>Size</label>
+                                        <select id="fitSizeFilter" class="form-control" style="width:100%;"><option value="All">All Sizes</option></select>
+                                    </div>
+                                    <div class="form-group" style="flex:1;min-width:0;">
                                         <label>Mat 1</label>
                                         <select id="fitMat1Filter" class="form-control" style="width:100%;"><option value="All">All Mat 1</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;">
                                         <label>Mat 2</label>
                                         <select id="fitMat2Filter" class="form-control" style="width:100%;"><option value="All">All Mat 2</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;">
-                                        <label>Size</label>
-                                        <select id="fitSizeFilter" class="form-control" style="width:100%;"><option value="All">All Sizes</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;">
                                         <label>Rating</label>
@@ -784,16 +784,16 @@
                                         <select id="othItemFilter" class="form-control" style="width:100%;"><option value="All">All Items</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;">
+                                        <label>Size</label>
+                                        <select id="othSizeFilter" class="form-control" style="width:100%;"><option value="All">All Sizes</option></select>
+                                    </div>
+                                    <div class="form-group" style="flex:1;min-width:0;">
                                         <label>Mat 1</label>
                                         <select id="othMat1Filter" class="form-control" style="width:100%;"><option value="All">All Mat 1</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;">
                                         <label>Mat 2</label>
                                         <select id="othMat2Filter" class="form-control" style="width:100%;"><option value="All">All Mat 2</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;">
-                                        <label>Size</label>
-                                        <select id="othSizeFilter" class="form-control" style="width:100%;"><option value="All">All Sizes</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;">
                                         <label>Rating</label>
@@ -990,16 +990,16 @@
                                         <select id="valItemFilter" class="form-control" style="width:100%;"><option value="All">All Items</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
+                                        <label>Size</label>
+                                        <select id="valSizeFilter" class="form-control" style="width:100%;"><option value="All">All Sizes</option></select>
+                                    </div>
+                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
                                         <label>Mat 1</label>
                                         <select id="valMat1Filter" class="form-control" style="width:100%;"><option value="All">All Mat 1</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
                                         <label>Mat 2</label>
                                         <select id="valMat2Filter" class="form-control" style="width:100%;"><option value="All">All Mat 2</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
-                                        <label>Size</label>
-                                        <select id="valSizeFilter" class="form-control" style="width:100%;"><option value="All">All Sizes</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;">
                                         <label>Status</label>
@@ -1166,16 +1166,16 @@
                                         <select id="accItemFilter" class="form-control" style="width:100%;"><option value="All">All Items</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
+                                        <label>Size</label>
+                                        <select id="accSizeFilter" class="form-control" style="width:100%;"><option value="All">All Sizes</option></select>
+                                    </div>
+                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
                                         <label>Mat 1</label>
                                         <select id="accMat1Filter" class="form-control" style="width:100%;"><option value="All">All Mat 1</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
                                         <label>Mat 2</label>
                                         <select id="accMat2Filter" class="form-control" style="width:100%;"><option value="All">All Mat 2</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
-                                        <label>Size</label>
-                                        <select id="accSizeFilter" class="form-control" style="width:100%;"><option value="All">All Sizes</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
                                         <label>Rating</label>
@@ -1407,16 +1407,16 @@
                                         <select id="sprItemFilter" class="form-control" style="width:100%;"><option value="All">All Items</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
+                                        <label>Size</label>
+                                        <select id="sprSizeFilter" class="form-control" style="width:100%;"><option value="All">All Sizes</option></select>
+                                    </div>
+                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
                                         <label>Mat 1</label>
                                         <select id="sprMat1Filter" class="form-control" style="width:100%;"><option value="All">All Mat 1</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
                                         <label>Mat 2</label>
                                         <select id="sprMat2Filter" class="form-control" style="width:100%;"><option value="All">All Mat 2</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
-                                        <label>Size</label>
-                                        <select id="sprSizeFilter" class="form-control" style="width:100%;"><option value="All">All Sizes</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;">
                                         <label>Status</label>
@@ -1690,6 +1690,10 @@
                                  <label>Item</label>
                                  <select id="stockItemFilter" class="form-control"><option value="All">All Items</option></select>
                              </div>
+                             <div class="form-group" style="flex: 1; min-width: 100px;">
+                                 <label>Size</label>
+                                 <select id="stockSizeFilter" class="form-control"><option value="All">All Sizes</option></select>
+                             </div>
                              <div class="form-group" style="flex: 1; min-width: 110px;">
                                  <label>Mat 1</label>
                                  <select id="stockMat1Filter" class="form-control"><option value="All">All</option></select>
@@ -1697,10 +1701,6 @@
                              <div class="form-group" style="flex: 1; min-width: 110px;">
                                  <label>Mat 2</label>
                                  <select id="stockMat2Filter" class="form-control"><option value="All">All</option></select>
-                             </div>
-                             <div class="form-group" style="flex: 1; min-width: 100px;">
-                                 <label>Size</label>
-                                 <select id="stockSizeFilter" class="form-control"><option value="All">All Sizes</option></select>
                              </div>
                              <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>Rating</label>
@@ -1784,13 +1784,13 @@
                                  <label>Item</label>
                                  <select id="stockValveItemFilter" class="form-control"><option value="All">All Items</option></select>
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 110px;">
-                                 <label>Material</label>
-                                 <select id="stockValveMatlFilter" class="form-control"><option value="All">All Materials</option></select>
-                             </div>
                              <div class="form-group" style="flex: 1; min-width: 100px;">
                                  <label>Size</label>
                                  <select id="stockValveSizeFilter" class="form-control"><option value="All">All Sizes</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Material</label>
+                                 <select id="stockValveMatlFilter" class="form-control"><option value="All">All Materials</option></select>
                              </div>
                              <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>Rating</label>
@@ -1870,13 +1870,13 @@
                                  <label>Item</label>
                                  <select id="stockSpecialityItemFilter" class="form-control"><option value="All">All Items</option></select>
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 110px;">
-                                 <label>Material</label>
-                                 <select id="stockSpecialityMatlFilter" class="form-control"><option value="All">All Materials</option></select>
-                             </div>
                              <div class="form-group" style="flex: 1; min-width: 100px;">
                                  <label>Size</label>
                                  <select id="stockSpecialitySizeFilter" class="form-control"><option value="All">All Sizes</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Material</label>
+                                 <select id="stockSpecialityMatlFilter" class="form-control"><option value="All">All Materials</option></select>
                              </div>
                              <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>Rating</label>
@@ -1960,13 +1960,13 @@
                                  <label>Item</label>
                                  <select id="stockSupportItemFilter" class="form-control"><option value="All">All Items</option></select>
                              </div>
-                             <div class="form-group" style="flex: 1; min-width: 110px;">
-                                 <label>Material</label>
-                                 <select id="stockSupportMatlFilter" class="form-control"><option value="All">All Materials</option></select>
-                             </div>
                              <div class="form-group" style="flex: 1; min-width: 100px;">
                                  <label>Size / Type</label>
                                  <select id="stockSupportSizeFilter" class="form-control"><option value="All">All Sizes</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Material</label>
+                                 <select id="stockSupportMatlFilter" class="form-control"><option value="All">All Materials</option></select>
                              </div>
                              <div class="form-group" style="flex: 1; min-width: 110px;">
                                  <label>Shortage / Surplus</label>
@@ -2047,6 +2047,12 @@
                             </select>
                         </div>
                         <div class="form-group">
+                            <label>Size</label>
+                            <select id="shortSizeFilter" class="form-control" style="width: 160px;">
+                                <option value="ALL">All Sizes</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
                             <label>Mat 1</label>
                             <select id="shortMat1Filter" class="form-control" style="width: 140px;">
                                 <option value="ALL">All Mat 1</option>
@@ -2056,12 +2062,6 @@
                             <label>Mat 2</label>
                             <select id="shortMat2Filter" class="form-control" style="width: 140px;">
                                 <option value="ALL">All Mat 2</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Size</label>
-                            <select id="shortSizeFilter" class="form-control" style="width: 160px;">
-                                <option value="ALL">All Sizes</option>
                             </select>
                         </div>
                         <div class="form-group">
@@ -2159,6 +2159,12 @@
                             </select>
                         </div>
                         <div class="form-group">
+                            <label>Size</label>
+                            <select id="surplusSizeFilter" class="form-control" style="width: 160px;">
+                                <option value="ALL">All Sizes</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
                             <label>Mat 1</label>
                             <select id="surplusMat1Filter" class="form-control" style="width: 140px;">
                                 <option value="ALL">All Mat 1</option>
@@ -2168,12 +2174,6 @@
                             <label>Mat 2</label>
                             <select id="surplusMat2Filter" class="form-control" style="width: 140px;">
                                 <option value="ALL">All Mat 2</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Size</label>
-                            <select id="surplusSizeFilter" class="form-control" style="width: 160px;">
-                                <option value="ALL">All Sizes</option>
                             </select>
                         </div>
                         <div class="form-group">
@@ -2439,9 +2439,9 @@
                             <option value="Valve">Valve</option><option value="Speciality">Speciality</option><option value="Support">Support</option>
                         </select>
                         <select id="rptItemFilter" class="form-control" style="width:160px;height:32px;font-size:12px;"><option value="All">All Items</option></select>
+                        <select id="rptSizeFilter" class="form-control" style="width:110px;height:32px;font-size:12px;"><option value="All">All Sizes</option></select>
                         <select id="rptMat1Filter" class="form-control" style="width:110px;height:32px;font-size:12px;"><option value="All">All Mat 1</option></select>
                         <select id="rptMat2Filter" class="form-control" style="width:130px;height:32px;font-size:12px;"><option value="All">All Mat 2</option></select>
-                        <select id="rptSizeFilter" class="form-control" style="width:110px;height:32px;font-size:12px;"><option value="All">All Sizes</option></select>
                         <select id="rptRatingFilter" class="form-control" style="width:120px;height:32px;font-size:12px;"><option value="All">All Ratings</option></select>
                         <input type="text" id="rptSearch" class="form-control" placeholder="Item / Material / Size..." style="width:200px;height:32px;font-size:12px;">
                         <button class="btn btn-primary" id="rptSearchBtn" style="height:32px;font-size:12px;"><i class="fas fa-search"></i> Search</button>
@@ -2803,8 +2803,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210r"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210r"></script>
+    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210s"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210s"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;
