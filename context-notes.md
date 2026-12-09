@@ -159,3 +159,7 @@
 ## 2026-12-09 Valve ISO 검토 파일 1차 반영
 - `Raw File/VALVE_SPECIALITY_ISO_REVIEW_20261205.xlsx`의 Approval=Y 963행(Valve만, Speciality는 승인 0건)을 Tag 기준으로 bom.iso_dwg_no에 반영. 빈칸 313 채움 + 기존값 66 덮어쓰기 = 379행 갱신, 583행은 이미 동일. 반영 ISO는 전부 ipcs-drawing 스냅샷에 존재. Valve ISO 채움 1,790→2,103/2,963.
 - 건너뜀: `B1-MOV-34014`(BOM에 Tag 없음). 나머지 미승인(공란) Valve 2,009행·Speciality 420행은 추후. 백업 `scratch/BACKUP_bom_valve_spec_before_iso_20261209_192600.xlsx`, 스크립트 `scratch/apply_valve_iso_review_20261209.py`(Y만 반영).
+
+## 2026-12-09 WP304L 반영 / F92 유지 (사용자 결정)
+- CD 라인 Fitting 16행(12키)을 설계팀 원본대로 A403-WP304→WP304L, MatCode SS04→S04L로 변경. master에 `RDE-S04L-D100D060-S10S-BW` 추가. 백업 `scratch/BACKUP_wp304l_rows_*.xlsx`, 스크립트 `scratch/apply_wp304l_20261209.py`.
+- F92(원본) vs F304L(DB) 20키는 **DB 유지**(원본 오기로 판단, 사용자 확인). 원본 BOM 대조의 잔여 차이는 이 20키와 NOZZLE 2EA(Speciality SPRAY NOZZLE로 이미 등록)뿐.
