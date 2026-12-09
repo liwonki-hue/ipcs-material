@@ -152,3 +152,6 @@
 - 1" UW 라인 8개 ISO(067/068/078/079/082~085)의 CAP·NIPPLE 16EA 추가(DB에 ISO 자체가 없어 System=SW는 UW 서비스 코드로 결정). NOZZLE 2EA는 같은 라인에 Speciality `SPRAY NOZZLE`이 이미 있어 추가하지 않음.
 - GSKT 279행(bom+vendor) 사이즈를 원본 PipeSize 기준으로 변경, master에 `GSKT-SW304-1-1/4"-CL150`·`GSKT-SW316-10"-CL150` 신규. **GSKT 사이즈는 이제 Line 사이즈가 아니라 원본 PipeSize 기준.**
 - 미처리(지시 없음): 재질 상이 F92↔F304L 20키, WP304↔WP304L 12키. 백업 `scratch/BACKUP_bom_vendor_master_before_raw_fixes_20261209_191001.xlsx`, 스크립트 `scratch/apply_bom_raw_fixes_20261209.py`.
+
+## 2026-12-09 W 접미사 후속 (CS 포함)
+- bom.mat2에는 CS(WPBW)까지 이미 W 제거 완료, CS Pipe(A106/A53)에는 W 표기 없음. 추가로 bom.full_description 648행, matcode_master.matl_desc 32행의 W 제거(백업 `scratch/BACKUP_desc_w_suffix_*.xlsx`). receiving.full_description은 공급사 원문이라 유지.
