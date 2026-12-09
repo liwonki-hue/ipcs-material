@@ -155,3 +155,7 @@
 
 ## 2026-12-09 W 접미사 후속 (CS 포함)
 - bom.mat2에는 CS(WPBW)까지 이미 W 제거 완료, CS Pipe(A106/A53)에는 W 표기 없음. 추가로 bom.full_description 648행, matcode_master.matl_desc 32행의 W 제거(백업 `scratch/BACKUP_desc_w_suffix_*.xlsx`). receiving.full_description은 공급사 원문이라 유지.
+
+## 2026-12-09 Valve ISO 검토 파일 1차 반영
+- `Raw File/VALVE_SPECIALITY_ISO_REVIEW_20261205.xlsx`의 Approval=Y 963행(Valve만, Speciality는 승인 0건)을 Tag 기준으로 bom.iso_dwg_no에 반영. 빈칸 313 채움 + 기존값 66 덮어쓰기 = 379행 갱신, 583행은 이미 동일. 반영 ISO는 전부 ipcs-drawing 스냅샷에 존재. Valve ISO 채움 1,790→2,103/2,963.
+- 건너뜀: `B1-MOV-34014`(BOM에 Tag 없음). 나머지 미승인(공란) Valve 2,009행·Speciality 420행은 추후. 백업 `scratch/BACKUP_bom_valve_spec_before_iso_20261209_192600.xlsx`, 스크립트 `scratch/apply_valve_iso_review_20261209.py`(Y만 반영).
