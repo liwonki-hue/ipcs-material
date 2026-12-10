@@ -1307,7 +1307,9 @@ function _buildStockRows(forcedCats, ignoreFilters) {
         const mData = masterMap[matCode] || { category: '-', itemDesc: '-', size1: '-' };
         let cat = mData.category && mData.category !== '-' ? mData.category : window.getCategory(mData.itemDesc, matCode);
         if (cat === 'Valve' && valveTagCatMap[matCode]) cat = valveTagCatMap[matCode];
-        const item    = mData.itemDesc || '-';
+        // Weld Neck Flange(FLN)는 면 형식(WNRF/WNFF)까지 표기해야 품목이 구분됨
+        const face    = matCode.match(/^FLN-.*-(RF|FF)$/)?.[1];
+        const item    = face ? `FLANGE (WN${face})` : mData.itemDesc || '-';
         const { mat1, mat2 } = _stockMat12(matCode, masterMap);
         const fullDesc = db.bomDesc[matCode] || recDescMap[matCode] || '-';
         const size    = sizeOverride || window.getEffectiveSize(matCode, fullDesc, mData.size1);
