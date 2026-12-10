@@ -102,3 +102,12 @@ Plan: 설계·Vendor MatCode 불일치와 ISO 이름 불일치로 인한 Stock �
 - [x] Piping/Fitting/Others 탭 분리(Others 맨 아래)
 - [x] Piping/Fitting/Valve/Speciality KPI 6장, 상단 배너·페이지 제목 숨김
 - [x] 화면 검증(분리 합계 = 기존 통합, Dashboard 입고율 일치, JS 오류 없음)
+
+## Pipe/Fitting/Others PL 수량 대조 + 0610 EA→M 수정 (2026-12-10)
+Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과 대조하고, 근거가 2개 이상 일치하는 오류만 수정한 뒤 전 화면 반영을 확인.
+- [x] Detail PL ↔ DB 대조 (Invoice·패키지·사양 단위)
+- [x] Pipe EA 등록 전수 조사 (0609 12행, 0610 10행)
+- [x] PDF ↔ DB 대조
+- [x] 백업 후 수정 반영, 건수·합계 검증
+- [x] KPI·전 탭 반영 확인
+- [x] 등록 규칙 문서 갱신, commit

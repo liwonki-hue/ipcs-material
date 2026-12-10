@@ -163,3 +163,11 @@
 ## 2026-12-09 WP304L 반영 / F92 유지 (사용자 결정)
 - CD 라인 Fitting 16행(12키)을 설계팀 원본대로 A403-WP304→WP304L, MatCode SS04→S04L로 변경. master에 `RDE-S04L-D100D060-S10S-BW` 추가. 백업 `scratch/BACKUP_wp304l_rows_*.xlsx`, 스크립트 `scratch/apply_wp304l_20261209.py`.
 - F92(원본) vs F304L(DB) 20키는 **DB 유지**(원본 오기로 판단, 사용자 확인). 원본 BOM 대조의 잔여 차이는 이 20키와 NOZZLE 2EA(Speciality SPRAY NOZZLE로 이미 등록)뿐.
+
+## 2026-12-10 PL 수량 대조
+- Pipe EA 등록은 0609·0610뿐. 1본=6m로 환산(unit M). 다른 Invoice는 M÷6 = PL 본수로 일치.
+- 0610 SBP-001~003: Detail PL의 "DN 250 S-40"은 오기. PDF·0610 `5차` 시트·중량(19.2kg/6m) 모두 DN 25 S-80 → MatCode PIS-CS06-D010-S80-PE로 정정.
+- 0602 LBP-004/006(253/80EA→240/77): Detail PL과 PDF가 일치해 DB 정정.
+- 0554 Insulation Kit(DB 4, PL·PDF 1): BOM 수요가 4EA라 1세트=4개일 가능성 → 4 유지, 사용자 확인 대기.
+- 판단 필요(미수정): F91 893EA(0602-LBP-001, 2026-08-17 사용자 지시로 삭제 보류), 0610 가스켓 24EA 사이즈, 0589 SWAGE 7EA, 0524 TEE 4EA(Detail PL=DB, PDF만 상이).
+- DB가 맞는 것: 0443 FDR-206(350A, 08-18 확인 완료), 0503 PIP-007 60본(중량 일치, PDF 58 오기).
