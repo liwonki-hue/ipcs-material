@@ -265,11 +265,6 @@ ul { list-style: none; }
 #material_status #msPanelSurplus .btn                { font-size: 13px; height: 34px; padding: 4px 12px; }
 
 
-/* Material Issuance(Issue) 탭 글자 크기 (BOM 탭과 통일) */
-#issue .form-group label { font-size: 12px; }
-#issue .form-control     { font-size: 13px; height: 34px; padding: 4px 10px; }
-#issue .btn              { font-size: 13px; height: 34px; padding: 4px 12px; }
-
 /* Shipping / Custom Clearance 탭 글자 크기 */
 #shipping .page-header h1     { font-size: 24px; }
 #shipping .subtitle           { font-size: 14px; }
@@ -287,22 +282,10 @@ ul { list-style: none; }
 /* Material Stock 테이블 전체 가운데 정렬 */
 #stockTable th, #stockTable td { text-align: center !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Material Finding — ISO Drawing 모드 인쇄(A4) */
-.print-header { display: none; }
+/* 인쇄: Packing List 팝업(#plPrintArea)만 보이도록 */
 @media print {
     @page { size: A4 landscape; margin: 12mm; }
     body * { visibility: hidden; }
-    #mfModeIso, #mfModeIso * { visibility: visible; }
-    #mfModeIso { position: absolute; top: 0; left: 0; width: 100%; }
-    #mfModeIso .filter-panel { display: none !important; }
-    #mfModeIso .print-header { display: block !important; margin-bottom: 14px; }
-    #mfModeIso .print-header h2 { margin: 0 0 4px; font-size: 16px; }
-    #mfModeIso .print-header-meta { font-size: 11px; color: #333; }
-    #mfModeIso .data-panel { border: none !important; box-shadow: none !important; margin-bottom: 16px !important; }
-    #mfModeIso .data-panel .panel-header { display: none !important; }
-    #mfModeIso .data-table { font-size: 10px; table-layout: auto !important; }
-    #mfModeIso .data-table th, #mfModeIso .data-table td { padding: 3px 5px; overflow: visible !important; white-space: normal !important; }
-    #mfModeIso .table-responsive { overflow: visible !important; }
 }
 
 
@@ -341,10 +324,6 @@ ul { list-style: none; }
 #plTable col:nth-child(3), #plTable tr > :nth-child(3),
 #fitTable col:nth-child(3), #fitTable tr > :nth-child(3),
 #othTable col:nth-child(3), #othTable tr > :nth-child(3) { display: none; }
-
-/* Material Finding 필터 줄은 한 줄 유지 — 필터가 내용 폭 때문에 밀려 줄바꿈/넘침이 생기지 않도록 축소 허용 */
-#mfModeIso .filter-panel .form-group, #mfModeSupport .filter-panel .form-group { min-width: 0; }
-#mfModeIso .filter-panel select, #mfModeSupport .filter-panel select { text-overflow: ellipsis; }
 
 #rptIsoTable th { text-align: center; }
 #rptTable th, #rptSummaryTable th { text-align: center; }

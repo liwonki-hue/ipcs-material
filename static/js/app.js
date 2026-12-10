@@ -16,7 +16,6 @@ let db = {
     matCodeMaster: [],
     bom: [],           // bom_agg: aggregated by matCode+category+system
     bomIsoList: [],    // bom_iso_list: distinct system+iso_dwg_no pairs for dropdowns
-    isoBoreMap: {},    // iso_dwg_no → Set('Small'|'Large') — line_no 기반 Bore 필터/드롭다운 연동용
     bomDesc: {},       // bom_desc view: matCode → full_description (BOM 설계 원문)
     bomTagMap: {},     // bom_detail: tag → {matCode, fullDescription, lineNo, iso_dwg_no} (NULL matCode 입고 레코드 매칭용)
     specialityItems: [], // Speciality category distinct items (mat_code NULL → desc 기반)
@@ -373,14 +372,6 @@ window.extractSizeFromLineNo = function(lineNo) {
     return m ? m[1] + '"' : '-';
 };
 
-// Line No 앞자리 사이즈로 Bore 판정: 2" 이하 Small, 그 외(2.5" 이상) Large
-window.getBoreFromLineNo = function(lineNo) {
-    const sizeStr = window.extractSizeFromLineNo(lineNo);
-    if (!sizeStr || sizeStr === '-') return null;
-    const inch = parseFloat(sizeStr);
-    return isNaN(inch) ? null : (inch <= 2 ? 'Small' : 'Large');
-};
-
 // TAG 정보로부터 사이즈 추출: lineNo → description → item 기본값 순으로 폴백
 // buildRecvMaps, issMap, stockGetSizesForCatItem 에서 공통 사용
 window.getSizeFromTagInfo = function(tagInfo) {
@@ -465,34 +456,6 @@ async function fetchAllRows(tableName) {
     return allData;
 }
 
-// bom 테이블 전체를 iso_dwg_no/line_no만 가볍게 스캔해 ISO → Bore(Small/Large) 매핑 구성
-// (ISO Drawing 검색창의 Bore 연동 드롭다운용 — bom_iso_list 뷰에는 line_no가 없어 별도 조회)
-// 병렬 요청은 Supabase 커넥션이 몰려 500 에러 및 일부 페이지 누락(불완전한 매핑)을 유발함을 확인했음.
-// 순차 조회 + 페이지별 재시도로 느리더라도 완전하고 정확한 매핑을 보장 (Material Finding 탭 진입 시 1회만 실행)
-async function fetchIsoBoreMap() {
-    const map = {};
-    let from = 0, step = 5000, hasMore = true, ok = true;
-    while (hasMore) {
-        let data = null, error = null;
-        for (let attempt = 0; attempt < 3 && !data; attempt++) {
-            const res = await supabaseClient.from('bom').select('iso_dwg_no,line_no').range(from, from + step - 1);
-            data = res.data; error = res.error;
-            if (error) console.warn(`fetchIsoBoreMap retry (attempt ${attempt + 1}) at offset ${from}:`, error.message);
-        }
-        if (error && !data) { console.error('fetchIsoBoreMap gave up at offset', from, error); ok = false; break; }
-        if (!data || data.length === 0) { hasMore = false; break; }
-        data.forEach(r => {
-            const bore = window.getBoreFromLineNo(r.line_no);
-            if (!bore || !r.iso_dwg_no) return;
-            if (!map[r.iso_dwg_no]) map[r.iso_dwg_no] = new Set();
-            map[r.iso_dwg_no].add(bore);
-        });
-        from += step;
-        if (data.length < step) hasMore = false;
-    }
-    return { map, ok };
-}
-
 async function syncFromSupabase() {
     if (!supabaseClient) return;
     
@@ -507,7 +470,6 @@ async function syncFromSupabase() {
             fetchWithRetry(() => supabaseClient.from('bom_detail').select('full_description').eq('category', 'Speciality').not('full_description', 'is', null).limit(1000), 'bom_detail(Speciality desc)').then(r => r.data || []),
             fetchWithRetry(() => supabaseClient.from('bom_detail').select('tag,mat_code,full_description,line_no,iso_dwg_no,mat1,mat2').not('tag', 'is', null).limit(10000), 'bom_detail(tag map)').then(r => r.data || [])
         ]);
-        // isoBoreMap은 bom 테이블 전체 스캔이 필요해 무거움 — Material Finding 탭 진입 시 지연 로딩(loadIsoBoreMapOnce)
 
         if (matMasterRaw.length > 0) {
             db.matCodeMaster = matMasterRaw.map(m => ({
@@ -675,7 +637,6 @@ function initNavigation() {
         if (section) section.classList.add('active');
 
         if(targetId === 'dashboard') updateDashboard();
-        if(targetId === 'issue') renderIssueOptions();
         if(targetId === 'piping_bom') { initBomTabs(); renderActiveBomTab(); }
         if(targetId === 'receiving') { initReceivingTabs(); renderActiveReceivingTab(); }
         if(targetId === 'shipping') initShipping();
@@ -796,7 +757,7 @@ function updateDashboard() {
 }
 
 // ISO별 자재 확보 현황 Excel — v_iso_stage_status 뷰는 프로젝트 전체 입고량을 ISO마다 각자 다 쓸 수 있는
-// 것처럼 계산해 여러 ISO가 같은 자재를 나눠 써야 할 때 준비도가 과대 표시됨. 여기서는 Material Finding FIFO와
+// 것처럼 계산해 여러 ISO가 같은 자재를 나눠 써야 할 때 준비도가 과대 표시됨. 여기서는 FIFO 배분과
 // 같은 순서(시공 우선순위 System → ISO 이름)로 실제 입고량을 앞 ISO부터 배분해, 배분 후에도 전 라인이
 // 충족되는 ISO만 Ready로 판정한다. Valve/Speciality(mat_code 없음)는 Tag 입고 여부로 판정.
 async function exportMaterialReadyIso() {
@@ -1926,7 +1887,7 @@ async function loadSupportReceivingRows() {
 
 
 // 시공 우선순위: CCW → RW → SW → FG → HW → AS → FO 순, 그 외 System은 전부 그 다음(동순위)
-// Material Finding FIFO 배분 · Shortage의 Need System · Material-Ready ISO 목록이 공유
+// Shortage의 Need System · Material-Ready ISO 목록이 공유
 const SYSTEM_PRIORITY = ['CCW', 'RW', 'SW', 'FG', 'HW', 'AS', 'FO'];
 function systemRank(sys) {
     const idx = SYSTEM_PRIORITY.indexOf((sys || '').trim().toUpperCase());
@@ -2239,12 +2200,6 @@ function _dhRenderTable(key, columns) {
     }
     const editable = DH_EDITABLE_FIELDS[key] || new Set();
     tbody.innerHTML = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(r => `<tr data-dh-tag="${r.tag || ''}">${columns.map(c => {
-        if (c.key === 'action') {
-            const iso = r.iso;
-            return (iso && iso !== '-')
-                ? `<td style="text-align:center;"><button class="btn btn-outline dh-search-iso" data-iso="${iso}" style="font-size:11px;padding:2px 10px;height:26px;">🔍 Search</button></td>`
-                : `<td style="text-align:center;color:#aaa;">-</td>`;
-        }
         const val = r[c.key] ?? '';
         if (editable.has(c.key)) {
             const safeVal = esc(val);
@@ -2253,20 +2208,6 @@ function _dhRenderTable(key, columns) {
         return `<td style="text-align:center;">${esc(val)}</td>`;
     }).join('')}</tr>`).join('');
 }
-
-// Data Health 상세 표의 "🔍 Search" 버튼 → Material Finding(ISO 모드)으로 이동해 해당 ISO를 바로 조회
-// (Excel 왕복 없이 이 Tag가 실제로 다른 이름으로 입고됐는지 웹에서 바로 확인할 수 있게 함)
-document.addEventListener('click', (e) => {
-    const btn = e.target.closest('.dh-search-iso');
-    if (!btn) return;
-    const iso = btn.dataset.iso;
-    window.showSection('issue');
-    const isoModeBtn = document.querySelector('.mf-mode-btn[data-mode="iso"]');
-    if (isoModeBtn && !isoModeBtn.classList.contains('active')) isoModeBtn.click();
-    const isoInput = document.getElementById('issueIsoSearch');
-    if (isoInput) isoInput.value = iso;
-    document.getElementById('btnFilterIssue')?.click();
-});
 
 // Data Health ISO Drawing/Item 셀 클릭 → 인라인 입력폼으로 전환 (Excel 왕복 없이 BOM 값을 바로 고침)
 document.addEventListener('click', (e) => {
@@ -2349,7 +2290,7 @@ function _dhToggle(key, columns) {
 }
 
 const DH_COLUMNS = {
-    valve:   [{header:'ISO Drawing',key:'iso'},{header:'Tag',key:'tag'},{header:'Category',key:'category'},{header:'Item',key:'item'},{header:'Action',key:'action'}],
+    valve:   [{header:'ISO Drawing',key:'iso'},{header:'Tag',key:'tag'},{header:'Category',key:'category'},{header:'Item',key:'item'}],
     support: [{header:'Support Tag',key:'supportTag'},{header:'System',key:'system'},{header:'ISO Drawing',key:'iso'},{header:'Type',key:'type'},{header:'Item',key:'item'},{header:'Matl',key:'matl'},{header:'Size/Type',key:'sizeOrType'},{header:'Qty',key:'qty'}],
     bucket:  [{header:'Tag',key:'tag'},{header:'Category',key:'category'},{header:'PKG NO',key:'plNo'},{header:'Description',key:'desc'}],
     newmat:  [{header:'MatCode',key:'matCode'},{header:'Category',key:'category'},{header:'Description',key:'desc'},{header:'Qty',key:'qty'}],
@@ -5008,149 +4949,6 @@ function paintSupportBulkTable() {
     tbody.innerHTML = rowsHtml.join('');
 }
 
-// --- 5. Material Issue (ISO/MR Table) ---
-let _isoBoreMapPromise = null; // Material Finding 탭 최초 진입 시에만 1회 지연 로딩(무거운 bom 전체 스캔)
-function loadIsoBoreMapOnce() {
-    if (!_isoBoreMapPromise) {
-        _isoBoreMapPromise = fetchIsoBoreMap().then(({ map, ok }) => {
-            db.isoBoreMap = map;
-            if (!ok) _isoBoreMapPromise = null; // 재시도 다 실패했으면 캐싱하지 않아야 다음 진입 시 재시도됨
-            return map;
-        });
-    }
-    return _isoBoreMapPromise;
-}
-
-function renderIssueOptions() {
-    const sysSelect = document.getElementById('issueSystemFilter');
-
-    // Sort systems
-    const systemsMap = {};
-    db.bom.forEach(b => {
-        let sys = b.system ? b.system.trim() : null;
-        if (sys && sys !== 'Unassigned') systemsMap[sys] = true;
-    });
-
-    const systems = Object.keys(systemsMap).sort();
-    let sysHtml = '<option value="All">All Systems</option>';
-    systems.forEach(s => sysHtml += `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`);
-    sysSelect.innerHTML = sysHtml;
-
-    updateIsoDropdown();
-    // Bore 매핑은 비동기로 채워지므로, 로딩 완료 후 System/Bore 연동 드롭다운을 다시 갱신
-    loadIsoBoreMapOnce().then(() => updateIsoDropdown());
-}
-
-window.updateIsoDropdown = function() {
-    const sysSelect = document.getElementById('issueSystemFilter');
-    const boreSelect = document.getElementById('issueBoreFilter');
-    const isoDatalist = document.getElementById('isoDatalist');
-    if (!isoDatalist) return;
-
-    let sys = sysSelect ? sysSelect.value : 'All';
-    let bore = boreSelect ? boreSelect.value : 'All';
-
-    const isosMap = {};
-    db.bomIsoList.forEach(r => {
-        let matchSys = (sys === 'All' || (r.system || '').trim() === sys);
-        let matchBore = (bore === 'All' || (db.isoBoreMap[r.iso] && db.isoBoreMap[r.iso].has(bore)));
-        if (matchSys && matchBore && r.iso && r.iso !== 'Unassigned') isosMap[r.iso] = true;
-    });
-
-    const isos = Object.keys(isosMap).sort();
-    let datalistHtml = '<option value="All">';
-    isos.forEach(iso => {
-        datalistHtml += `<option value="${iso.replace(/"/g, '&quot;')}">`;
-    });
-    isoDatalist.innerHTML = datalistHtml;
-
-    const isoDropdown = document.getElementById('issueIsoDropdownFilter');
-    if (isoDropdown) {
-        let dropdownHtml = '<option value="All">All ISOs</option>';
-        isos.forEach(iso => {
-            const safeIso = iso.replace(/"/g, '&quot;');
-            dropdownHtml += `<option value="${safeIso}">${safeIso}</option>`;
-        });
-        isoDropdown.innerHTML = dropdownHtml;
-    }
-}
-
-
-// Material Finding 공용: Received와 ISO 시공 상태(st)로 Installed / Ongoing / In Stock 수량과 Status 셀 생성
-// (Material Status와 같은 규칙: Installed·Ongoing은 ISO 상태에 따라 라인 BOM 수량 전체, In Stock = Received − (Installed + Ongoing))
-// checkShort: Joint Master 실적이 있는 Pipe/Fitting/Others만 true — Valve/Speciality/Support는 ISO 용접 상태로 추정한 값이라
-// 시공 중인데 미입고여도 모순이 아니므로 Check 없이 ISO 상태 그대로 표시(Material Status와 같은 규칙)
-function mfStatusCells(qty, rec, st, digits, checkShort) {
-    const inst = st === 'Installed' ? qty : 0, ong = st === 'Ongoing' ? qty : 0;
-    const stock = Math.max(0, rec - (inst + ong));
-    const full = rec >= qty - 0.001;
-    let label, cls, bg = '', tip = '';
-    if (inst > 0 || ong > 0) {
-        if (full || !checkShort) { label = inst > 0 ? 'Installed' : 'Ongoing'; cls = inst > 0 ? 'info' : 'warn'; bg = inst > 0 ? '#e8f1fb' : '#fff8e1'; }
-        else { label = 'Check'; cls = 'err'; bg = '#fdecea'; tip = ' title="Installed/Ongoing in Joint Master but received quantity is less than BOM"'; }
-    } else if (full) { label = 'In Stock'; cls = 'ok'; bg = '#f1f8e9'; }
-    else if (rec > 0) { label = 'Partial'; cls = 'warn'; bg = '#fff3e0'; }
-    else { label = 'Not Received'; cls = ''; }
-    const f = v => v.toFixed(digits);
-    const num = (v, color) => `<td style="text-align:center;color:${v > 0 ? color : '#999'};">${f(v)}</td>`;
-    const badge = cls ? `<span class="status-badge ${cls}"${tip}>${label}</span>` : `<span style="color:#999;font-size:11px;">${label}</span>`;
-    return { bg, html: `${num(rec, '#222')}${num(inst, '#1565c0')}${num(ong, '#a86400')}
-                    <td style="text-align:center;"><strong style="color:${stock > 0 ? '#1c7a4a' : '#999'};">${f(stock)}</strong></td>
-                    <td style="text-align:center;">${badge}</td>` };
-}
-
-// 화면 표(#id)의 헤더/본문을 배열로 — Export·Print가 화면에 보이는 그대로를 사용 (안내용 colspan 행은 제외)
-function mfTableData(tableId) {
-    const t = document.getElementById(tableId);
-    const head = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim());
-    const rows = [...t.querySelectorAll('tbody tr')].filter(tr => tr.children.length === head.length)
-        .map(tr => [...tr.children].map(td => td.textContent.trim().replace(/\s+/g, ' ')));
-    return { head, rows };
-}
-function mfExportTable(tableId, sheetName, filePrefix) {
-    const { head, rows } = mfTableData(tableId);
-    if (!rows.length) return;
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head, ...rows]), sheetName);
-    XLSX.writeFile(wb, `${filePrefix}_${new Date().toISOString().split('T')[0]}.xlsx`);
-}
-
-let _supportTagDatalistLoaded = false;
-async function loadSupportTagDatalist() {
-    if (_supportTagDatalistLoaded) return;
-    const tagSel = document.getElementById('mfSupportTagFilter');
-    const sysSel = document.getElementById('mfSupportSystemFilter');
-    const itemSel = document.getElementById('mfSupportItemFilter');
-    const matlSel = document.getElementById('mfSupportMatlFilter');
-    if (!tagSel || !supabaseClient) return;
-    // support_bom은 15,000+행이라 PostgREST 서버 기본 row cap(10,000)에 걸림 -> range로 청크 분할 조회
-    let data = [], from = 0;
-    const CHUNK = 5000;
-    while (true) {
-        const { data: chunk, error } = await supabaseClient.from('support_bom')
-            .select('system, support_tag, item, matl').not('support_tag', 'is', null).range(from, from + CHUNK - 1);
-        if (error) { console.error('loadSupportTagDatalist failed:', error); return; }
-        data = data.concat(chunk || []);
-        if (!chunk || chunk.length < CHUNK) break;
-        from += CHUNK;
-    }
-    const tags = [...new Set(data.map(r => r.support_tag).filter(Boolean))].sort();
-    tagSel.innerHTML = '<option value="All">All Support Tags</option>' + tags.map(t => `<option value="${t.replace(/"/g, '&quot;')}">${t}</option>`).join('');
-    if (sysSel) {
-        const systems = [...new Set(data.map(r => r.system).filter(Boolean))].sort();
-        sysSel.innerHTML = '<option value="All">All Systems</option>' + systems.map(s => `<option value="${s}">${s}</option>`).join('');
-    }
-    if (itemSel) {
-        const items = [...new Set(data.map(r => r.item).filter(Boolean))].sort();
-        itemSel.innerHTML = '<option value="All">All Items</option>' + items.map(i => `<option value="${i.replace(/"/g, '&quot;')}">${i}</option>`).join('');
-    }
-    if (matlSel) {
-        const matls = [...new Set(data.map(r => r.matl).filter(Boolean))].sort();
-        matlSel.innerHTML = '<option value="All">All Materials</option>' + matls.map(m => `<option value="${m.replace(/"/g, '&quot;')}">${m}</option>`).join('');
-    }
-    _supportTagDatalistLoaded = true;
-}
-
 function attachEventListeners() {
     // BOM Filter Button
     const btnFilterBom = document.getElementById('btnFilterBom');
@@ -5534,437 +5332,6 @@ function attachEventListeners() {
             _writeRecvExcel(rows, 'Speciality', `Speciality_Receiving_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
         });
     }
-
-    const sysSelect = document.getElementById('issueSystemFilter');
-    if (sysSelect) {
-        sysSelect.addEventListener('change', updateIsoDropdown);
-    }
-    const boreSelect = document.getElementById('issueBoreFilter');
-    if (boreSelect) {
-        boreSelect.addEventListener('change', updateIsoDropdown);
-    }
-    const isoDropdownFilter = document.getElementById('issueIsoDropdownFilter');
-    if (isoDropdownFilter) {
-        // System/Bore로 좁혀진 목록에서 ISO를 정확히 선택 → 검색창에 반영하고 바로 조회
-        isoDropdownFilter.addEventListener('change', function() {
-            const isoSearch = document.getElementById('issueIsoSearch');
-            if (isoSearch) isoSearch.value = this.value === 'All' ? '' : this.value;
-            document.getElementById('btnFilterIssue')?.click();
-        });
-    }
-
-    const isoSearchInput = document.getElementById('issueIsoSearch');
-    if (isoSearchInput) {
-        isoSearchInput.addEventListener('focus', function() {
-            this.value = ''; // Auto-clear to show all suggestions
-        });
-
-        // Auto-search: triggers Search BOM when ISO is selected from datalist or Enter is pressed
-        let isoAutoSearchTimer = null;
-        isoSearchInput.addEventListener('input', function() {
-            clearTimeout(isoAutoSearchTimer);
-            const val = this.value.trim();
-            // Immediately search if value exactly matches a datalist option
-            const datalist = document.getElementById('isoDatalist');
-            const options = datalist ? Array.from(datalist.options).map(o => o.value) : [];
-            if (options.includes(val)) {
-                document.getElementById('btnFilterIssue')?.click();
-            }
-        });
-        isoSearchInput.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                document.getElementById('btnFilterIssue')?.click();
-            }
-        });
-    }
-
-    const btnFilterIssue = document.getElementById('btnFilterIssue');
-    if (btnFilterIssue) {
-        // Item/Size 드롭박스 동적 갱신
-        setupCatItemSize(
-            document.getElementById('issueCategoryFilter'),
-            document.getElementById('issueItemFilter'),
-            document.getElementById('issueSizeFilter'),
-            getBomItemsForCat, getBomSizesForCatItem, 'All'
-        );
-
-        document.getElementById('btnPrintIso')?.addEventListener('click', () => window.print());
-
-        btnFilterIssue.addEventListener('click', async () => {
-            let sys = document.getElementById('issueSystemFilter')?.value || 'All';
-            let iso = (document.getElementById('issueIsoSearch')?.value || '').trim();
-            let boreFilter = document.getElementById('issueBoreFilter')?.value || 'All';
-            let categoryFilter = document.getElementById('issueCategoryFilter')?.value || 'All';
-            let itemFilter = document.getElementById('issueItemFilter')?.value || 'All';
-            let sizeFilter = document.getElementById('issueSizeFilter')?.value || 'All';
-
-            // 인쇄 시 필터 패널이 안 보이므로, 표별 인쇄 전용 타이틀에 ISO Drawing No/출력일자만 남겨둠
-            const printedAt = new Date().toLocaleString();
-            const printMeta = `<div class="print-header-meta">ISO Drawing No: <strong>${iso || 'All'}</strong> &nbsp;|&nbsp; Printed: <strong>${printedAt}</strong></div>`;
-            const printHeaderPiping = document.getElementById('printHeaderPiping');
-            if (printHeaderPiping) printHeaderPiping.innerHTML = `<h2>Piping Material List</h2>${printMeta}`;
-
-            let tbody = document.querySelector('#issueTable tbody');
-            tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;padding:16px;color:#888;">Loading...</td></tr>';
-
-            // When ISO is specified: load all materials (no limit)
-            // Without ISO: limit to 200 items
-            let query = supabaseClient.from('bom')
-                .select('mat_code, iso_dwg_no, full_description, uom, qty, system, line_no, tag, category')
-                .order('iso_dwg_no');
-
-            if (sys !== 'All') query = query.eq('system', sys);
-            if (iso && iso !== 'All') {
-                query = query.eq('iso_dwg_no', iso);
-            } else {
-                query = query.limit(200);
-            }
-
-            const { data: bomRows, error } = await query;
-            if (error) {
-                tbody.innerHTML = `<tr><td colspan="13" style="color:red;text-align:center;">Error: ${error.message}</td></tr>`;
-                return;
-            }
-
-            if (!bomRows || bomRows.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;">No BOM materials found for the selected ISO Drawing.</td></tr>';
-                return;
-            }
-
-            // PKG 단위 원자료(matCode → {pkgNo: qty}) — Received/Installed/Ongoing/In Stock/Packing List 컬럼 공통 소스
-            const pkgBreakdown = buildPkgBreakdown(isCountableReceiving);
-            // ISO 시공 상태(Joint Master 용접 기준: 전체 완료=Installed, 일부=Ongoing) — 실패해도 화면은 계속 표시(상태만 비움)
-            const isoStat = await ensureIsoInstallStatus().catch(e => { console.error('ISO install status 로드 실패:', e); return {}; });
-
-            const singleIso = !!(iso && iso !== 'All');
-
-            // Valve/Speciality는 MatCode가 없어(mat_code=NULL) 위 pkgBreakdown에 잡히지 않으므로
-            // 이 ISO 안의 Tag 목록으로 Receiving을 직접 매칭해 별도로 PKG 맵을 구성 (Tag당 QTY=1 구조)
-            const tagPkgMap = {}; // tag(upper) -> { pkgNo: qty }
-            const isoTagSet = new Set(
-                bomRows.filter(b => !b.mat_code && b.tag && (b.category === 'Valve' || b.category === 'Speciality'))
-                    .map(b => b.tag.toUpperCase())
-            );
-            if (isoTagSet.size > 0) {
-                db.receiving.forEach(r => {
-                    if ((r.category !== 'Valve' && r.category !== 'Speciality') || !r.tag || r.tag === '-') return;
-                    if (!isCountableReceiving(r)) return;
-                    const key = r.tag.toUpperCase();
-                    if (!isoTagSet.has(key)) return;
-                    if (!tagPkgMap[key]) tagPkgMap[key] = {};
-                    tagPkgMap[key][r.plNo] = (tagPkgMap[key][r.plNo] || 0) + (r.qty || 0);
-                });
-            }
-
-            // FIFO 배분은 ISO Drawing 한 장을 특정했을 때만 의미가 있고 계산 비용도 저렴함(해당 ISO의
-            // 소수 MatCode만 조회). ISO 미지정(전체 브라우징) 상태에서는 최대 200건에 걸친 모든 MatCode를
-            // 대상으로 전체 수요를 조회해야 해서 매우 비싸므로, 이 경우는 FIFO 없이 전체 재고 기준으로만 표시
-            const useFifo = !!(iso && iso !== 'All');
-
-            // FIFO 배분: 같은 MatCode를 쓰는 다른 ISO들이 시공 순서(System 우선순위)대로 먼저 PKG를 선점한다고
-            // 가정하고, 이 라인이 실제로 받게 될 PKG 구간(우선순위 오프셋)을 계산하기 위해 전체 수요를 조회
-            const fifoMatCodes = useFifo
-                ? [...new Set(bomRows.map(b => (b.mat_code || '').trim().toUpperCase()).filter(m => m && m !== 'NONE'))]
-                : [];
-            const demandByMat = {}; // matCode → { "system::iso": { system, iso, qty } }
-            if (fifoMatCodes.length) {
-                // 흔한 MatCode(예: 1" 소구경 배관)는 project 전체에서 수천 건씩 나와 PostgREST 기본 1000행
-                // 캡에 걸릴 수 있으므로 range로 청크 분할 조회
-                let demandRows = [];
-                let dFrom = 0;
-                const dStep = 1000;
-                while (true) {
-                    const { data: chunk, error: demandErr } = await supabaseClient.from('bom')
-                        .select('mat_code, iso_dwg_no, qty, system')
-                        .in('mat_code', fifoMatCodes)
-                        .range(dFrom, dFrom + dStep - 1);
-                    if (demandErr) { console.error('FIFO demand 조회 실패:', demandErr); break; }
-                    demandRows = demandRows.concat(chunk || []);
-                    if (!chunk || chunk.length < dStep) break;
-                    dFrom += dStep;
-                }
-                (demandRows || []).forEach(d => {
-                    const m = (d.mat_code || '').trim().toUpperCase();
-                    if (!demandByMat[m]) demandByMat[m] = {};
-                    const key = `${d.system || ''}::${d.iso_dwg_no}`;
-                    if (!demandByMat[m][key]) demandByMat[m][key] = { system: d.system || '', iso: d.iso_dwg_no, qty: 0 };
-                    demandByMat[m][key].qty += (parseFloat(d.qty) || 0);
-                });
-            }
-            // 시공 우선순위(SYSTEM_PRIORITY/systemRank, 모듈 공용) 순으로 먼저 배분
-            // 같은 System 순위 내에서는 ISO Drawing 이름 오름차순으로 비교
-            // 이미 설치(Installed)·시공 중(Ongoing)인 ISO는 실제로 자재를 먼저 소진했으므로 가장 먼저 배분하고, 나머지는 시공 우선순위
-            const instRank = isoName => { const st = isoStat[isoName]; return st === 'Installed' ? 0 : st === 'Ongoing' ? 1 : 2; };
-            const isBeforeTarget = (system, isoName, targetSystem, targetIso) => {
-                const i1 = instRank(isoName), i2 = instRank(targetIso);
-                if (i1 !== i2) return i1 < i2;
-                const r1 = systemRank(system), r2 = systemRank(targetSystem);
-                if (r1 !== r2) return r1 < r2;
-                return isoName < targetIso;
-            };
-            const priorDemandFor = (mat, targetIso, targetSystem) => {
-                const demandMap = demandByMat[mat];
-                if (!demandMap) return 0;
-                let prior = 0;
-                Object.values(demandMap).forEach(entry => {
-                    if (entry.iso && isBeforeTarget(entry.system, entry.iso, targetSystem, targetIso)) prior += entry.qty;
-                });
-                return prior;
-            };
-            const matRunningConsumed = {}; // 같은 ISO 내 동일 MatCode 라인이 여러 개일 때 순차 소진 추적
-
-            // Category color map
-            const catColors = {
-                'Pipe': '#1565c0', 'Fitting': '#1c7a4a', 'Valve': '#e65100',
-                'Speciality': '#6a1b9a', 'Others': '#546e7a'
-            };
-
-            // 카테고리 정렬: Pipe → Fitting → Valve → Speciality → Others
-            const CAT_ORDER = { 'Pipe': 1, 'Fitting': 2, 'Valve': 3, 'Speciality': 4, 'Others': 5 };
-            bomRows.sort((a, b) => {
-                const ca = CAT_ORDER[window.getCategory(a.full_description, a.mat_code)] || 9;
-                const cb = CAT_ORDER[window.getCategory(b.full_description, b.mat_code)] || 9;
-                return ca - cb;
-            });
-
-            let htmlString = '';
-
-            const lineQtyCells = (qty, rec, iso, isTag) => mfStatusCells(qty, rec, isoStat[iso] || '', 2, !isTag);
-
-            // MatCode가 없는 Valve/Speciality Tag 행 렌더링 — FIFO(matCode 기반) 대신 Tag 1:1 매칭 사용
-            const renderTagBasedIsoRow = (b) => {
-                const category = b.category;
-                if (categoryFilter !== 'All' && category !== categoryFilter) return;
-
-                const item = window.extractItemFromDesc(b.full_description || '');
-                if (itemFilter !== 'All' && item !== itemFilter) return;
-
-                const size = category === 'Valve'
-                    ? (window.extractDnSizeFromDesc(b.full_description) || '-')
-                    : (window.parseSpecialityDesc(b.full_description).size || '-');
-                if (sizeFilter !== 'All' && size !== sizeFilter) return;
-
-                if (boreFilter !== 'All' && window.getBoreFromLineNo(b.line_no) !== boreFilter) return;
-
-                const qty = parseFloat(b.qty) || 0;
-                const pkgMap = tagPkgMap[b.tag.toUpperCase()] || {};
-                const receivedQty = Object.values(pkgMap).reduce((a, q) => a + q, 0);
-                const safeDesc = (b.full_description || '-').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-                const catColor = catColors[category] || '#546e7a';
-                const cells = lineQtyCells(qty, receivedQty, b.iso_dwg_no, true);
-
-                htmlString += `<tr style="${cells.bg ? 'background:' + cells.bg + ';' : ''}">
-                    <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
-                    <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${b.iso_dwg_no||''}">${b.iso_dwg_no || '-'}</td>
-                    <td style="text-align:center;"><span style="font-size:11px;font-weight:600;color:${catColor};background:${catColor}18;padding:2px 7px;border-radius:10px;white-space:nowrap;">${category}</span></td>
-                    <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${b.tag}"><strong>${b.tag}</strong> <span style="font-size:9px;color:#888;">(Tag)</span></td>
-                    <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${safeDesc}">${safeDesc.length > 40 ? safeDesc.substring(0,40)+'...' : safeDesc}</td>
-                    <td style="text-align:center;">${b.uom || 'EA'}</td>
-                    <td style="text-align:center;">${qty.toFixed(2)}</td>
-                    ${cells.html}
-                    <td style="text-align:left;font-size:11px;line-height:1.6;">${renderPkgListCell(pkgMap)}</td>
-                </tr>`;
-            };
-
-            bomRows.forEach(b => {
-                let mat = (b.mat_code || '').trim().toUpperCase();
-                if (!mat || mat === 'NONE') {
-                    // MatCode가 없는 Valve/Speciality는 Tag 기준으로 별도 렌더링 (FIFO 대신 Tag 1:1 매칭)
-                    if (b.tag && (b.category === 'Valve' || b.category === 'Speciality')) {
-                        renderTagBasedIsoRow(b);
-                    }
-                    return;
-                }
-
-                let category = window.getCategory(b.full_description, mat);
-                let qty = parseFloat(b.qty) || 0;
-
-                // FIFO 슬라이스 계산 — 필터 적용 여부와 무관하게 항상 선점 순서를 진행시켜야 함
-                // (All 모드에서는 한 번의 조회에 여러 ISO가 섞이므로, 같은 ISO 내 누적만 반영하도록 mat+iso로 키 분리)
-                let fifoPkgMap;
-                if (useFifo) {
-                    const consumeKey = `${mat}::${b.iso_dwg_no}`;
-                    const priorQty = priorDemandFor(mat, b.iso_dwg_no, b.system) + (matRunningConsumed[consumeKey] || 0);
-                    fifoPkgMap = computeFifoPkgSlice(pkgBreakdown[mat] || {}, priorQty, qty);
-                    matRunningConsumed[consumeKey] = (matRunningConsumed[consumeKey] || 0) + qty;
-                } else {
-                    // ISO 미지정 브라우징 모드: FIFO 없이 MatCode 전체 재고를 그대로 보여줌(참고용)
-                    fifoPkgMap = pkgBreakdown[mat] || {};
-                }
-
-                // Apply category filter
-                if (categoryFilter !== 'All' && category !== categoryFilter) return;
-
-                // Apply item filter
-                if (itemFilter !== 'All') {
-                    const itemFromMat = window.extractItemFromMatCode(mat);
-                    const item = (itemFromMat && itemFromMat !== '-') ? itemFromMat : window.extractItemFromDesc(b.full_description || '');
-                    if (item !== itemFilter) return;
-                }
-
-                // Apply size filter
-                if (sizeFilter !== 'All') {
-                    const size = window.extractSizeFromMatCode(mat);
-                    if (size !== sizeFilter) return;
-                }
-
-                // Apply bore filter (Line No 앞자리 사이즈 기준: 2" 이하 Small, 그 외 Large)
-                if (boreFilter !== 'All' && window.getBoreFromLineNo(b.line_no) !== boreFilter) return;
-
-                // RECEIVED/INSTALLED/ONGOING/IN STOCK: 전체 MatCode 합계가 아니라 이 라인에 FIFO로 배분된 양 기준
-                const totalRecAllProject = Object.values(pkgBreakdown[mat] || {}).reduce((a, b2) => a + b2, 0);
-                const receivedQty = Object.values(fifoPkgMap).reduce((a, q) => a + q, 0);
-                let safeDesc = (b.full_description || '-').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-                let catColor = catColors[category] || '#546e7a';
-
-                const cells = lineQtyCells(qty, receivedQty, b.iso_dwg_no);
-
-                htmlString += `<tr style="${cells.bg ? 'background:' + cells.bg + ';' : ''}">
-                    <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
-                    <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${b.iso_dwg_no||''}">${b.iso_dwg_no || '-'}</td>
-                    <td style="text-align:center;"><span style="font-size:11px;font-weight:600;color:${catColor};background:${catColor}18;padding:2px 7px;border-radius:10px;white-space:nowrap;">${category}</span></td>
-                    <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" >-</td>
-                    <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${safeDesc}">${safeDesc.length > 40 ? safeDesc.substring(0,40)+'...' : safeDesc}</td>
-                    <td style="text-align:center;">${b.uom || 'EA'}</td>
-                    <td style="text-align:center;">${qty.toFixed(2)}</td>
-                    ${cells.html.replace('<td style="text-align:center;color:#222;">', `<td style="text-align:center;color:#222;" title="Total received across project: ${totalRecAllProject.toFixed(2)}">`)}
-                    <td style="text-align:left;font-size:11px;line-height:1.6;">${renderPkgListCell(fifoPkgMap)}</td>
-                </tr>`;
-            });
-
-            tbody.innerHTML = htmlString || `<tr><td colspan="13" style="text-align:center;color:#888;">No BOM materials found for the selected ISO Drawing.</td></tr>`;
-
-            if (!iso || iso === 'All') {
-                tbody.innerHTML += `<tr><td colspan="13" style="text-align:center;color:var(--color-warning);font-size:11px;padding:8px;">
-                    <i class="fas fa-info-circle"></i> Specify an ISO Drawing to view all materials for that drawing.</td></tr>`;
-            }
-        });
-    }
-
-    // Support Material 탭 공용: support_bom + support_receiving을 조합해 BOM/Received/Stock/PKG 렌더링
-    // system/iso/tag/type/item — 넘어온 값들을 전부 AND로 조합(값이 'All'/빈문자열이면 그 조건은 생략)
-    async function fetchAndRenderSupportRows({ system, iso, tag, typeFilter, item, matl, tbodyEl, emptyMsg }) {
-        tbodyEl.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#aaa;padding:12px;">Loading...</td></tr>';
-
-        let query = supabaseClient.from('support_bom')
-            .select('system, iso_dwg_no, support_tag, type, item, matl, size_or_type, qty, part_no');
-
-        if (system && system !== 'All') query = query.eq('system', system);
-        if (iso) {
-            // ISO Drawing은 "베이스도면번호-시트번호" 구조라 Support가 세트 내 다른 시트에만 등록된 경우가 흔함
-            // (예: CCP-W-B028-PI-140-AS-002-2 검색해도 -002-5에 있는 Support까지 같은 세트로 간주해 조회)
-            const m = iso.match(/^(.*)-(\d+)$/);
-            query = m ? query.ilike('iso_dwg_no', `${m[1]}-%`) : query.eq('iso_dwg_no', iso);
-        }
-        if (tag && tag !== 'All') query = query.eq('support_tag', tag);
-        if (typeFilter === 'SPECIAL') query = query.eq('type', 'SPECIAL');
-        else if (typeFilter && typeFilter !== 'All') query = query.ilike('type', `(${typeFilter}-%`);
-        if (item && item !== 'All') query = query.eq('item', item);
-        if (matl && matl !== 'All') query = query.eq('matl', matl);
-
-        const { data: rawRows, error } = await query.order('support_tag').order('part_no');
-
-        if (error || !rawRows || rawRows.length === 0) {
-            tbodyEl.innerHTML = `<tr><td colspan="15" style="text-align:center;color:#aaa;padding:12px;">${emptyMsg}</td></tr>`;
-            return;
-        }
-
-        // 같은 Tag+Part가 BOM에 여러 행이면 수량 합산(Material Status Support와 같은 기준)
-        const aggMap = new Map();
-        rawRows.forEach(r => {
-            const k = `${r.support_tag}::${r.part_no}`;
-            const cur = aggMap.get(k);
-            if (cur) cur.qty = (parseFloat(cur.qty) || 0) + (parseFloat(r.qty) || 0); else aggMap.set(k, { ...r });
-        });
-        const suppRows = [...aggMap.values()];
-        const isoStat = await ensureIsoInstallStatus().catch(e => { console.error('ISO install status 로드 실패:', e); return {}; });
-        const tags = [...new Set(suppRows.map(s => s.support_tag).filter(Boolean))];
-        // System/Type만 넓게 걸면 tags가 수천 개까지 늘어나 .in() URL이 너무 길어져 fetch 자체가 실패함 -> 배치 분할 조회
-        const TAG_BATCH = 150;
-        let recRows = [];
-        for (let i = 0; i < tags.length; i += TAG_BATCH) {
-            const { data: chunk, error: recErr } = await supabaseClient.from('support_receiving')
-                .select('support_tag, part_no, package_no, qty')
-                .in('support_tag', tags.slice(i, i + TAG_BATCH));
-            if (recErr) { console.error('fetchAndRenderSupportRows support_receiving 조회 실패:', recErr); continue; }
-            recRows = recRows.concat(chunk || []);
-        }
-
-        // key = support_tag::part_no → { package_no: qty }
-        const pkgByRow = {};
-        (recRows || []).forEach(r => {
-            const key = `${r.support_tag}::${r.part_no}`;
-            if (!pkgByRow[key]) pkgByRow[key] = {};
-            pkgByRow[key][r.package_no] = (pkgByRow[key][r.package_no] || 0) + (r.qty || 0);
-        });
-
-        const safe = v => (v || '-').toString().replace(/"/g, '&quot;');
-        tbodyEl.innerHTML = suppRows.map(s => {
-            const key = `${s.support_tag}::${s.part_no}`;
-            const pkgMap = pkgByRow[key] || {};
-            const received = Object.values(pkgMap).reduce((a, b) => a + b, 0);
-            const bomQty = parseFloat(s.qty) || 0;
-            const cells = mfStatusCells(bomQty, received, isoStat[s.iso_dwg_no] || '', 0, false);
-            return `<tr style="${cells.bg ? 'background:' + cells.bg + ';' : ''}">
-                <td style="text-align:center;white-space:nowrap;">${s.system || '-'}</td>
-                <td style="text-align:center;white-space:normal;word-break:break-all;" title="${safe(s.iso_dwg_no)}">${s.iso_dwg_no || '-'}</td>
-                <td style="text-align:center;white-space:normal;word-break:break-all;font-weight:600;" title="${safe(s.support_tag)}">${s.support_tag || '-'}</td>
-                <td style="text-align:center;white-space:nowrap;">${s.type || '-'}</td>
-                <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${safe(s.item)}">${s.item || '-'}</td>
-                <td style="text-align:center;">${s.matl || '-'}</td>
-                <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${safe(s.size_or_type)}">${s.size_or_type || '-'}</td>
-                <td style="text-align:center;">EA</td>
-                <td style="text-align:center;">${bomQty}</td>
-                ${cells.html}
-                <td style="text-align:left;font-size:11px;line-height:1.6;">${renderPkgListCell(pkgMap)}</td>
-            </tr>`;
-        }).join('');
-    }
-
-    // Material Finding 모드 전환 (ISO Drawing / Support Tag List)
-    document.querySelectorAll('.mf-mode-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.mf-mode-btn').forEach(b => {
-                b.classList.remove('active');
-            });
-            btn.classList.add('active');
-            const mode = btn.dataset.mode;
-            document.getElementById('mfModeIso').style.display     = mode === 'iso'     ? '' : 'none';
-            document.getElementById('mfModeSupport').style.display = mode === 'support' ? '' : 'none';
-            if (mode === 'support') loadSupportTagDatalist();
-        });
-    });
-
-    document.getElementById('btnExportIso')?.addEventListener('click', () => mfExportTable('issueTable', 'ISO Material', 'Material_Finding_ISO'));
-    document.getElementById('btnExportSupportTag')?.addEventListener('click', () => mfExportTable('mfSupportTagTable', 'Support Material', 'Material_Finding_Support'));
-    document.getElementById('btnPrintSupportTag')?.addEventListener('click', () => {
-        const { head, rows } = mfTableData('mfSupportTagTable');
-        if (rows.length) _printRows('Support Material', 'Material Finding', head, rows);
-    });
-
-    // System/ISO Drawing/Support Tag/Type/Item/Material — 선택된 필터를 전부 AND로 조합해 검색
-    const btnFilterSupportTag = document.getElementById('btnFilterSupportTag');
-    if (btnFilterSupportTag) {
-        btnFilterSupportTag.addEventListener('click', async () => {
-            const system = document.getElementById('mfSupportSystemFilter')?.value || 'All';
-            const iso = (document.getElementById('mfSupportIsoSearch')?.value || '').trim();
-            const tag = document.getElementById('mfSupportTagFilter')?.value || 'All';
-            const typeFilter = document.getElementById('mfSupportTypeFilter')?.value || 'All';
-            const item = document.getElementById('mfSupportItemFilter')?.value || 'All';
-            const matl = document.getElementById('mfSupportMatlFilter')?.value || 'All';
-            const tbody = document.getElementById('mfSupportTagTbody');
-            if (!tbody) return;
-            if (system === 'All' && !iso && tag === 'All' && typeFilter === 'All' && item === 'All' && matl === 'All') {
-                tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#888;">Select at least one filter (System / ISO Drawing / Support Tag / Type / Item / Material).</td></tr>';
-                return;
-            }
-            await fetchAndRenderSupportRows({
-                system, iso, tag, typeFilter, item, matl, tbodyEl: tbody,
-                emptyMsg: 'No support materials found for the selected filters.'
-            });
-        });
-    }
 }
 
 // ── Shipping / Custom Clearance ────────────────────────────────────────
@@ -6003,65 +5370,10 @@ function isReceivingActive(plNo) {
     return status !== 'Preparing' && status !== 'Shipping';
 }
 
-// 입고 수량 집계 공용 기준(Overview/Material Summary/Stock/Shortage/Surplus/Material Finding) —
+// 입고 수량 집계 공용 기준(Overview/Material Summary/Stock/Shortage/Surplus) —
 // 현장 도착 PKG + 임시자재(Temporary) 제외. 화면마다 기준이 달라 같은 자재의 입고량이 다르게 보이던 것을 통일.
 function isCountableReceiving(r) {
     return isReceivingActive(r.plNo) && r.purpose !== 'Temporary';
-}
-
-// PKG의 Issue Date가 설정되어 있으면 "불출 완료"로 판정
-function isPkgIssued(plNo) {
-    return !!(_plUpdatesCache[plNo] || {}).issue_date;
-}
-
-// matCode → { pkgNo: qty } — Packing List 컬럼 렌더링용 원자료
-function buildPkgBreakdown(filterFn) {
-    const map = {};
-    db.receiving.filter(filterFn).forEach(r => {
-        if (!r.matCode || r.plNo === '-') return;
-        if (!map[r.matCode]) map[r.matCode] = {};
-        map[r.matCode][r.plNo] = (map[r.matCode][r.plNo] || 0) + (r.qty || 0);
-    });
-    return map;
-}
-
-// FIFO 배분: pkgMap에서 [priorQty, priorQty+qty) 구간에 해당하는 PKG만 추출
-// On-Site Date 오름차순(먼저 도착한 PKG 우선), 날짜 없는 PKG는 뒤로. Issued 여부와 무관하게 도착 순서
-// 그대로 큐를 구성해야 앞 순위 라인이 이미 불출받은 몫이 큐에서 자연스럽게 소진된 것으로 반영됨
-// (Issued/Not Issued 구분은 이후 호출부에서 결과 pkgMap을 다시 나눠서 사용)
-function computeFifoPkgSlice(pkgMap, priorQty, qty) {
-    if (!pkgMap || qty <= 0) return {};
-    const entries = Object.entries(pkgMap)
-        .map(([pkgNo, q]) => ({ pkgNo, qty: q, onSite: (_plUpdatesCache[pkgNo] || {}).on_site || '' }))
-        .sort((a, b) => {
-            if (a.onSite && b.onSite) return a.onSite.localeCompare(b.onSite);
-            if (a.onSite) return -1;
-            if (b.onSite) return 1;
-            return a.pkgNo.localeCompare(b.pkgNo);
-        });
-
-    const start = priorQty, end = priorQty + qty;
-    const result = {};
-    let cursor = 0;
-    for (const e of entries) {
-        const segStart = cursor, segEnd = cursor + e.qty;
-        const overlap = Math.min(segEnd, end) - Math.max(segStart, start);
-        if (overlap > 0) result[e.pkgNo] = (result[e.pkgNo] || 0) + overlap;
-        cursor = segEnd;
-        if (cursor >= end) break;
-    }
-    return result;
-}
-
-// { pkgNo: qty } → "Packing List (PKG No)" 컬럼 HTML (불출 여부 표시 포함)
-function renderPkgListCell(pkgMap) {
-    if (!pkgMap || Object.keys(pkgMap).length === 0) return '-';
-    return Object.entries(pkgMap).sort((a, b) => a[0].localeCompare(b[0])).map(([pkgNo, qty]) => {
-        const done = isPkgIssued(pkgNo);
-        const qtyStr = qty % 1 === 0 ? qty : qty.toFixed(2);
-        const label = done ? `Issued ${(_plUpdatesCache[pkgNo] || {}).issue_date || ''}` : 'Not Issued';
-        return `<div>${pkgNo} (${qtyStr} EA) — <span style="color:${done ? '#1c7a4a' : '#999'};">${label}</span></div>`;
-    }).join('');
 }
 
 let _packingToPkgNos  = {};  // packing → [pkg_no, ...]  (전체 필터 기준)
@@ -6160,7 +5472,7 @@ async function initShipping() {
                 return true;
             })
             .map(r => {
-                // Material Finding/Receiving 테이블과 동일한 Item 산출 방식 (TAG → BOM 매칭 우선)
+                // Receiving 테이블과 동일한 Item 산출 방식 (TAG → BOM 매칭 우선)
                 const tagInfo    = db.bomTagMap[(r.tag || '').toUpperCase()];
                 const effMat     = r.matCode || (tagInfo ? tagInfo.matCode : '');
                 const bomFullDesc = tagInfo ? tagInfo.fullDescription : '';
@@ -6959,7 +6271,7 @@ function _printRows(title, subtitle, head, rows) {
     w.document.close(); w.focus(); w.print();
 }
 
-// ===== Shortage Report — 어떤 자재가 부족한지 카테고리/품목별 현황 (Finding 위 메뉴) =====
+// ===== Shortage Report — 어떤 자재가 부족한지 카테고리/품목별 현황 =====
 // Pipe/Fitting/Others는 Material Status와 같은 _buildStockRows(필터 무시), Valve/Speciality/Support는 Tag 단위 부족을
 // Item+Matl+Size+Rating으로 묶어 표시. 모든 수치는 Material Status와 같은 기준(BOM − Received, 승인된 대체 수량 반영)
 const RPT_CATS = ['Pipe', 'Fitting', 'Others', 'Valve', 'Speciality', 'Support'];
@@ -7268,7 +6580,7 @@ function renderRptIsoTable(keepPage) {
     const pageRows = flat.slice((_rptIsoPage - 1) * RPT_ISO_PAGE_SIZE, _rptIsoPage * RPT_ISO_PAGE_SIZE);
     body.innerHTML = pageRows.length ? pageRows.map(({ e, s }, i) => {
         const first = i === 0 || pageRows[i - 1].e !== e;
-        return `<tr data-iso="${esc(e.iso)}" title="Click to open in Material Finding" style="cursor:pointer;${first && i ? 'border-top:2px solid #cfd8e3;' : ''}">
+        return `<tr style="${first && i ? 'border-top:2px solid #cfd8e3;' : ''}">
             <td style="text-align:center;">${first ? esc(e.system) : ''}</td>
             <td style="text-align:center;font-weight:600;">${first ? esc(e.iso) : ''}</td>
             <td style="text-align:center;">${first ? esc(e.status) : ''}</td>
@@ -7314,17 +6626,6 @@ function _initRptIsoTab() {
     ['rptIsoSearch', 'rptIsoCatFilter', 'rptIsoSysFilter', 'rptIsoMatFilter', 'rptIsoSizeFilter', 'rptIsoRatingFilter', 'rptIsoIsoFilter', 'rptIsoLineFilter'].forEach(id => {
         const el = document.getElementById(id);
         el?.addEventListener(id === 'rptIsoSearch' ? 'input' : 'change', () => { if (_rptIsoRows) renderRptIsoTable(); });
-    });
-    // ISO 행 클릭 → Material Finding에서 해당 ISO 열기
-    document.querySelector('#rptIsoTable tbody')?.addEventListener('click', e => {
-        const tr = e.target.closest('tr[data-iso]');
-        if (!tr) return;
-        showSection('issue');
-        const modeBtn = document.querySelector('.mf-mode-btn[data-mode="iso"]');
-        if (modeBtn && !modeBtn.classList.contains('active')) modeBtn.click();
-        const inp = document.getElementById('issueIsoSearch');
-        if (inp) inp.value = tr.dataset.iso;
-        document.getElementById('btnFilterIssue')?.click();
     });
     const flat = () => _rptIsoFiltered().flatMap(e => e.view.map(s => [e.system, e.iso, e.status, s.cat, s.item + (s.tag ? ` (${s.tag})` : ''), s.material, s.size, s.rating, Math.round(s.need * 100) / 100, Math.round(s.qty * 100) / 100, s.unit]));
     document.getElementById('btnRptIsoPrint')?.addEventListener('click', () => {

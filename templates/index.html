@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210x">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261210y">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -48,8 +48,6 @@
                  <div class="section-title">Report</div>
                  <div class="nav-item" data-target="report"><i class="fas fa-file-lines"></i> Shortage Report</div>
 
-                 <div class="section-title">Finding</div>
-                 <div class="nav-item" data-target="issue"><i class="fas fa-file-signature"></i> Material Finding</div>
 
                  <div class="section-title">BOM</div>
                  <div class="nav-item" data-target="piping_bom"><i class="fas fa-layer-group"></i> BOM</div>
@@ -1475,190 +1473,6 @@
                 </div><!-- end recSecTag -->
             </section>
 
-                        <section id="issue" class="view-section">
-                <div class="page-header">
-                     <div>
-                         <h1>Material Finding</h1>
-                         <p class="subtitle">Search materials by ISO Drawing / Support Material.</p>
-                     </div>
-                 </div>
-
-                 <!-- Mode Switcher -->
-                 <div class="tab-bar">
-                     <button class="mf-mode-btn tab-btn active" data-mode="iso">ISO DRAWING</button>
-                     <button class="mf-mode-btn tab-btn" data-mode="support">SUPPORT MATERIAL</button>
-                 </div>
-
-                 <!-- Mode A: ISO Drawing -->
-                 <div id="mfModeIso" class="mf-mode-panel">
-                     <div class="panel filter-panel" style="margin-bottom: 20px;">
-                         <div style="display: flex; align-items: flex-end; gap: 10px; width: 100%; flex-wrap: wrap;">
-                             <div class="form-group" style="flex: 2; min-width: 120px;">
-                                 <label>ISO Drawing (Search & Select)</label>
-                                 <input type="text" id="issueIsoSearch" class="form-control" style="width: 100%;" placeholder="Type to search ISO Drawing..." list="isoDatalist">
-                                 <datalist id="isoDatalist"></datalist>
-                             </div>
-                             <div class="form-group" style="flex: 1;">
-                                 <label>System</label>
-                                 <select id="issueSystemFilter" class="form-control" style="width: 100%;"><option>All</option></select>
-                             </div>
-                             <div class="form-group" style="flex: 1;">
-                                 <label>Bore</label>
-                                 <select id="issueBoreFilter" class="form-control" style="width: 100%;">
-                                     <option value="All">All Bores</option>
-                                     <option value="Small">Small (≤2")</option>
-                                     <option value="Large">Large (≥2.5")</option>
-                                 </select>
-                             </div>
-                             <div class="form-group" style="flex: 1.5;">
-                                 <label>ISO Drawing (Filter)</label>
-                                 <select id="issueIsoDropdownFilter" class="form-control" style="width: 100%;"><option value="All">All ISOs</option></select>
-                             </div>
-                             <div class="form-group" style="flex: 1;">
-                                 <label>Category</label>
-                                 <select id="issueCategoryFilter" class="form-control" style="width: 100%;">
-                                     <option value="All">All Categories</option>
-                                     <option value="Pipe">Pipe</option>
-                                     <option value="Fitting">Fitting</option>
-                                     <option value="Valve">Valve</option>
-                                     <option value="Speciality">Speciality</option>
-                                     <option value="Others">Others</option>
-                                 </select>
-                             </div>
-                             <div class="form-group" style="flex: 1;">
-                                 <label>Item</label>
-                                 <select id="issueItemFilter" class="form-control" style="width: 100%;"><option value="All">All Items</option></select>
-                             </div>
-                             <div class="form-group" style="flex: 1;">
-                                 <label>Size</label>
-                                 <select id="issueSizeFilter" class="form-control" style="width: 100%;"><option value="All">All Sizes</option></select>
-                             </div>
-                             <button class="btn btn-primary" id="btnFilterIssue" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; white-space: nowrap;font-size:12px;width:104px;"><i class="fas fa-search"></i> Search</button>
-                             <div style="margin-left:auto;display:flex;gap:8px;">
-                                 <button class="btn btn-outline" id="btnExportIso" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; white-space: nowrap;font-size:12px;width:125px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export to Excel</button>
-                                 <button class="btn btn-outline" id="btnPrintIso" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; white-space: nowrap;font-size:12px;width:80px;"><i class="fas fa-print"></i> Print</button>
-                             </div>
-                         </div>
-                     </div>
-
-                     <div id="printHeaderPiping" class="print-header"></div>
-
-                     <div class="panel data-panel" style="margin-bottom: 20px; border: 1px solid #ddd;">
-                         <div class="panel-header" style="background:#f8f9fa; padding:6px 15px; margin-bottom:0; min-height:44px; border-bottom:1px solid #ddd;">
-                             <h3 style="margin:0; font-size:14px; font-weight:600; color:#222;"><i class="fas fa-layer-group"></i> Piping Material List</h3>
-                         </div>
-                         <div class="table-responsive">
-                             <table class="data-table" id="issueTable" style="text-align:center;table-layout:fixed;width:100%;">
-                                 <colgroup>
-                                     <col style="width:70px;"><col style="width:255px;"><col style="width:104px;"><col style="width:110px;">
-                                     <col style="width:auto;"><col style="width:50px;"><col style="width:75px;">
-                                     <col style="width:80px;"><col style="width:80px;"><col style="width:80px;"><col style="width:80px;"><col style="width:100px;"><col style="width:210px;">
-                                 </colgroup>
-                                 <thead>
-                                     <tr>
-                                         <th style="text-align:center;">System</th>
-                                         <th style="text-align:center;">ISO Drawing</th>
-                                         <th style="text-align:center;">Category</th>
-                                         <th style="text-align:center;">Tag</th>
-                                         <th style="text-align:center;">Description</th>
-                                         <th style="text-align:center;">Unit</th>
-                                         <th style="text-align:center;">BOM Qty</th>
-                                         <th style="text-align:center;" title="Received quantity allocated to this line in first-in-first-out order (earliest on-site package first; installed/ongoing ISOs first)">Received Qty</th>
-                                         <th style="text-align:center;" title="Whole line quantity when the ISO is fully welded in Joint Master">Installed</th>
-                                         <th style="text-align:center;" title="Whole line quantity when the ISO is partly welded in Joint Master">Ongoing</th>
-                                         <th style="text-align:center;" title="Received Qty − (Installed + Ongoing)">In Stock</th>
-                                         <th style="text-align:center;">Status</th>
-                                         <th style="text-align:center;">Packing List (PKG No)</th>
-                                     </tr>
-                                 </thead>
-                                 <tbody>
-                                     <tr><td colspan="13" style="text-align:center;">Enter an ISO Drawing and click Search.</td></tr>
-                                 </tbody>
-                             </table>
-                         </div>
-                     </div>
-                 </div>
-
-                 <!-- Mode B: Support Tag List (ISO Drawing 또는 Support Tag No로 검색, 2026-08-22 독립 탭으로 분리) -->
-                 <div id="mfModeSupport" class="mf-mode-panel" style="display:none;">
-                     <div class="panel filter-panel" style="margin-bottom: 20px;">
-                         <div style="display: flex; align-items: flex-end; gap: 10px; width: 100%; flex-wrap: wrap;">
-                             <div class="form-group" style="flex: 1; min-width: 80px;">
-                                 <label>System</label>
-                                 <select id="mfSupportSystemFilter" class="form-control" style="width: 100%;"><option value="All">All Systems</option></select>
-                             </div>
-                             <div class="form-group" style="flex: 2; min-width: 120px;">
-                                 <label>ISO Drawing (Search & Select)</label>
-                                 <input type="text" id="mfSupportIsoSearch" class="form-control" style="width: 100%;" placeholder="Type to search ISO Drawing..." list="isoDatalist">
-                             </div>
-                             <div class="form-group" style="flex: 2; min-width: 110px;">
-                                 <label>Support Tag</label>
-                                 <select id="mfSupportTagFilter" class="form-control" style="width: 100%;"><option value="All">All Support Tags</option></select>
-                             </div>
-                             <div class="form-group" style="flex: 1; min-width: 80px;">
-                                 <label>Type</label>
-                                 <select id="mfSupportTypeFilter" class="form-control" style="width: 100%;">
-                                     <option value="All">All Types</option>
-                                     <option value="SPECIAL">SPECIAL</option>
-                                     <option value="G">G-Type</option>
-                                     <option value="U">U-Type</option>
-                                     <option value="W">W-Type</option>
-                                 </select>
-                             </div>
-                             <div class="form-group" style="flex: 1.5; min-width: 90px;">
-                                 <label>Item</label>
-                                 <select id="mfSupportItemFilter" class="form-control" style="width: 100%;"><option value="All">All Items</option></select>
-                             </div>
-                             <div class="form-group" style="flex: 1.5; min-width: 90px;">
-                                 <label>Material</label>
-                                 <select id="mfSupportMatlFilter" class="form-control" style="width: 100%;"><option value="All">All Materials</option></select>
-                             </div>
-                             <button class="btn btn-primary" id="btnFilterSupportTag" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; white-space: nowrap;font-size:12px;width:104px;"><i class="fas fa-search"></i> Search</button>
-                             <div style="margin-left:auto;display:flex;gap:8px;">
-                                 <button class="btn btn-outline" id="btnExportSupportTag" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; white-space: nowrap;font-size:12px;width:125px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export to Excel</button>
-                                 <button class="btn btn-outline" id="btnPrintSupportTag" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; white-space: nowrap;font-size:12px;width:80px;"><i class="fas fa-print"></i> Print</button>
-                             </div>
-                         </div>
-                     </div>
-                     <div class="panel data-panel" style="border: 1px solid #ddd;">
-                         <div class="panel-header" style="background:#f8f9fa; padding:6px 15px; margin-bottom:0; min-height:44px; border-bottom:1px solid #ddd;">
-                             <h3 style="margin:0; font-size:14px; font-weight:600; color:#222;"><i class="fas fa-tools"></i> Support Material</h3>
-                         </div>
-                         <div class="table-responsive">
-                             <table class="data-table" id="mfSupportTagTable" style="text-align:center;table-layout:fixed;width:100%;">
-                                 <colgroup>
-                                     <col style="width:70px;"><col style="width:200px;"><col style="width:220px;"><col style="width:80px;"><col style="width:130px;">
-                                     <col style="width:100px;"><col style="width:auto;"><col style="width:50px;"><col style="width:70px;">
-                                     <col style="width:80px;"><col style="width:80px;"><col style="width:80px;"><col style="width:80px;"><col style="width:100px;"><col style="width:200px;">
-                                 </colgroup>
-                                 <thead>
-                                     <tr>
-                                         <th style="text-align:center;">System</th>
-                                         <th style="text-align:center;">ISO Drawing</th>
-                                         <th style="text-align:center;">Support Tag</th>
-                                         <th style="text-align:center;">Type</th>
-                                         <th style="text-align:center;">Item</th>
-                                         <th style="text-align:center;">Matl</th>
-                                         <th style="text-align:center;">Size or Type</th>
-                                         <th style="text-align:center;">Unit</th>
-                                         <th style="text-align:center;">BOM Qty</th>
-                                         <th style="text-align:center;">Received Qty</th>
-                                         <th style="text-align:center;" title="Whole line quantity when the ISO is fully welded in Joint Master">Installed</th>
-                                         <th style="text-align:center;" title="Whole line quantity when the ISO is partly welded in Joint Master">Ongoing</th>
-                                         <th style="text-align:center;" title="Received Qty − (Installed + Ongoing)">In Stock</th>
-                                         <th style="text-align:center;">Status</th>
-                                         <th style="text-align:center;">Packing List (PKG No)</th>
-                                     </tr>
-                                 </thead>
-                                 <tbody id="mfSupportTagTbody">
-                                     <tr><td colspan="15" style="text-align:center;color:#888;">Select at least one filter (System / ISO Drawing / Support Tag / Type / Item / Material) and click Search.</td></tr>
-                                 </tbody>
-                             </table>
-                         </div>
-                     </div>
-                 </div>
-            </section>
-
             <!-- 6. Material Stock Ledger -->
             <section id="material_status" class="view-section">
                 <div class="page-header">
@@ -2311,7 +2125,7 @@
                          </div>
                          <div class="table-responsive">
                              <table class="data-table" id="dhTable-valve">
-                                 <thead><tr><th style="text-align:center;">ISO Drawing</th><th style="text-align:center;">Tag</th><th style="text-align:center;">Category</th><th style="text-align:center;">Item</th><th style="text-align:center;">Action</th></tr></thead>
+                                 <thead><tr><th style="text-align:center;">ISO Drawing</th><th style="text-align:center;">Tag</th><th style="text-align:center;">Category</th><th style="text-align:center;">Item</th></tr></thead>
                                  <tbody></tbody>
                              </table>
                          </div>
@@ -2803,8 +2617,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210x"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210x"></script>
+    <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261210y"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261210y"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;
