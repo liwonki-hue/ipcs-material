@@ -20,7 +20,7 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 3. 등록 후 `python tools/matcode_gate.py learn`(대응표 `matcode_alias` 갱신).
 - 플랜지 RF/FF: 설명에 표기 없으면 Supply List에서 Tag 조회(최신 배치 Tag가 파일에 있는지 먼저 확인), 없으면 사용자 확인.
 - **Grade는 MatCode로 구분(2026-12-06)**: 304=SS04, 304L=S04L, 304H=S04H, 316=SS16, 316L=S16L, 316H=S16H. 설명에 L/H가 있으면 해당 grade 코드로 등록(일반 grade 코드로 합치지 않음 — 이전 "304L→304 대용 인정" 규칙 폐기). 제조방식 차이(F304/WP304, 용접 W 접미)는 같은 grade라 구분하지 않음. CS A106-B/C는 동일 취급(CS06). 새 코드는 `matcode_master`에도 추가.
-- Insulation Kit은 MatCode 불필요.
+- Insulation Kit은 MatCode 불필요 Set로 입고되므로 PL에 1로 적혀 있어도 수량은 BOM 수량으로 등록(2026-12-10).
 - `rating` 열도 채움(예: `SCH 40`, `CL150`).
 - **Pipe는 PL 수량이 EA(본수)여도 `qty = 본수 × 6`, `unit = 'M'`으로 등록(2026-12-10, 0609·0610 오등록 정정)**. 등록 후 `category='Pipe' and unit<>'M'`이 0건인지 확인.
 - Pipe 사이즈는 설명만 믿지 않고 중량으로 검증(순중량 ÷ 본수 ÷ 6 = kg/m). 0610에서 DN 25가 "DN 250"으로 적혀 있었음(19.2kg/6m). 공급사 원장 시트(`5차`/`8차` 등)가 있으면 사이즈 열과 대조.

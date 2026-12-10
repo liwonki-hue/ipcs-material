@@ -176,3 +176,4 @@
 - 0602 F22 Coupling(id 9633)은 DN25→DN50 정정. 0554 PL·PDF·PO(2025011461-13)가 DN50이고 0602 Detail PL만 DN25 오기.
 - (확정) 0610 가스켓 24EA(id 15624~15626)를 PDF·5차 시트 사양 열 기준으로 정정(DN100 CL150 5, DN25 CL300 5, SS316 DN25 CL150 14). 사용자 승인.
 - (확정) 0524 PIP-078 TEE 4EA → DN150x100, 0589 SWAGE-CON 7EA → DN50x40으로 PDF 기준 정정(사용자 승인).
+- (확정) 0554 Insulation Kit은 BOM 수량만큼 Set로 입고(사용자 확인). DB 4EA(=BOM) 유지, PL의 '1'은 Set 표기. PL 대조 남은 항목 없음.
