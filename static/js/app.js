@@ -7575,3 +7575,14 @@ async function _subOnClick(e) {
     await ensureSubstitutions(true);
     renderSubstitution();
 }
+
+// 표의 짧은 값은 줄바꿈 금지(.nw), 긴 값만 2줄 허용 — 표가 다시 그려질 때마다 적용
+let _nwQueued = false;
+new MutationObserver(() => {
+    if (_nwQueued) return;
+    _nwQueued = true;
+    requestAnimationFrame(() => {
+        _nwQueued = false;
+        document.querySelectorAll('.data-table td').forEach(td => td.classList.toggle('nw', td.textContent.trim().length <= 14));
+    });
+}).observe(document.querySelector('.main-content'), { childList: true, subtree: true });

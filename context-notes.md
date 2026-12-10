@@ -177,3 +177,8 @@
 - (확정) 0610 가스켓 24EA(id 15624~15626)를 PDF·5차 시트 사양 열 기준으로 정정(DN100 CL150 5, DN25 CL300 5, SS316 DN25 CL150 14). 사용자 승인.
 - (확정) 0524 PIP-078 TEE 4EA → DN150x100, 0589 SWAGE-CON 7EA → DN50x40으로 PDF 기준 정정(사용자 승인).
 - (확정) 0554 Insulation Kit은 BOM 수량만큼 Set로 입고(사용자 확인). DB 4EA(=BOM) 유지, PL의 '1'은 Set 표기. PL 대조 남은 항목 없음.
+
+## 2026-12-10 표 글자 잘림·겹침 수정
+- 원인: table-layout fixed + nowrap/ellipsis, 필터 줄 nowrap.
+- 방식: 공통 CSS(자동 열폭, 필요할 때만 줄바꿈) + 14자 이하 셀은 app.js 가 .nw 부여. 1600px 이하 표 글자 11px.
+- 화면별 JS/colgroup 은 건드리지 않음(공통 규칙이 덮어씀).

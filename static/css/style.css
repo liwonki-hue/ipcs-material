@@ -353,3 +353,34 @@ ul { list-style: none; }
 
 /* Accessory 서브탭 표: 헤더도 본문처럼 가운데 정렬 */
 #accTable th, #accTable td { text-align: center; padding-left: 6px; padding-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── 표 공통: 값이 잘리거나 옆 칸과 겹치지 않게 ──
+   열폭은 내용에 맞춰 자동 배분(여유가 있으면 1줄), 모자랄 때만 줄바꿈. 그래도 넘치면 .table-responsive 가로 스크롤 */
+.data-table { table-layout: auto !important; }
+.data-table col { width: auto !important; }
+.data-table th, .data-table td { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: break-word; }
+.view-section .data-table th, .view-section .data-table td { padding-left: 5px !important; padding-right: 5px !important; }
+#stockTable th, #stockTable td, #plTable th, #plTable td { width: auto !important; min-width: 0 !important; }
+.data-table .status-badge { white-space: normal; }
+/* 짧은 값(코드·날짜·수량)은 하이픈에서 끊지 않고 1줄 — .nw 는 app.js 가 붙임 */
+.data-table td.nw { white-space: nowrap !important; }
+@media (max-width: 1600px) {
+  .view-section .data-table th, .view-section .data-table td { font-size: 11px !important; padding-left: 3px !important; padding-right: 3px !important; }
+  .view-section .data-table th { letter-spacing: 0 !important; }
+}
+/* 필터 줄: 폭이 모자라면 버튼·입력칸이 겹치지 않고 다음 줄로 */
+.filter-panel > div, .filter-panel > div > div:not(.form-group) { flex-wrap: wrap !important; }
+.filter-panel .form-group:has(input[type="text"], input[type="search"], input:not([type])) { min-width: 300px !important; }
+/* 입력칸·선택칸: 값이 잘리지 않는 최소 폭 */
+.sub-qty { min-width: 80px; }
+#shippingTable select { min-width: 96px; }
+#shippingTable input.pl-datepicker, #shippingTable .flatpickr-input[readonly] { min-width: 80px; width: 84px !important; font-size: 13px !important; }
+#shippingTable td:nth-child(5) { min-width: 170px; }
+#srecTable th { min-width: 0 !important; }
+#srecTable td:nth-child(4), #srecTable td:nth-child(5) { min-width: 118px; }
+#shippingTable td:nth-child(2) { min-width: 100px; }
+#srecTable td:nth-child(2) { min-width: 100px; }
+#srecBulkTable { min-width: 0 !important; }
+/* Shipping 요약 카드: 폭이 모자라면 잘리지 않고 다음 줄로 */
+#shippingCards { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important; gap: 10px !important; }
+#shippingCards .shipping-kpi-card { padding: 12px 6px !important; min-width: 0; }
