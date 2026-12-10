@@ -3898,56 +3898,38 @@ window._bomSpoolGoPage = function(p) { currentBomSpoolPage = p; renderBomSpoolTa
 // --- BOM Tab: Support (support_bom 테이블 직접 조회 — bom 테이블과는 완전히 분리된 별도 체계, 2026-08-22 등록) ---
 // Bulk/무태그 참고행(support_tag NULL/'BULK'/'-')은 Support Receiving 탭의 Bulk Materials 섹션에서 별도 관리하므로 여기선 제외
 let currentBomSupportPage = 1;
-let _bomSupportFiltersInited = false;
-
+let _bomSupportFiltersWired = false, _bomSupportFiltersInited = false;
+let _bomSupportFilterRows = []; // 연동 드롭다운용 원본 (조회가 끝나기 전에는 빈 배열)
 async function initBomSupportFilters() {
-    if (_bomSupportFiltersInited) return;
+    const sysEl = document.getElementById('bomSupportSystemFilter');
+    const isoEl = document.getElementById('bomSupportIsoFilter');
+    const tagEl = document.getElementById('bomSupportTagFilter');
+    const pkgEl = document.getElementById('bomSupportPackageNoFilter');
 
-    // support_bom은 14,000+행이라 PostgREST 서버 기본 row cap(10,000)에 걸림 -> range로 청크 분할 조회
-    let data = [], error = null, from = 0;
-    const CHUNK = 5000;
-    while (true) {
-        const { data: chunk, error: chunkErr } = await supabaseClient.from('support_bom')
-            .select('system, iso_dwg_no, package_no, support_tag').not('support_tag', 'is', null).range(from, from + CHUNK - 1);
-        if (chunkErr) { error = chunkErr; break; }
-        data = data.concat(chunk || []);
-        if (!chunk || chunk.length < CHUNK) break;
-        from += CHUNK;
-    }
-    if (error) { console.error('initBomSupportFilters support_bom 조회 실패:', error); return; }
-    if (data) {
-        _bomSupportFiltersInited = true;
+    const rebuildBomSupportIsoPkgFilters = (rows) => {
+        const isos = [...new Set(rows.map(r => r.iso_dwg_no).filter(Boolean))].sort();
+        const pkgs = [...new Set(rows.map(r => r.package_no).filter(Boolean))].sort();
+        if (isoEl) isoEl.innerHTML = '<option value="All">All ISOs</option>' + isos.map(v => `<option value="${v}">${v}</option>`).join('');
+        if (pkgEl) pkgEl.innerHTML = '<option value="All">All Package No</option>' + pkgs.map(v => `<option value="${v}">${v}</option>`).join('');
+    };
+    const rebuildBomSupportTagFilter = (rows) => {
+        const tags = [...new Set(rows.map(r => r.support_tag).filter(Boolean))].sort();
+        if (tagEl) tagEl.innerHTML = '<option value="All">All Support Tags</option>' + tags.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
+    };
 
-        const systems = [...new Set(data.map(r => r.system).filter(Boolean))].sort();
-        const sysEl = document.getElementById('bomSupportSystemFilter');
-        if (sysEl) sysEl.innerHTML = '<option value="All">All Systems</option>' + systems.map(s => `<option value="${s}">${s}</option>`).join('');
-        const isoEl = document.getElementById('bomSupportIsoFilter');
-        const tagEl = document.getElementById('bomSupportTagFilter');
-        const pkgEl = document.getElementById('bomSupportPackageNoFilter');
-
-        const rebuildBomSupportIsoPkgFilters = (rows) => {
-            const isos = [...new Set(rows.map(r => r.iso_dwg_no).filter(Boolean))].sort();
-            const pkgs = [...new Set(rows.map(r => r.package_no).filter(Boolean))].sort();
-            if (isoEl) isoEl.innerHTML = '<option value="All">All ISOs</option>' + isos.map(v => `<option value="${v}">${v}</option>`).join('');
-            if (pkgEl) pkgEl.innerHTML = '<option value="All">All Package No</option>' + pkgs.map(v => `<option value="${v}">${v}</option>`).join('');
-        };
-        const rebuildBomSupportTagFilter = (rows) => {
-            const tags = [...new Set(rows.map(r => r.support_tag).filter(Boolean))].sort();
-            if (tagEl) tagEl.innerHTML = '<option value="All">All Support Tags</option>' + tags.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
-        };
-        rebuildBomSupportIsoPkgFilters(data);
-        rebuildBomSupportTagFilter(data);
-
+    // 버튼은 데이터 조회보다 먼저 연결 — 조회(14,000+행) 중이거나 실패해도 Search/Clear/Export가 동작
+    if (!_bomSupportFiltersWired) {
+        _bomSupportFiltersWired = true;
         sysEl?.addEventListener('change', () => {
             const sel = sysEl.value;
-            const rows = sel === 'All' ? data : data.filter(r => r.system === sel);
+            const rows = sel === 'All' ? _bomSupportFilterRows : _bomSupportFilterRows.filter(r => r.system === sel);
             rebuildBomSupportIsoPkgFilters(rows);
             rebuildBomSupportTagFilter(rows);
         });
         isoEl?.addEventListener('change', () => {
             const sysSel = sysEl.value;
             const isoSel = isoEl.value;
-            let rows = sysSel === 'All' ? data : data.filter(r => r.system === sysSel);
+            let rows = sysSel === 'All' ? _bomSupportFilterRows : _bomSupportFilterRows.filter(r => r.system === sysSel);
             if (isoSel !== 'All') rows = rows.filter(r => r.iso_dwg_no === isoSel);
             rebuildBomSupportTagFilter(rows);
         });
@@ -3956,8 +3938,8 @@ async function initBomSupportFilters() {
         document.getElementById('btnClearBomSupportFilters')?.addEventListener('click', () => {
             const searchEl = document.getElementById('bomSupportSearch'); if (searchEl) searchEl.value = '';
             if (sysEl) sysEl.value = 'All';
-            rebuildBomSupportIsoPkgFilters(data);
-            rebuildBomSupportTagFilter(data);
+            rebuildBomSupportIsoPkgFilters(_bomSupportFilterRows);
+            rebuildBomSupportTagFilter(_bomSupportFilterRows);
             if (isoEl) isoEl.value = 'All';
             if (tagEl) tagEl.value = 'All';
             if (pkgEl) pkgEl.value = 'All';
@@ -4000,6 +3982,27 @@ async function initBomSupportFilters() {
             });
         }
     }
+    if (_bomSupportFiltersInited) return;
+
+    // support_bom은 14,000+행이라 PostgREST 서버 기본 row cap(10,000)에 걸림 -> range로 청크 분할 조회
+    let data = [], error = null, from = 0;
+    const CHUNK = 5000;
+    while (true) {
+        const { data: chunk, error: chunkErr } = await supabaseClient.from('support_bom')
+            .select('system, iso_dwg_no, package_no, support_tag').not('support_tag', 'is', null).range(from, from + CHUNK - 1);
+        if (chunkErr) { error = chunkErr; break; }
+        data = data.concat(chunk || []);
+        if (!chunk || chunk.length < CHUNK) break;
+        from += CHUNK;
+    }
+    if (error) { console.error('initBomSupportFilters support_bom 조회 실패:', error); return; }
+    _bomSupportFiltersInited = true;
+    _bomSupportFilterRows = data;
+
+    const systems = [...new Set(data.map(r => r.system).filter(Boolean))].sort();
+    if (sysEl) sysEl.innerHTML = '<option value="All">All Systems</option>' + systems.map(s => `<option value="${s}">${s}</option>`).join('');
+    rebuildBomSupportIsoPkgFilters(data);
+    rebuildBomSupportTagFilter(data);
 }
 
 // Search/System 필터를 공용으로 적용해 support_bom 쿼리 빌드 (테이블 렌더링/Export 공용)
@@ -5818,8 +5821,9 @@ function goShippingPage(p) {
     renderShippingTable(_shippingFilteredRows);
 }
 
-function exportShippingExcel() {
-    const data = _shippingFilteredRows.map(mergeRow).map(r => ({
+// 필터된 Package List 행 — Export와 Print가 같은 내용을 사용
+function _shippingExportRows() {
+    return _shippingFilteredRows.map(mergeRow).map(r => ({
         'Packing':      r.packing,
         'Package No.':  r.pkg_no,
         'Category':     r.category || '-',
@@ -5834,7 +5838,10 @@ function exportShippingExcel() {
         'OS&D':         r.osd || '',
         'Remark':       r.remark || ''
     }));
-    const ws = XLSX.utils.json_to_sheet(data);
+}
+
+function exportShippingExcel() {
+    const ws = XLSX.utils.json_to_sheet(_shippingExportRows());
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Package List');
     XLSX.writeFile(wb, `PackageList_${new Date().toISOString().slice(0,10)}.xlsx`);
@@ -5963,7 +5970,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     if (btnSave)   btnSave.addEventListener('click', savePlUpdates);
     if (btnExport) btnExport.addEventListener('click', exportShippingExcel);
-    if (btnPrint)  btnPrint.addEventListener('click', () => window.print());
+    if (btnPrint)  btnPrint.addEventListener('click', () => {
+        const rows = _shippingExportRows();
+        if (rows.length) _printRows('Package List', `${rows.length.toLocaleString()} items`, Object.keys(rows[0]), rows.map(Object.values));
+    });
 
     // 편집 셀 change 이벤트 위임
     const tbody = document.getElementById('shippingTbody');
@@ -6884,6 +6894,6 @@ new MutationObserver(() => {
     _nwQueued = true;
     requestAnimationFrame(() => {
         _nwQueued = false;
-        document.querySelectorAll('.data-table td').forEach(td => td.classList.toggle('nw', td.textContent.trim().length <= 14));
+        document.querySelectorAll('.view-section.active .data-table td').forEach(td => td.classList.toggle('nw', td.textContent.trim().length <= 14));
     });
 }).observe(document.querySelector('.main-content'), { childList: true, subtree: true });

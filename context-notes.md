@@ -182,3 +182,9 @@
 - 원인: table-layout fixed + nowrap/ellipsis, 필터 줄 nowrap.
 - 방식: 공통 CSS(자동 열폭, 필요할 때만 줄바꿈) + 14자 이하 셀은 app.js 가 .nw 부여. 1600px 이하 표 글자 11px.
 - 화면별 JS/colgroup 은 건드리지 않음(공통 규칙이 덮어씀).
+
+## 2026-12-10 Material Finding 삭제 + 최적화
+- Material Finding 탭과 전용 코드 삭제(사용 빈도 낮음). Data Health Search·Short ISO 행 클릭 연결도 제거.
+- Shipping Print 빈 페이지: window.print() 대신 _printRows(Export와 같은 행) 사용.
+- Support BOM 버튼이 필터 데이터(14,000+행) 로딩 뒤에야 연결되던 문제 → 연결을 조회 앞으로 이동.
+- anon statement_timeout 3s에 뷰 3개가 약 2s라 부하 시 시간 초과 후 재시도(설정 변경은 하지 않음).

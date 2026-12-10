@@ -116,3 +116,8 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] 전 화면 자동 점검(1366/1920)
 - [x] 공통 CSS·필터 줄 수정
 - [x] 재점검(1280/1366/1920, 모달·인쇄 화면은 미점검)
+
+## 2026-12-10 최적화·finish
+- [x] 죽은 CSS 제거, Shipping Print, Support BOM 버튼 연결
+- [x] 전 화면 배치·Export 23개·Print 검증
+- [x] commit, push

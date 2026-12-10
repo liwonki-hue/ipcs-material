@@ -91,12 +91,9 @@ ul { list-style: none; }
 /* KPI Cards */
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px; }
 .kpi-card { background-color: var(--bg-panel); border-radius: var(--radius); padding: 10px 14px; display: flex; justify-content: space-between; align-items: flex-start; border: 1px solid var(--border-color); }
-.kpi-card.highlight { background-color: var(--color-primary); color: white; border: none; }
 .kpi-title { font-size: 14px; color: var(--text-secondary); margin-bottom: 3px; font-weight: 500; }
-.kpi-card.highlight .kpi-title { color: rgba(255,255,255,0.8); }
 .kpi-value { font-size: 24px; font-weight: 700; margin-bottom: 2px; }
 .unit { font-size: 15px; font-weight: 400; color: var(--text-secondary); }
-.kpi-card.highlight .unit { color: rgba(255,255,255,0.7); }
 .kpi-desc { font-size: 13px; color: var(--text-secondary); }
 
 /* Dashboard Grids & Panels */
@@ -121,12 +118,7 @@ ul { list-style: none; }
 #vendorTable td { font-size: 12px; padding: 7px 6px; }
 #bomSpoolTable td, #bomSupportTable td { font-size: 12px; padding: 7px 6px; }
 
-/* BOM 계열 표: 노트북처럼 폭이 줄어도 칸이 글자 폭보다 좁아지지 않게(겹침 방지). 모자라면 .table-responsive 가 가로 스크롤 */
-#bomTable, #bomSpoolTable, #bomSupportTable, #vendorTable { table-layout: auto; }
-#bomTable th, #bomTable td, #bomSpoolTable th, #bomSpoolTable td,
-#bomSupportTable th, #bomSupportTable td, #vendorTable th, #vendorTable td { white-space: nowrap; }
 #bomTable th, #bomSpoolTable th, #bomSupportTable th, #vendorTable th { padding: 10px 6px; }
-#bomTable td:nth-child(11), #vendorTable td:nth-child(11) { white-space: normal; min-width: 185px; } /* Description 만 줄바꿈 허용 */
 #piping_bom .form-group label { font-size: 12px; }
 #piping_bom .form-control     { font-size: 13px; height: 34px; padding: 4px 10px; }
 #piping_bom .btn              { font-size: 13px; height: 34px; padding: 4px 12px; }
@@ -149,26 +141,8 @@ ul { list-style: none; }
 
 /* Receiving (PL) table center alignment */
 #plTable th, #plTable td { text-align: center; }
-/* Stock table center alignment & column widths */
+/* Stock table center alignment */
 #stockTable th, #stockTable td { text-align: center; }
-#stockTable th:nth-child(1), #stockTable td:nth-child(1) { width: 180px; min-width: 180px; white-space: nowrap; }
-#stockTable th:nth-child(2), #stockTable td:nth-child(2) { width: 250px; min-width: 250px; white-space: nowrap; }
-#stockTable th:nth-child(5), #stockTable td:nth-child(5) { width: 170px; min-width: 170px; }
-#stockTable th:nth-child(12), #stockTable td:nth-child(12) { width: 110px; min-width: 110px; }
-
-#plTable th:nth-child(1), #plTable td:nth-child(1) { width: 130px; min-width: 130px; white-space: nowrap; }
-#plTable th:nth-child(2), #plTable td:nth-child(2) { width: 200px; min-width: 200px; white-space: nowrap; }
-#plTable th:nth-child(3), #plTable td:nth-child(3) { width: 250px; min-width: 250px; white-space: nowrap; }
-#plTable th:nth-child(4),  #plTable td:nth-child(4)  { width: 30px; min-width: 30px; }
-#plTable th:nth-child(5), #plTable td:nth-child(5) { text-align: center; min-width: 135px; }
-#plTable th:nth-child(6), #plTable td:nth-child(6) { min-width: 100px; white-space: nowrap; }
-#plTable th:nth-child(7), #plTable td:nth-child(7) { width: 145px; min-width: 145px; }
-#plTable th:nth-child(8), #plTable td:nth-child(8) { width: 90px;  min-width: 90px;  }
-#plTable th:nth-child(9),  #plTable td:nth-child(9)  { width: 70px;  min-width: 70px;  }
-#plTable th:nth-child(10), #plTable td:nth-child(10) { width: 60px;  min-width: 60px;  }
-#plTable th:nth-child(11), #plTable td:nth-child(11) { width: 65px;  min-width: 65px;  }
-#plTable th:nth-child(12), #plTable td:nth-child(12) { width: 125px; min-width: 125px; }
-
 .status-badge { padding: 3px 8px; border-radius: var(--radius); font-size: 12px; font-weight: 600; display: inline-block; }
 .status-badge.ok { background-color: rgba(28, 122, 74, 0.10); color: var(--color-success); }
 .status-badge.err { background-color: rgba(179, 38, 30, 0.10); color: var(--color-danger); }
@@ -181,11 +155,6 @@ ul { list-style: none; }
 
 /* Modal and Print Styles */
 .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
-.modal-content { background: #fff; width: 800px; max-width: 90%; max-height: 90%; overflow-y: auto; border-radius: var(--radius); box-shadow: 0 8px 24px rgba(10,37,64,0.22); display: flex; flex-direction: column; }
-.modal-header { padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
-.modal-header h2 { margin: 0; font-size: 18px; color: var(--color-primary); }
-.modal-body { padding: 20px; flex: 1; }
-.modal-footer { padding: 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; }
 
 /* Package List — flatpickr altInput styling (YY-MM-DD 표시용) */
 #shippingTbody .flatpickr-alt-input {
@@ -243,9 +212,6 @@ ul { list-style: none; }
 #bomMatCodeMasterPanel .status-badge      { font-size: 12px; }
 #bomMatCodeMasterPanel #masterInfo        { font-size: 14px; }
 
-/* Piping 탭 고정 레이아웃 셀 넘침 처리 */
-#plTable td, #plTable th { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-
 /* Material Stock 탭 글자 크기 */
 #material_status .page-header h1                   { font-size: 24px; }
 #material_status .subtitle                         { font-size: 14px; }
@@ -272,17 +238,17 @@ ul { list-style: none; }
 #shipping .form-control       { font-size: 13px; height: 34px; padding: 4px 10px; }
 #shipping .btn                { font-size: 13px; height: 34px; padding: 4px 12px; }
 #shipping .panel-header h3    { font-size: 16px; }
-#shipping .data-table td      { font-size: 12px; padding: 4px 5px; overflow: hidden; }
-#shipping .data-table th      { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#shipping .data-table td      { font-size: 12px; padding: 4px 5px; }
+#shipping .data-table th      { font-size: 12px; }
 #shippingTable input.pl-datepicker, #shippingTable select { width: 100%; box-sizing: border-box; max-width: 100%; }
 #shippingTable input.pl-datepicker { text-align: center !important; }
 #shippingTable .flatpickr-input[readonly] { font-size: 16px !important; text-align: center !important; }
 #shipping .status-badge       { font-size: 12px; }
 
 /* Material Stock 테이블 전체 가운데 정렬 */
-#stockTable th, #stockTable td { text-align: center !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#stockTable th, #stockTable td { text-align: center !important; }
 
-/* 인쇄: Packing List 팝업(#plPrintArea)만 보이도록 */
+/* 인쇄: 화면에서 window.print()를 쓰는 곳은 Packing List 팝업뿐 — #plPrintArea만 보이도록 */
 @media print {
     @page { size: A4 landscape; margin: 12mm; }
     body * { visibility: hidden; }
@@ -314,9 +280,8 @@ ul { list-style: none; }
 .tab-btn-sub { padding: 6px 20px; margin-bottom: -1px; font-size: 11px; font-weight: 600; letter-spacing: 0; }
 .tab-btn-sub.active { background-color: #dde7f1; color: var(--rail); border-bottom-color: var(--rail); }
 
-/* Material Status Valve/Speciality 표 — ISO Drawing/Line No 등이 줄바꿈 없이 한 줄로 보이도록 (넘치면 가로 스크롤) */
 .tag-stock-table th,
-.tag-stock-table td { white-space: nowrap; padding: 8px 6px; }
+.tag-stock-table td { padding: 8px 6px; }
 
 /* MatCode 열 숨김 — 자재 매칭용 내부 키라 화면에서만 감춤(검색·Export·데이터는 유지) */
 #bomTable.hide-mc col:nth-child(1), #bomTable.hide-mc tr > :nth-child(1):not([colspan]),
@@ -331,7 +296,7 @@ ul { list-style: none; }
 #rptTable th, #rptIsoTable th { padding-top: 8px; padding-bottom: 8px; }
 
 /* Accessory 서브탭 표: 헤더도 본문처럼 가운데 정렬 */
-#accTable th, #accTable td { text-align: center; padding-left: 6px; padding-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#accTable th, #accTable td { text-align: center; padding-left: 6px; padding-right: 6px; }
 
 /* ── 표 공통: 값이 잘리거나 옆 칸과 겹치지 않게 ──
    열폭은 내용에 맞춰 자동 배분(여유가 있으면 1줄), 모자랄 때만 줄바꿈. 그래도 넘치면 .table-responsive 가로 스크롤 */
@@ -339,7 +304,6 @@ ul { list-style: none; }
 .data-table col { width: auto !important; }
 .data-table th, .data-table td { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: break-word; }
 .view-section .data-table th, .view-section .data-table td { padding-left: 5px !important; padding-right: 5px !important; }
-#stockTable th, #stockTable td, #plTable th, #plTable td { width: auto !important; min-width: 0 !important; }
 .data-table .status-badge { white-space: normal; }
 /* 짧은 값(코드·날짜·수량)은 하이픈에서 끊지 않고 1줄 — .nw 는 app.js 가 붙임 */
 .data-table td.nw { white-space: nowrap !important; }
