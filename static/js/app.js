@@ -429,7 +429,7 @@ function _pgOrSafe(s) {
 async function fetchAllRows(tableName) {
     let allData = [];
     let from = 0;
-    let step = 5000;
+    let step = 10000; // 서버 row cap과 같은 크기 — receiving(약 6,500행)을 한 번에 받음
     let hasMore = true;
 
     while (hasMore) {
@@ -461,14 +461,14 @@ async function syncFromSupabase() {
     
     showLoading(true);
     try {
-        const [matMasterRaw, bomRaw, bomIsoRaw, recvRaw, bomDescRaw, specialityRaw, bomTagRaw] = await Promise.all([
+        const [matMasterRaw, bomRaw, bomIsoRaw, recvRaw, bomDescRaw, bomTagRaw] = await Promise.all([
             fetchAllRows('matcode_master'),
             fetchWithRetry(() => supabaseClient.from('bom_agg').select('*').limit(10000), 'bom_agg').then(r => r.data || []),
             fetchWithRetry(() => supabaseClient.from('bom_iso_list').select('*').limit(10000), 'bom_iso_list').then(r => r.data || []),
             fetchAllRows('receiving'),
             fetchWithRetry(() => supabaseClient.from('bom_desc').select('mat_code,full_description').limit(10000), 'bom_desc').then(r => r.data || []),
-            fetchWithRetry(() => supabaseClient.from('bom_detail').select('full_description').eq('category', 'Speciality').not('full_description', 'is', null).limit(1000), 'bom_detail(Speciality desc)').then(r => r.data || []),
-            fetchWithRetry(() => supabaseClient.from('bom_detail').select('tag,mat_code,full_description,line_no,iso_dwg_no,mat1,mat2').not('tag', 'is', null).limit(10000), 'bom_detail(tag map)').then(r => r.data || [])
+            fetchWithRetry(() => supabaseClient.from('bom_detail').select('tag,category,mat_code,full_description,line_no,iso_dwg_no,mat1,mat2').not('tag', 'is', null).limit(10000), 'bom_detail(tag map)').then(r => r.data || []),
+            loadPlUpdates()
         ]);
 
         if (matMasterRaw.length > 0) {
@@ -507,8 +507,10 @@ async function syncFromSupabase() {
                 };
             }
         });
+        // Speciality는 전 행에 Tag가 있어 Tag 조회 결과에서 Item 목록을 만듦(별도 조회 불필요)
         db.specialityItems = [...new Set(
-            specialityRaw.map(b => window.extractItemFromDesc(b.full_description)).filter(v => v && v !== '-')
+            bomTagRaw.filter(b => b.category === 'Speciality')
+                .map(b => window.extractItemFromDesc(b.full_description)).filter(v => v && v !== '-')
         )].sort();
         db.bomIsoList = bomIsoRaw.map(r => ({
             system: r.system || '-',
@@ -519,7 +521,6 @@ async function syncFromSupabase() {
             db.receiving = recvRaw.map(_mapReceivingRow).filter(r => r.qty > 0);
         }
 
-        await loadPlUpdates();
         // Shipping 캐시 무효화 — 전역 동기화 후 다음 탭 진입 시 재빌드
         _shippingData         = null;
         _spoolShippingCache   = null;

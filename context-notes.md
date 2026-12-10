@@ -188,3 +188,8 @@
 - Shipping Print 빈 페이지: window.print() 대신 _printRows(Export와 같은 행) 사용.
 - Support BOM 버튼이 필터 데이터(14,000+행) 로딩 뒤에야 연결되던 문제 → 연결을 조회 앞으로 이동.
 - anon statement_timeout 3s에 뷰 3개가 약 2s라 부하 시 시간 초과 후 재시도(설정 변경은 하지 않음).
+
+## 2026-12-10 뷰·초기 로딩 속도
+- 뷰 3개 재정의(결과 동일 확인): drawing_bom_diff 685→139ms, joint_unmatched 623→147ms, iso_stage_status 661→428ms. SQL docs/sql/20261210_view_speedup.sql, 이전 정의 scratch/BACKUP_views_20261210.sql.
+- 시작 로딩: pl_updates 병렬, receiving 1회 조회, Speciality 조회 통합.
+- 대시보드 선조회는 빨라지지만(4.2→2.9s) anon 3s 시간 초과가 늘어 적용하지 않음. 재시도하지 말 것(DB 증설·타임아웃 변경 없이는).
