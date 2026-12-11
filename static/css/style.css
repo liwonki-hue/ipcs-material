@@ -291,9 +291,9 @@ ul { list-style: none; }
 #othTable col:nth-child(3), #othTable tr > :nth-child(3) { display: none; }
 
 #rptIsoTable th { text-align: center; }
-#rptTable th, #rptSummaryTable th { text-align: center; }
-#rptTable td, #rptIsoTable td { padding-top: 6px; padding-bottom: 6px; }
-#rptTable th, #rptIsoTable th { padding-top: 8px; padding-bottom: 8px; }
+#rptTable th, #rptSummaryTable th, #surTable th, #surSummaryTable th { text-align: center; }
+#rptTable td, #rptIsoTable td, #surTable td { padding-top: 6px; padding-bottom: 6px; }
+#rptTable th, #rptIsoTable th, #surTable th { padding-top: 8px; padding-bottom: 8px; }
 
 /* Accessory 서브탭 표: 헤더도 본문처럼 가운데 정렬 */
 #accTable th, #accTable td { text-align: center; padding-left: 6px; padding-right: 6px; }
@@ -320,7 +320,11 @@ ul { list-style: none; }
 .filter-panel .form-group .form-control, .filter-row .form-group .form-control { width: 100%; }
 .filter-panel .btn, .filter-row .btn { flex-shrink: 0; white-space: nowrap; }
 /* Search와 Excel/Print 버튼 사이 간격 */
-.filter-actions { flex-shrink: 0; margin-left: clamp(10px, 1.5vw, 30px); }
+.filter-actions { flex-shrink: 0; margin-left: auto; padding-left: clamp(10px, 1.5vw, 30px); }
+/* 칸을 좁게 고정해 남는 폭이 Search와 Excel 버튼 사이로 가도록 */
+.filter-panel .form-group, .filter-row .form-group { flex: 0 1 112px !important; }
+.filter-panel .form-group:has(input[type="text"], input[type="search"], input:not([type])), .filter-row .form-group:has(input) { flex-basis: 150px !important; }
+.filter-panel .form-group:has(#shippingGroupFilter, #shippingPkgFilter) { flex-basis: 170px !important; }
 /* 입력칸·선택칸: 값이 잘리지 않는 최소 폭 */
 .sub-qty { min-width: 80px; }
 #shippingTable select { min-width: 96px; }

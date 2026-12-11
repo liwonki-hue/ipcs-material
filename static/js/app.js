@@ -643,6 +643,7 @@ function initNavigation() {
         if(targetId === 'shipping') initShipping();
         if(targetId === 'substitution') renderSubstitution();
         if(targetId === 'report') renderReport();
+        if(targetId === 'surplus_report') renderSurplusReport();
 
         if (shortageRefreshTimer) {
             clearInterval(shortageRefreshTimer);
@@ -6199,19 +6200,29 @@ XLSX.writeFile = (wb, name, opts) => {
     _printRows(title, `${rows.length.toLocaleString()} items`, keep.map(i => head[i]), rows.map(r => keep.map(i => r[i])));
 };
 
-// ===== Shortage Report — 어떤 자재가 부족한지 카테고리/품목별 현황 =====
+// ===== Shortage / Surplus Report — 어떤 자재가 부족·잉여인지 카테고리/품목별 현황 =====
 // Pipe/Fitting/Others는 Material Status와 같은 _buildStockRows(필터 무시), Valve/Speciality/Support는 Tag 단위 부족을
 // Item+Matl+Size+Rating으로 묶어 표시. 모든 수치는 Material Status와 같은 기준(BOM − Received, 승인된 대체 수량 반영)
 const RPT_CATS = ['Pipe', 'Fitting', 'Others', 'Valve', 'Speciality', 'Support'];
-let _rptRows = [], _rptSummary = [], _rptInited = false, _rptLoading = false, _rptPage = 1;
-let RPT_PAGE_SIZE = 10, RPT_ISO_PAGE_SIZE = 10;   // 목록 1페이지 행 수 — 화면 높이에 맞춰 _fitRptRows가 자동 조정
+// 두 리포트는 같은 화면 구성 — 키(rpt/sur)는 HTML id 접두어
+const RPT_VIEWS = {
+    rpt: { section: 'report', word: 'Short', qtyName: 'Shortage', pctName: 'Received %', color: '#d32f2f', rows: [], summary: [], page: 1, size: 10, goPage: 'goRptPage',
+           pct: r => _rptPct(r.rec, r.bom) },
+    sur: { section: 'surplus_report', word: 'Surplus', qtyName: 'Surplus', pctName: 'Surplus %', color: '#1565c0', rows: [], summary: [], page: 1, size: 10, goPage: 'goSurPage',
+           pct: r => _rptPct(r.qty, r.bom) },
+};
+let _rptInited = false;
+const _rptViewInited = {};
+let RPT_ISO_PAGE_SIZE = 10;   // 목록 1페이지 행 수 — 화면 높이에 맞춰 _fitRptRows가 자동 조정
 let _rptFitting = false;
 // 화면 해상도(창 높이)에 맞춰 표가 화면 아래까지 정확히 채워지도록 1페이지 행 수를 보정한다
-function _fitRptRows(isIso) {
-    const sec = document.getElementById('report');
-    const view = document.getElementById(isIso ? 'rptViewIso' : 'rptViewMat');
-    const pager = document.getElementById(isIso ? 'rptIsoPagination' : 'rptPagination');
-    const table = document.getElementById(isIso ? 'rptIsoTable' : 'rptTable');
+function _fitRptRows(kind) {
+    const isIso = kind === 'iso';
+    const v = RPT_VIEWS[isIso ? 'rpt' : kind];
+    const sec = document.getElementById(v.section);
+    const view = document.getElementById(isIso ? 'rptViewIso' : kind + 'ViewMat');
+    const pager = document.getElementById((isIso ? 'rptIso' : kind) + 'Pagination');
+    const table = document.getElementById((isIso ? 'rptIso' : kind) + 'Table');
     if (!sec || !view || !pager || !table || !view.offsetParent) return;
     _rptFitting = true;
     try {
@@ -6224,79 +6235,90 @@ function _fitRptRows(isIso) {
             const slack = (sec.clientHeight - 92) - contentBottom;      // 92 = 페이지 번호 아래의 패널 여백 + 섹션 하단 패딩(50) 실측값
             const avg = Math.max(20, (body.getBoundingClientRect().height || 1) / Math.max(1, count));
             const delta = Math.floor(slack / avg);
-            const cur = isIso ? RPT_ISO_PAGE_SIZE : RPT_PAGE_SIZE;
+            const cur = isIso ? RPT_ISO_PAGE_SIZE : v.size;
             const next = Math.max(5, cur + delta);
             if (delta === 0 || next === cur) break;
             if (delta > 0 && count < cur) break;   // 마지막 페이지처럼 행이 덜 찬 페이지는 비어 보이는 게 정상 — 행 수를 늘리면 현재 페이지가 사라져 1페이지로 되돌아감
-            if (isIso) { RPT_ISO_PAGE_SIZE = next; renderRptIsoTable(true); } else { RPT_PAGE_SIZE = next; renderReportTable(true); }
+            if (isIso) { RPT_ISO_PAGE_SIZE = next; renderRptIsoTable(true); } else { v.size = next; renderReportTable(kind, true); }
         }
     } finally { _rptFitting = false; }
 }
 // 창 크기·레이아웃이 바뀌면(레이아웃 반영 후 호출됨) 보이는 탭의 행 수를 다시 맞춤
-new ResizeObserver(() => {
+const _rptResize = new ResizeObserver(() => {
     clearTimeout(window._rptFitTimer);
-    window._rptFitTimer = setTimeout(() => { _fitRptRows(false); _fitRptRows(true); }, 120);
-}).observe(document.getElementById('report') || document.body);
+    window._rptFitTimer = setTimeout(() => ['rpt', 'iso', 'sur'].forEach(_fitRptRows), 120);
+});
+Object.values(RPT_VIEWS).forEach(v => { const el = document.getElementById(v.section); if (el) _rptResize.observe(el); });
 
 async function _loadReportData() {
     // 서로 독립인 조회를 한꺼번에 시작(순차 실행 시 약 11초 → 병렬 약 2초)
     const tagLoads = Promise.all(['valve', 'speciality', 'support'].map(t => TAG_STOCK_TABS[t].load()));
     await Promise.all([ensureInstallQtyMap(), ensureSubstitutions(), ensureStockMat12Map()]);
     const tagRowsAll = await tagLoads;
-    const rows = [], summary = {};
-    RPT_CATS.forEach(c => { summary[c] = { cat: c, items: 0, short: 0, bom: 0, rec: 0, shortage: 0 }; });
-    // 1) Pipe / Fitting / Others — MatCode 단위
-    _buildStockRows(STOCK_BULK_CATS, true).forEach(r => {
-        const sm = summary[r.cat];
-        if (!sm) return;
-        sm.items += r.bom > 0 ? 1 : 0; sm.bom += r.bom; sm.rec += Math.min(r.rec, r.bom);
-        if (Math.round(r.shortage) < 1) return;
-        sm.short++; sm.shortage += r.shortage;
-        rows.push({ cat: r.cat, item: r.item, mat1: r.mat1, mat2: r.mat2, size: r.size, rating: r.rating, unit: r.unitStr,
-                    bom: r.bom, rec: r.rec, shortage: r.shortage, tags: null, code: r.matCode });
+    const rows = [], surRows = [], summary = {}, surSummary = {};
+    RPT_CATS.forEach(c => {
+        summary[c] = { cat: c, items: 0, count: 0, bom: 0, rec: 0, qty: 0 };
+        surSummary[c] = { ...summary[c] };
     });
-    // 2) Valve / Speciality / Support — Tag 단위 부족을 같은 사양끼리 묶음
+    // 1) Pipe / Fitting / Others — MatCode 단위. 부족 쪽 Received는 BOM 한도까지, 잉여 쪽은 실제 입고량
+    _buildStockRows(STOCK_BULK_CATS, true).forEach(r => {
+        const sm = summary[r.cat], su = surSummary[r.cat];
+        if (!sm) return;
+        const n = r.bom > 0 ? 1 : 0;
+        sm.items += n; sm.bom += r.bom; sm.rec += Math.min(r.rec, r.bom);
+        su.items += n; su.bom += r.bom; su.rec += r.rec;
+        const base = { cat: r.cat, item: r.item, mat1: r.mat1, mat2: r.mat2, size: r.size, rating: r.rating, unit: r.unitStr, bom: r.bom, tags: null, code: r.matCode };
+        if (Math.round(r.shortage) >= 1) { sm.count++; sm.qty += r.shortage; rows.push({ ...base, rec: r.rec, qty: r.shortage }); }
+        if (Math.round(r.surplus) >= 1) { su.count++; su.qty += r.surplus; surRows.push({ ...base, rec: r.rec, qty: r.surplus }); }
+    });
+    // 2) Valve / Speciality / Support — Tag 단위 부족·잉여를 같은 사양끼리 묶음
     for (const [i, cat] of ['Valve', 'Speciality', 'Support'].entries()) {
-        const tagRows = tagRowsAll[i];
-        const sm = summary[cat], grp = new Map();
-        tagRows.forEach(t => {
+        const sm = summary[cat], su = surSummary[cat], grp = new Map();
+        tagRowsAll[i].forEach(t => {
             const rec = t.recv.reduce((a, x) => a + x.qty, 0);
-            const short = Math.max(0, t.bom - rec);
+            const short = Math.max(0, t.bom - rec), sur = Math.max(0, rec - t.bom);
             sm.items++; sm.bom += t.bom; sm.rec += Math.min(rec, t.bom);
+            su.items++; su.bom += t.bom; su.rec += rec;
             const item = t.itemLabel || t.item || '-';
             const key = [item, t.matl, t.mat2, t.size, t.rating].join('|');
             let g = grp.get(key);
-            if (!g) grp.set(key, g = { cat, item, mat1: t.matl || '-', mat2: t.mat2 || '-', size: t.size || '-', rating: t.rating || '-', unit: 'EA', bom: 0, rec: 0, shortage: 0, tags: 0 });
-            g.bom += t.bom; g.rec += Math.min(rec, t.bom);
-            if (Math.round(short) >= 1) { g.shortage += short; g.tags++; sm.short++; sm.shortage += short; }
+            if (!g) grp.set(key, g = { cat, item, mat1: t.matl || '-', mat2: t.mat2 || '-', size: t.size || '-', rating: t.rating || '-', unit: 'EA', bom: 0, rec: 0, recAll: 0, short: 0, shortTags: 0, sur: 0, surTags: 0 });
+            g.bom += t.bom; g.rec += Math.min(rec, t.bom); g.recAll += rec;
+            if (Math.round(short) >= 1) { g.short += short; g.shortTags++; sm.count++; sm.qty += short; }
+            if (Math.round(sur) >= 1) { g.sur += sur; g.surTags++; su.count++; su.qty += sur; }
         });
-        grp.forEach(g => { if (g.shortage >= 1) rows.push(g); });
+        grp.forEach(g => {
+            if (g.short >= 1) rows.push({ ...g, qty: g.short, tags: g.shortTags });
+            if (g.sur >= 1) surRows.push({ ...g, rec: g.recAll, qty: g.sur, tags: g.surTags });
+        });
     }
-    // Remark: Substitution 화면과 같은 규칙으로 찾은 대체 가능 상위 자재와 그 여유 수량(Pipe/Fitting/Others, 제안·승인분 차감 후)
-    const masterMap = _buildMasterMap(), candBy = {};
-    buildSubstitutionCandidates().forEach(c => (candBy[c.shortCode] ||= []).push(c));
-    rows.forEach(r => {
-        const list = (candBy[r.code] || []).sort((a, b) => b.avail - a.avail);
-        r.remark = list.map(c => {
-            const a = _subLabel(c.shortCode, masterMap), b = _subLabel(c.subCode, masterMap);
-            return `${b.item === a.item ? b.matl : `${b.item} / ${b.matl}`} ${b.rating} - Surplus ${_subNum(c.avail)} ${c.unit}`;
+    // Remark: Substitution 화면과 같은 규칙(Pipe/Fitting/Others, 제안·승인분 차감 후)
+    // 부족 행은 대체 가능한 상위 자재, 잉여 행은 이 잉여로 대체할 수 있는 부족 자재
+    const masterMap = _buildMasterMap(), cands = buildSubstitutionCandidates();
+    const remark = (list, key, other, text) => list.forEach(r => {
+        r.remark = cands.filter(c => c[key] === r.code).sort((a, b) => b[text.qty] - a[text.qty]).map(c => {
+            const a = _subLabel(c[key], masterMap), b = _subLabel(c[other], masterMap);
+            return `${b.item === a.item ? b.matl : `${b.item} / ${b.matl}`} ${b.rating} - ${text.word} ${_subNum(c[text.qty])} ${c.unit}`;
         });
     });
+    remark(rows, 'shortCode', 'subCode', { qty: 'avail', word: 'Surplus' });
+    remark(surRows, 'subCode', 'shortCode', { qty: 'need', word: 'Short' });
     const order = c => RPT_CATS.indexOf(c);
     const cmp = (x, y) => String(x || '').localeCompare(String(y || ''), undefined, { numeric: true });
-    rows.sort((a, b) => order(a.cat) - order(b.cat) || cmp(a.item, b.item) || parseSizeSortKey(a.size) - parseSizeSortKey(b.size) ||
+    const sort = list => list.sort((a, b) => order(a.cat) - order(b.cat) || cmp(a.item, b.item) || parseSizeSortKey(a.size) - parseSizeSortKey(b.size) ||
         cmp(a.mat1, b.mat1) || cmp(a.mat2, b.mat2) || cmp(a.rating, b.rating));
-    _rptRows = rows;
-    _rptSummary = RPT_CATS.map(c => summary[c]);
+    RPT_VIEWS.rpt.rows = sort(rows);
+    RPT_VIEWS.sur.rows = sort(surRows);
+    RPT_VIEWS.rpt.summary = RPT_CATS.map(c => summary[c]);
+    RPT_VIEWS.sur.summary = RPT_CATS.map(c => surSummary[c]);
 }
 
-function _rptFiltered() {
-    const q = (document.getElementById('rptSearch')?.value || '').trim().toLowerCase();
-    const cat = document.getElementById('rptCatFilter')?.value || 'All';
-    const fv = id => document.getElementById(id)?.value || 'All';
-    const fi = fv('rptItemFilter');
-    const [f1, f2, fs, fr] = [fv('rptMat1Filter'), fv('rptMat2Filter'), fv('rptSizeFilter'), fv('rptRatingFilter')];
-    return _rptRows.filter(r => (cat === 'All' || r.cat === cat) && (fi === 'All' || r.item === fi) &&
+function _rptFiltered(p) {
+    const q = (document.getElementById(p + 'Search')?.value || '').trim().toLowerCase();
+    const fv = id => document.getElementById(p + id)?.value || 'All';
+    const cat = fv('CatFilter'), fi = fv('ItemFilter');
+    const [f1, f2, fs, fr] = [fv('Mat1Filter'), fv('Mat2Filter'), fv('SizeFilter'), fv('RatingFilter')];
+    return RPT_VIEWS[p].rows.filter(r => (cat === 'All' || r.cat === cat) && (fi === 'All' || r.item === fi) &&
         (f1 === 'All' || r.mat1 === f1) && (f2 === 'All' || r.mat2 === f2) && (fs === 'All' || r.size === fs) && (fr === 'All' || r.rating === fr) &&
         (!q || [r.item, r.mat1, r.mat2, r.size, r.rating].join(' ').toLowerCase().includes(q)));
 }
@@ -6318,34 +6340,35 @@ function _fillSelect(id, values, allLabel) {
 }
 const _uniqSorted = arr => [...new Set(arr.filter(v => v && v !== '-'))].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
 
-function renderReportTable(keepPage) {
-    if (keepPage !== true) _rptPage = 1;   // 필터·검색이 바뀌면 1페이지로
+function renderReportTable(p, keepPage) {
+    const v = RPT_VIEWS[p];
+    if (keepPage !== true) v.page = 1;   // 필터·검색이 바뀌면 1페이지로
     // 선택한 Category의 값만 옵션으로 노출 — 다른 Category에 없는 이전 선택값(예: Pipe의 S-80)이 남아 목록이 비는 것을 방지
-    const catSel = document.getElementById('rptCatFilter')?.value || 'All';
-    const base = catSel === 'All' ? _rptRows : _rptRows.filter(r => r.cat === catSel);
-    _fillSelect('rptItemFilter', _uniqSorted(base.map(r => r.item)), 'All Items');
-    _fillSelect('rptMat1Filter', _uniqSorted(base.map(r => r.mat1)), 'All Mat 1');
-    _fillSelect('rptMat2Filter', _uniqSorted(base.map(r => r.mat2)), 'All Mat 2');
-    _fillSelect('rptSizeFilter', _uniqSorted(base.map(r => r.size)), 'All Sizes');
-    _fillSelect('rptRatingFilter', _uniqSorted(base.map(r => r.rating)), 'All Ratings');
-    const sBody = document.querySelector('#rptSummaryTable tbody');
-    const dBody = document.querySelector('#rptTable tbody');
+    const curCat = document.getElementById(p + 'CatFilter')?.value || 'All';
+    const base = curCat === 'All' ? v.rows : v.rows.filter(r => r.cat === curCat);
+    _fillSelect(p + 'ItemFilter', _uniqSorted(base.map(r => r.item)), 'All Items');
+    _fillSelect(p + 'Mat1Filter', _uniqSorted(base.map(r => r.mat1)), 'All Mat 1');
+    _fillSelect(p + 'Mat2Filter', _uniqSorted(base.map(r => r.mat2)), 'All Mat 2');
+    _fillSelect(p + 'SizeFilter', _uniqSorted(base.map(r => r.size)), 'All Sizes');
+    _fillSelect(p + 'RatingFilter', _uniqSorted(base.map(r => r.rating)), 'All Ratings');
+    const sBody = document.querySelector(`#${p}SummaryTable tbody`);
+    const dBody = document.querySelector(`#${p}Table tbody`);
     if (!sBody || !dBody) return;
-    const curCat = document.getElementById('rptCatFilter')?.value || 'All';
-    sBody.innerHTML = _rptSummary.map(s => `<tr data-cat="${s.cat}" title="Click to show only ${s.cat} below" style="cursor:pointer;${curCat === s.cat ? 'background:#e8f1fb;' : ''}">
+    const hot = `color:${v.color};font-weight:700;`;
+    sBody.innerHTML = v.summary.map(s => `<tr data-cat="${s.cat}" title="Click to show only ${s.cat} below" style="cursor:pointer;${curCat === s.cat ? 'background:#e8f1fb;' : ''}">
         <td style="text-align:center;font-weight:600;">${s.cat}</td>
         <td style="text-align:center;">${_qty(s.items)}</td>
-        <td style="text-align:center;${s.short ? 'color:#d32f2f;font-weight:700;' : 'color:#999;'}">${s.short ? _qty(s.short) : '-'}</td>
+        <td style="text-align:center;${s.count ? hot : 'color:#999;'}">${s.count ? _qty(s.count) : '-'}</td>
         <td style="text-align:center;">${_qty(s.bom)}</td>
         <td style="text-align:center;">${_qty(s.rec)}</td>
-        <td style="text-align:center;${s.shortage >= 1 ? 'color:#d32f2f;font-weight:700;' : 'color:#999;'}">${s.shortage >= 1 ? _qty(s.shortage) : '-'}</td>
-        <td style="text-align:center;">${_rptPct(s.rec, s.bom)}</td></tr>`).join('');
-    const rows = _rptFiltered();
-    const label = document.getElementById('rptCount');
+        <td style="text-align:center;${s.qty >= 1 ? hot : 'color:#999;'}">${s.qty >= 1 ? _qty(s.qty) : '-'}</td>
+        <td style="text-align:center;">${v.pct(s)}</td></tr>`).join('');
+    const rows = _rptFiltered(p);
+    const label = document.getElementById(p + 'Count');
     if (label) label.textContent = `(${rows.length.toLocaleString()} items)`;
-    const pages = Math.max(1, Math.ceil(rows.length / RPT_PAGE_SIZE));
-    _rptPage = Math.min(_rptPage, pages);
-    dBody.innerHTML = rows.length ? rows.slice((_rptPage - 1) * RPT_PAGE_SIZE, _rptPage * RPT_PAGE_SIZE).map(r => `<tr>
+    const pages = Math.max(1, Math.ceil(rows.length / v.size));
+    v.page = Math.min(v.page, pages);
+    dBody.innerHTML = rows.length ? rows.slice((v.page - 1) * v.size, v.page * v.size).map(r => `<tr>
         <td style="text-align:center;font-weight:600;">${r.cat}</td>
         <td style="text-align:center;">${esc(r.item || '-')}</td>
         <td style="text-align:center;">${esc(r.mat1 || '-')}</td>
@@ -6355,21 +6378,56 @@ function renderReportTable(keepPage) {
         <td style="text-align:center;">${esc(r.unit || 'EA')}</td>
         <td style="text-align:center;">${_qty(r.bom)}</td>
         <td style="text-align:center;">${_qty(r.rec)}</td>
-        <td style="text-align:center;color:#d32f2f;font-weight:700;">${_qty(r.shortage)}</td>
-        <td style="text-align:center;">${_rptPct(r.rec, r.bom)}</td>
+        <td style="text-align:center;${hot}">${_qty(r.qty)}</td>
+        <td style="text-align:center;">${v.pct(r)}</td>
         <td style="text-align:center;">${r.tags == null ? '-' : _qty(r.tags)}</td>
         <td style="text-align:center;font-size:11px;line-height:1.5;">${_rptRemarkHtml(r)}</td></tr>`).join('')
-        : '<tr><td colspan="13" style="text-align:center;color:#888;">No shortage items.</td></tr>';
-    renderPagination('rptPagination', _rptPage, pages, 'goRptPage');
-    if (!_rptFitting) requestAnimationFrame(() => _fitRptRows(false));
+        : `<tr><td colspan="13" style="text-align:center;color:#888;">No ${v.qtyName.toLowerCase()} items.</td></tr>`;
+    renderPagination(p + 'Pagination', v.page, pages, v.goPage);
+    if (!_rptFitting) requestAnimationFrame(() => _fitRptRows(p));
 }
-function goRptPage(p) { _rptPage = p; renderReportTable(true); }
+function goRptPage(n) { RPT_VIEWS.rpt.page = n; renderReportTable('rpt', true); }
+function goSurPage(n) { RPT_VIEWS.sur.page = n; renderReportTable('sur', true); }
+
+// 필터·요약행 클릭·Excel·Print 연결(리포트별 1회)
+function _initRptView(p) {
+    if (_rptViewInited[p]) return;
+    _rptViewInited[p] = true;
+    const v = RPT_VIEWS[p], render = () => renderReportTable(p);
+    document.getElementById(p + 'Search')?.addEventListener('input', render);
+    ['CatFilter', 'ItemFilter', 'Mat1Filter', 'Mat2Filter', 'SizeFilter', 'RatingFilter'].forEach(id => document.getElementById(p + id)?.addEventListener('change', render));
+    // 요약 표의 카테고리 행 클릭 → 아래 목록을 해당 카테고리로 필터(같은 행 다시 클릭하면 해제)
+    document.querySelector(`#${p}SummaryTable tbody`)?.addEventListener('click', e => {
+        const tr = e.target.closest('tr[data-cat]');
+        const sel = document.getElementById(p + 'CatFilter');
+        if (!tr || !sel) return;
+        sel.value = sel.value === tr.dataset.cat ? 'All' : tr.dataset.cat;
+        render();
+    });
+    const Id = p[0].toUpperCase() + p.slice(1);
+    document.getElementById(`btn${Id}Print`)?.addEventListener('click', () => {
+        const cat = document.getElementById(p + 'CatFilter')?.value || 'All';
+        _printRows(`${v.qtyName} Report`, `Category: ${cat === 'All' ? 'All Categories' : cat}`,
+            ['Category', 'Item', 'Mat 1', 'Mat 2', 'Size', 'Rating', 'Unit', 'BOM', 'Received', v.qtyName, v.pctName, `${v.word} Tags`, 'Remark'],
+            _rptFiltered(p).map(r => [r.cat, r.item, r.mat1, r.mat2, r.size, r.rating, r.unit, _qty(r.bom), _qty(r.rec), _qty(r.qty), v.pct(r), r.tags == null ? '-' : r.tags, (r.remark || []).join('; ') || '-']));
+    });
+    document.getElementById(`btn${Id}Export`)?.addEventListener('click', () => {
+        const out = _rptFiltered(p).map(r => ({ Category: r.cat, Item: r.item, 'Mat 1': r.mat1, 'Mat 2': r.mat2, Size: r.size, Rating: r.rating,
+            Unit: r.unit, BOM: Math.round(r.bom), Received: Math.round(r.rec), [v.qtyName]: Math.round(r.qty),
+            [v.pctName]: v.pct(r), [`${v.word} Tags`]: r.tags == null ? '' : r.tags, Remark: (r.remark || []).join('; ') }));
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(v.summary.map(s => ({ Category: s.cat, 'BOM Items': s.items, [`${v.word} Items`]: s.count,
+            'BOM Qty': Math.round(s.bom), 'Received Qty': Math.round(s.rec), [`${v.qtyName} Qty`]: Math.round(s.qty), [v.pctName]: v.pct(s) }))), 'Summary');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(out), `${v.word} Materials`);
+        XLSX.writeFile(wb, `${v.qtyName}_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
+    });
+}
 
 // Search 버튼/Enter 키 — 입력창에 입력하는 즉시 필터되는 기존 동작에 더해 명시적으로 검색을 실행(Shortage Report 두 탭·Substitution)
-const _SEARCH_IDS = ['rptSearch', 'rptIsoSearch', 'subSearch'];
+const _SEARCH_IDS = ['rptSearch', 'surSearch', 'rptIsoSearch', 'subSearch'];
 const _runSearch = id => document.getElementById(id)?.dispatchEvent(new Event('input'));
 document.addEventListener('click', e => {
-    const b = e.target.closest('button[id$="SearchBtn"], button#rptSearchBtn, button#rptIsoSearchBtn, button#subSearchBtn');
+    const b = e.target.closest('button[id$="SearchBtn"], button#rptSearchBtn, button#surSearchBtn, button#rptIsoSearchBtn, button#subSearchBtn');
     const id = b && b.id.replace(/Btn$/, '');
     if (id && _SEARCH_IDS.includes(id)) _runSearch(id);
 });
@@ -6523,7 +6581,7 @@ function renderRptIsoTable(keepPage) {
     }).join('')
         : '<tr><td colspan="11" style="text-align:center;color:#888;">No ISO Drawings with short materials.</td></tr>';
     renderPagination('rptIsoPagination', _rptIsoPage, isoPages, 'goRptIsoPage');
-    if (!_rptFitting) requestAnimationFrame(() => _fitRptRows(true));
+    if (!_rptFitting) requestAnimationFrame(() => _fitRptRows('iso'));
 }
 function goRptIsoPage(p) { _rptIsoPage = p; renderRptIsoTable(true); }
 
@@ -6549,7 +6607,7 @@ function _initRptIsoTab() {
         document.getElementById('rptViewMat').style.display = iso ? 'none' : '';
         document.getElementById('rptViewIso').style.display = iso ? '' : 'none';
         if (iso) _openRptIsoTab();
-        requestAnimationFrame(() => _fitRptRows(iso));
+        requestAnimationFrame(() => _fitRptRows(iso ? 'iso' : 'rpt'));
     }));
     ['rptIsoSearch', 'rptIsoCatFilter', 'rptIsoSysFilter', 'rptIsoMatFilter', 'rptIsoSizeFilter', 'rptIsoRatingFilter', 'rptIsoIsoFilter', 'rptIsoLineFilter'].forEach(id => {
         const el = document.getElementById(id);
@@ -6566,51 +6624,34 @@ function _initRptIsoTab() {
     });
 }
 
+// 리포트 공통: 데이터 로드 후 표 렌더. 성공 여부 반환
+const _rptLoadingView = {};
+async function _openReportView(p) {
+    _initRptView(p);
+    const dBody = document.querySelector(`#${p}Table tbody`);
+    if (_rptLoadingView[p] || !dBody) return false;
+    _rptLoadingView[p] = true;
+    dBody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#888;">Loading...</td></tr>';
+    try {
+        await _loadReportData();
+        renderReportTable(p);
+        return true;
+    } catch (err) {
+        console.error(`${RPT_VIEWS[p].qtyName} report load failed:`, err);
+        dBody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#e53935;">Failed to load. Reopen the tab to retry.</td></tr>';
+        return false;
+    } finally { _rptLoadingView[p] = false; }
+}
+
 async function renderReport() {
     if (!_rptInited) {
         _rptInited = true;
         _initRptIsoTab();
-        document.getElementById('rptSearch')?.addEventListener('input', renderReportTable);
-        ['rptCatFilter', 'rptItemFilter', 'rptMat1Filter', 'rptMat2Filter', 'rptSizeFilter', 'rptRatingFilter'].forEach(id => document.getElementById(id)?.addEventListener('change', renderReportTable));
-        // 요약 표의 카테고리 행 클릭 → 아래 목록을 해당 카테고리로 필터(같은 행 다시 클릭하면 해제)
-        document.querySelector('#rptSummaryTable tbody')?.addEventListener('click', e => {
-            const tr = e.target.closest('tr[data-cat]');
-            const sel = document.getElementById('rptCatFilter');
-            if (!tr || !sel) return;
-            sel.value = sel.value === tr.dataset.cat ? 'All' : tr.dataset.cat;
-            renderReportTable();
-        });
-        document.getElementById('btnRptPrint')?.addEventListener('click', () => {
-            const cat = document.getElementById('rptCatFilter')?.value || 'All';
-            _printRows('Shortage Report', `Category: ${cat === 'All' ? 'All Categories' : cat}`,
-                ['Category', 'Item', 'Mat 1', 'Mat 2', 'Size', 'Rating', 'Unit', 'BOM', 'Received', 'Shortage', 'Received %', 'Short Tags', 'Remark'],
-                _rptFiltered().map(r => [r.cat, r.item, r.mat1, r.mat2, r.size, r.rating, r.unit, _qty(r.bom), _qty(r.rec), _qty(r.shortage), _rptPct(r.rec, r.bom), r.tags == null ? '-' : r.tags, (r.remark || []).join('; ') || '-']));
-        });
-        document.getElementById('btnRptExport')?.addEventListener('click', () => {
-            const out = _rptFiltered().map(r => ({ Category: r.cat, Item: r.item, 'Mat 1': r.mat1, 'Mat 2': r.mat2, Size: r.size, Rating: r.rating,
-                Unit: r.unit, BOM: Math.round(r.bom), Received: Math.round(r.rec), Shortage: Math.round(r.shortage),
-                'Received %': _rptPct(r.rec, r.bom), 'Short Tags': r.tags == null ? '' : r.tags, Remark: (r.remark || []).join('; ') }));
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(_rptSummary.map(s => ({ Category: s.cat, 'BOM Items': s.items, 'Short Items': s.short,
-                'BOM Qty': Math.round(s.bom), 'Received Qty': Math.round(s.rec), 'Shortage Qty': Math.round(s.shortage), 'Received %': _rptPct(s.rec, s.bom) }))), 'Summary');
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(out), 'Short Materials');
-            XLSX.writeFile(wb, `Shortage_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
-        });
     }
-    const dBody = document.querySelector('#rptTable tbody');
-    if (_rptLoading || !dBody) return;
-    _rptLoading = true;
     if (Date.now() - _rptIsoAt > 5 * 60 * 1000) _rptIsoRows = null;   // ISO 목록은 무거워 5분 안에 재진입하면 재사용
-    dBody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#888;">Loading...</td></tr>';
-    try {
-        await _loadReportData();
-        renderReportTable();
-        _openRptIsoTab();   // 첫 탭을 보는 동안 Short ISO 목록을 백그라운드로 미리 계산(탭 전환 시 대기 없음)
-    } catch (err) {
-        console.error('Shortage report load failed:', err);
-        dBody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#e53935;">Failed to load. Reopen the tab to retry.</td></tr>';
-    } finally { _rptLoading = false; }
+    if (await _openReportView('rpt')) _openRptIsoTab();   // 첫 탭을 보는 동안 Short ISO 목록을 백그라운드로 미리 계산(탭 전환 시 대기 없음)
 }
+function renderSurplusReport() { _openReportView('sur'); }
 
 // 재질 대체(부족 재질 → 대체 가능 재질): 316은 304의 상위, L-grade↔일반 grade는 듀얼 인증(MTR) 확인 조건
 const SUB_MATL_OK = {
