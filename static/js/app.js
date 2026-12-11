@@ -327,7 +327,12 @@ const _CONN_RE = /\b(SWRF|BWRF|SORF|WNRF|WNFF|SOFF|RTJ|BW|SW|PBE|BBE|TBE|POE|BOE
 window.connType = function(matCode, desc) {
     const p = String(matCode || '').toUpperCase().split('-');
     const et = p.length >= 5 ? p[4] : '';
-    if (/^(BW|SW|TH|PE|BE|RF|FF)$/.test(et)) return p[0] === 'FLN' && (et === 'RF' || et === 'FF') ? 'WN' + et : et;
+    // Flange(FLN)의 MatCode 끝자리는 면 형식(RF/FF)뿐이라 소구경 SWRF를 구분 못 함 — Description(없으면 같은 MatCode의 BOM 표기) 우선
+    if (p[0] === 'FLN' && (et === 'RF' || et === 'FF')) {
+        const facing = t => /\b(SWRF|SWFF|SORF|SOFF|WNRF|WNFF)\b/.exec(t || '')?.[1];
+        return facing(desc) || facing(db.bomDesc[String(matCode).toUpperCase()]) || 'WN' + et;
+    }
+    if (/^(BW|SW|TH|PE|BE|RF|FF)$/.test(et)) return et;
     const found = String(desc || '').match(_CONN_RE) || [];
     return [...new Set(found.map(t => /^(THRD|THD|NPT|SCRD|THREADED)$/.test(t) ? 'TH' : t))].join('/');
 };
@@ -518,9 +523,9 @@ async function syncFromSupabase() {
         _mssItemAggCache = null;
         _stockMat12Map = null;   // Material Status Mat 1/Mat 2 캐시(bom_mat12_agg 기반)
         invalidateBomFilterOpts();
-        ['plMat1Filter','plMat2Filter','plRatingFilter',
-         'fitMat1Filter','fitMat2Filter','fitRatingFilter',
-         'othMat1Filter','othMat2Filter','othRatingFilter'].forEach(id => {
+        ['plMat1Filter','plMat2Filter','plRatingFilter','plConnFilter',
+         'fitMat1Filter','fitMat2Filter','fitRatingFilter','fitConnFilter',
+         'othMat1Filter','othMat2Filter','othRatingFilter','othConnFilter'].forEach(id => {
             const el = document.getElementById(id);
             if (el) delete el.dataset.filled;
         });
@@ -1064,6 +1069,7 @@ function initStockFilters() {
     const stockMat2El   = document.getElementById('stockMat2Filter');
     const stockSizeEl   = document.getElementById('stockSizeFilter');
     const stockRatingEl = document.getElementById('stockRatingFilter');
+    const stockConnEl   = document.getElementById('stockConnFilter');
 
     // 선택값 보존 (탭 재진입 시 초기화 방지)
     const savedDoc    = document.getElementById('stockDocFilter')?.value  || 'All';
@@ -1073,6 +1079,7 @@ function initStockFilters() {
     const savedMat2   = stockMat2El?.value || 'All';
     const savedSize   = stockSizeEl?.value || 'All';
     const savedRating = stockRatingEl?.value || 'All';
+    const savedConn   = stockConnEl?.value || 'All';
 
     const catRows = db.receiving.filter(r => r.category === cat);
     const uniq = vals => [...new Set(vals.filter(v => v && v !== '-'))].sort();
@@ -1100,8 +1107,11 @@ function initStockFilters() {
     sel(stockMat1El, uniq(m12s.map(m => m.mat1)), 'All');
     sel(stockMat2El, uniq(m12s.map(m => m.mat2)), 'All');
     sel(stockRatingEl, uniq(catRows.map(r => getRatingForMatCode(r.matCode, masterMap))), 'All Ratings');
+    // 접속 방식은 미입고 BOM 항목도 목록에 나오므로 BOM까지 합쳐 후보를 만듦
+    sel(stockConnEl, uniq([...catRows.map(r => window.connType(r.matCode, r.desc)),
+        ...db.bom.filter(b => b.category === cat).map(b => window.connType(b.matCode, db.bomDesc[b.matCode]))]), 'All Conn. Types');
     restore(docEl, savedDoc); restore(pkgEl, savedPkg); restore(stockItemEl, savedItem);
-    restore(stockMat1El, savedMat1); restore(stockMat2El, savedMat2); restore(stockRatingEl, savedRating);
+    restore(stockMat1El, savedMat1); restore(stockMat2El, savedMat2); restore(stockRatingEl, savedRating); restore(stockConnEl, savedConn);
     const refreshSize = () => sel(stockSizeEl, sizesFor(stockItemEl?.value || 'All'), 'All Sizes');
     refreshSize();
     restore(stockSizeEl, savedSize);
@@ -1208,6 +1218,7 @@ function _buildStockRows(forcedCats, ignoreFilters) {
     const fMat2 = _fv('stockMat2Filter') || 'All';
     const fSize = _fv('stockSizeFilter') || 'All';
     const fRating = _fv('stockRatingFilter') || 'All';
+    const fConn = _fv('stockConnFilter') || 'All';
 
     // Pre-build maps
     const masterMap = {};
@@ -1268,6 +1279,7 @@ function _buildStockRows(forcedCats, ignoreFilters) {
         if (fMat2 !== 'All' && (m12.mat2 || '-') !== fMat2) return false;
         if (fSize !== 'All' && size !== fSize)  return false;
         if (fRating !== 'All' && rating !== fRating) return false;
+        if (fConn !== 'All' && window.connType(matCode, fullDesc) !== fConn) return false;
         if (search && !matCode.toLowerCase().includes(search) &&
             !(mData.itemDesc || '').toLowerCase().includes(search)) return false;
         return true;
@@ -1287,9 +1299,9 @@ function _buildStockRows(forcedCats, ignoreFilters) {
         const mData = masterMap[matCode] || { category: '-', itemDesc: '-', size1: '-' };
         let cat = mData.category && mData.category !== '-' ? mData.category : window.getCategory(mData.itemDesc, matCode);
         if (cat === 'Valve' && valveTagCatMap[matCode]) cat = valveTagCatMap[matCode];
-        // Flange는 면 형식까지 표기해야 품목이 구분됨 — Weld Neck(FLN)은 WNRF/WNFF, Blind(FLB)는 RF/FF
+        // Flange는 면 형식까지 표기해야 품목이 구분됨 — 일반 Flange(FLN)는 WNRF/WNFF/SWRF, Blind(FLB)는 RF/FF
         const [, flg, face] = matCode.match(/^(FLN|FLB)-.*-(RF|FF)$/) || [];
-        const item    = flg === 'FLN' ? `FLANGE (WN${face})`
+        const item    = flg === 'FLN' ? `FLANGE (${window.connType(matCode, db.bomDesc[matCode])})`
             : flg === 'FLB' ? `FLANGE-BLIND (${face})` : mData.itemDesc || '-';
         const { mat1, mat2 } = _stockMat12(matCode, masterMap);
         const fullDesc = db.bomDesc[matCode] || recDescMap[matCode] || '-';
@@ -1617,9 +1629,9 @@ const _valveSpecExport = r => ({
 
 const TAG_STOCK_TABS = {
     valve:      { key: 'stockValve',      cols: 18, file: 'Valve',      load: () => _loadValveSpecStockRows('Valve'),
-                  filters: ['item', 'matl', 'size', 'rating'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
+                  filters: ['item', 'matl', 'size', 'rating', 'conn'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
     speciality: { key: 'stockSpeciality', cols: 18, file: 'Speciality', load: () => _loadValveSpecStockRows('Speciality'),
-                  filters: ['item', 'matl', 'size', 'rating'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
+                  filters: ['item', 'matl', 'size', 'rating', 'conn'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
     support:    { key: 'stockSupport',    cols: 17, file: 'Support',    load: _loadSupportStockRows,
                   filters: ['system', 'item', 'matl', 'size'],
                   rowHtml: r => `<tr>
@@ -1642,7 +1654,7 @@ const TAG_STOCK_TABS = {
 // 필드 → [요소 id 조각, All 옵션 문구]  (예: stockValve + Matl + Filter)
 const TAG_FILTER_META = {
     item: ['Item', 'All Items'], matl: ['Matl', 'All Materials'], size: ['Size', 'All Sizes'],
-    rating: ['Rating', 'All Ratings'], system: ['System', 'All Systems'],
+    rating: ['Rating', 'All Ratings'], system: ['System', 'All Systems'], conn: ['Conn', 'All Conn. Types'],
 };
 
 // 필터 드롭다운 옵션은 첫 로드 성공 후 1회 채움(실패 시 다음 진입에서 재시도)
@@ -2932,6 +2944,17 @@ function _applyBomTabFilters(q) {
             q = q.in('mat_code', codes.length ? codes : ['__NONE__']);
         }
     }
+    const conn = document.getElementById('bomConnFilter')?.value || 'All';
+    if (conn !== 'All') {
+        if (cat === 'Valve' || cat === 'Speciality') {
+            conn.split('/').forEach(c => {
+                q = q.filter('full_description', 'match', `(^|[^0-9A-Z])${c === 'TH' ? '(TH|THD|THRD|NPT|SCRD)' : c}([^0-9A-Z]|$)`);
+            });
+        } else {
+            const codes = _bomConnCodes[conn] || [];
+            q = q.in('mat_code', codes.length ? codes : ['__NONE__']);
+        }
+    }
     return q;
 }
 
@@ -3062,9 +3085,16 @@ async function _loadBomFilterOpts(cat) {
         ratings: cat === 'Speciality'
             ? [...new Set(data.map(r => (r.full_description || '').split(',')[3]?.trim()).filter(v => v && v !== '-'))].sort()
             : [],
+        // 접속 방식 → 해당 MatCode 목록(서버 필터용). MatCode가 없는 Valve/Speciality는 키만 사용
+        conns: data.reduce((m, r) => {
+            const c = window.connType(r.mat_code, r.full_description);
+            if (c) (m[c] ||= new Set()).add(r.mat_code);
+            return m;
+        }, {}),
     };
 }
 
+let _bomConnCodes = {};  // 현재 BOM 탭 카테고리의 접속 방식 → MatCode 목록
 let _bomLocs = [];   // 현재 BOM 탭 카테고리의 [system, iso, line] 조합
 function fillBomLocFilters() {
     const sys = document.getElementById('bomSystemFilter')?.value || 'All';
@@ -3094,6 +3124,10 @@ async function refreshBomItemFilter() {
     const sizeEl = document.getElementById('bomSizeFilter');
     if (sizeEl) sizeEl.innerHTML = '<option value="All">All Sizes</option>';
 
+    const connEl = document.getElementById('bomConnFilter');
+    if (connEl) connEl.innerHTML = '<option value="All">All Conn. Types</option>';
+    _bomConnCodes = {};
+
     _bomLocs = [];
     ['bomIsoFilter', 'bomLineFilter'].forEach(id => { const el = document.getElementById(id); if (el) el.value = 'All'; });
     fillBomLocFilters();
@@ -3120,8 +3154,11 @@ async function refreshBomItemFilter() {
             return;
         }
         if (seq !== _bomFilterSeq) return;  // 그 사이 다른 탭으로 전환됨
-        const { vals1, vals2, sizes, ratings, locs } = opts;
+        const { vals1, vals2, sizes, ratings, locs, conns } = opts;
         _bomLocs = locs;
+        _bomConnCodes = Object.fromEntries(Object.entries(conns).map(([k, v]) => [k, [...v].filter(Boolean)]));
+        if (connEl) connEl.innerHTML = '<option value="All">All Conn. Types</option>'
+            + Object.keys(conns).sort().map(v => `<option value="${v}">${v}</option>`).join('');
         fillBomLocFilters();
         if (mat1El) mat1El.innerHTML = '<option value="All">All Mat 1</option>'
             + vals1.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
@@ -3680,6 +3717,7 @@ async function _computeRecvCoreData(cfg) {
     const mat1F   = splitMat ? (document.getElementById(cfg.mat1Id)?.value || 'All') : 'All';
     const mat2F   = splitMat ? (document.getElementById(cfg.mat2Id)?.value || 'All') : 'All';
     const ratingF = splitMat ? (document.getElementById(cfg.ratingId)?.value || 'All') : 'All';
+    const connF   = splitMat ? (document.getElementById(cfg.connId)?.value || 'All') : 'All';
 
     const masterMap = _buildMasterMap();
     let mat12Map = {};
@@ -3713,7 +3751,8 @@ async function _computeRecvCoreData(cfg) {
         const matchMat1    = mat1F   === 'All' || (m12.mat1 || '-') === mat1F;
         const matchMat2    = mat2F   === 'All' || (m12.mat2 || '-') === mat2F;
         const matchRating  = ratingF === 'All' || getRatingForMatCode(effMat, masterMap) === ratingF;
-        return matchSearch && matchDoc && matchPkg && matchCat && matchItemF && matchSizeF && matchStatusF && matchMat1 && matchMat2 && matchRating;
+        const matchConn    = connF === 'All' || (window.connType(effMat, r.desc) || window.connType(null, _bomDesc)) === connF;
+        return matchSearch && matchDoc && matchPkg && matchCat && matchItemF && matchSizeF && matchStatusF && matchMat1 && matchMat2 && matchRating && matchConn;
     }).sort((a, b) => {
         if (cfg.catOrder) {
             const oa = cfg.catOrder[a.category] ?? 99, ob = cfg.catOrder[b.category] ?? 99;
@@ -3753,8 +3792,8 @@ function _buildRecvRowFields(r, { masterMap, mat12Map, splitMat }) {
         : window.getValveOpAccessoryItem(r.plNo, bomFullDesc || r.desc) || _rawItemR;
     const etPart    = (effMat || '').split('-').pop().toUpperCase();
     const flangeFace = (etPart === 'FF' || etPart === 'RF');
-    // 일반 Flange는 WN+면(WNRF/WNFF), Blind Flange는 Weld Neck이 아니므로 면 형식(RF/FF)만 표시
-    const flangeType = !flangeFace ? '-' : item === 'FLANGE' ? 'WN' + etPart : item === 'BLIND FLANGE' ? etPart : '-';
+    // 일반 Flange는 접속 방식+면(WNRF/WNFF/SWRF), Blind Flange는 Weld Neck이 아니므로 면 형식(RF/FF)만 표시
+    const flangeType = !flangeFace ? '-' : item === 'FLANGE' ? window.connType(effMat, r.desc) : item === 'BLIND FLANGE' ? etPart : '-';
 
     const mData  = masterMap[effMat] || {};
     const mcParts = (effMat || '').split('-');
@@ -3858,6 +3897,15 @@ function refreshMat12RatingFilterOptions(cfg, agg, masterMap) {
     const mat1El   = document.getElementById(cfg.mat1Id);
     const mat2El   = document.getElementById(cfg.mat2Id);
     const ratingEl = document.getElementById(cfg.ratingId);
+    const connEl   = document.getElementById(cfg.connId);
+    if (connEl && connEl.dataset.filled !== '1') {
+        const vals = _uniqSorted(db.receiving.filter(r => !cfg.forcedCats || cfg.forcedCats.includes(r.category)).map(r => {
+            const tag = db.bomTagMap[(r.tag || '').toUpperCase()];
+            return window.connType(r.matCode || tag?.matCode, r.desc) || window.connType(null, tag?.fullDescription);
+        }));
+        connEl.innerHTML = '<option value="All">All Conn. Types</option>' + vals.map(v => `<option value="${v}">${v}</option>`).join('');
+        connEl.dataset.filled = '1';
+    }
     if (!mat1El && !mat2El && !ratingEl) return;
     const catRows = Array.isArray(cfg.forcedCats) ? agg.filter(r => cfg.forcedCats.includes(r.category)) : agg;
 
@@ -3893,7 +3941,7 @@ function renderBulkPipingTable() {
         tableId: 'plTable', searchId: 'plItemSearch',
         docId: 'plDocFilter', pkgId: 'plPkgFilter', statusId: 'plStatusFilter',
         itemId: 'plItemFilter', sizeId: 'plSizeFilter',
-        mat1Id: 'plMat1Filter', mat2Id: 'plMat2Filter', ratingId: 'plRatingFilter',
+        mat1Id: 'plMat1Filter', mat2Id: 'plMat2Filter', ratingId: 'plRatingFilter', connId: 'plConnFilter',
         forcedCats: ['Pipe'],
         catFirst: true,
         hideCat: true,
@@ -3910,7 +3958,7 @@ function renderBulkFittingTable() {
         tableId: 'fitTable', searchId: 'fitItemSearch',
         docId: 'fitDocFilter', pkgId: 'fitPkgFilter', statusId: 'fitStatusFilter',
         itemId: 'fitItemFilter', sizeId: 'fitSizeFilter',
-        mat1Id: 'fitMat1Filter', mat2Id: 'fitMat2Filter', ratingId: 'fitRatingFilter',
+        mat1Id: 'fitMat1Filter', mat2Id: 'fitMat2Filter', ratingId: 'fitRatingFilter', connId: 'fitConnFilter',
         forcedCats: ['Fitting'],
         catFirst: true,
         hideCat: true,
@@ -3925,7 +3973,7 @@ function renderBulkOthersTable() {
         tableId: 'othTable', searchId: 'othItemSearch',
         docId: 'othDocFilter', pkgId: 'othPkgFilter', statusId: 'othStatusFilter',
         itemId: 'othItemFilter', sizeId: 'othSizeFilter',
-        mat1Id: 'othMat1Filter', mat2Id: 'othMat2Filter', ratingId: 'othRatingFilter',
+        mat1Id: 'othMat1Filter', mat2Id: 'othMat2Filter', ratingId: 'othRatingFilter', connId: 'othConnFilter',
         forcedCats: ['Others'],
         catFirst: true,
         hideCat: true,
@@ -3953,6 +4001,7 @@ function _filterValveSpareRows(cfg) {
     const statusF  = document.getElementById(`${p}StatusFilter`)?.value || 'All';
 
     const ratingF  = document.getElementById(`${p}RatingFilter`)?.value || 'All';
+    const connF    = document.getElementById(`${p}ConnFilter`)?.value   || 'All';
     const parentF  = document.getElementById(`${p}ParentFilter`)?.value || 'All';
 
     const source = cfg.mapRow ? db.receiving.filter(cfg.rowFilter).map(cfg.mapRow) : db.receiving.filter(cfg.rowFilter);
@@ -3971,11 +4020,12 @@ function _filterValveSpareRows(cfg) {
         const matchMat2F  = mat2F === 'All' || r.mat2 === mat2F;
         const matchSizeF  = sizeF === 'All' || r.size === sizeF;
         const matchRatingF = ratingF === 'All' || r.rating === ratingF;
+        const matchConnF  = connF === 'All' || r.conn === connF;
         const matchParentF = parentF === 'All' || r.tag === parentF;
         const pkgSt       = (_plUpdatesCache[r.plNo] || {}).status || '';
         const pkgIssueDateF = (_plUpdatesCache[r.plNo] || {}).issue_date || '';
         const matchStatusF = statusF === 'All' || (statusF === 'Issued' ? !!pkgIssueDateF : pkgSt === statusF);
-        return matchSearch && matchDoc && matchPkg && matchOpType && matchItemF && matchMat1F && matchMat2F && matchSizeF && matchRatingF && matchParentF && matchStatusF;
+        return matchSearch && matchDoc && matchPkg && matchOpType && matchItemF && matchMat1F && matchMat2F && matchSizeF && matchRatingF && matchConnF && matchParentF && matchStatusF;
     }).sort((a, b) => a.docNo.localeCompare(b.docNo) || a.plNo.localeCompare(b.plNo));
 }
 
@@ -4046,7 +4096,7 @@ function toAccessoryRow(r) {
     const pick = key => (r[key] && r[key] !== '-') ? r[key] : p[key];
     // 본체 Tag를 모르는 부속은 Parent 자리에 PKG NO가 들어 있음 — 정식 Tag가 아니므로 표시하지 않음
     const parent = r.parentTag === r.plNo ? '-' : r.parentTag;
-    return { ...r, tag: parent, item: p.item,
+    return { ...r, tag: parent, item: p.item, conn: window.connType(r.matCode, r.desc),
         mat1: pick('mat1'), mat2: pick('mat2'), size: pick('size'), rating: pick('rating') };
 }
 const ACCESSORY_CFG = {
@@ -4066,7 +4116,7 @@ function fillAccessoryFilters(category) {
     const rows = db.receiving.filter(r => isReceivingActive(r.plNo) && r.category === category && isAccessoryRow(r)).map(toAccessoryRow);
     [['accDocFilter', 'docNo', 'All DOCs'], ['accPkgFilter', 'plNo', 'All PKGs'], ['accParentFilter', 'tag', 'All Parent Tags'], ['accItemFilter', 'item', 'All Items'],
      ['accMat1Filter', 'mat1', 'All Mat 1'], ['accMat2Filter', 'mat2', 'All Mat 2'],
-     ['accSizeFilter', 'size', 'All Sizes'], ['accRatingFilter', 'rating', 'All Ratings']].forEach(([id, key, label]) => {
+     ['accSizeFilter', 'size', 'All Sizes'], ['accRatingFilter', 'rating', 'All Ratings'], ['accConnFilter', 'conn', 'All Conn. Types']].forEach(([id, key, label]) => {
         const el = document.getElementById(id);
         if (!el) return;
         const vals = [...new Set(rows.map(r => r[key]).filter(v => v && v !== '-'))]
@@ -4775,7 +4825,7 @@ function attachEventListeners() {
         const rows = await _exportRecvCoreRows({
             searchId: 'plItemSearch', docId: 'plDocFilter', pkgId: 'plPkgFilter', statusId: 'plStatusFilter',
             itemId: 'plItemFilter', sizeId: 'plSizeFilter',
-            mat1Id: 'plMat1Filter', mat2Id: 'plMat2Filter', ratingId: 'plRatingFilter',
+            mat1Id: 'plMat1Filter', mat2Id: 'plMat2Filter', ratingId: 'plRatingFilter', connId: 'plConnFilter',
             forcedCats: ['Pipe'], catFirst: true, hideCat: true, hideTag: true, hideType: true,
         });
         _writeRecvExcel(rows, 'Receiving', `Receiving_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
@@ -4784,7 +4834,7 @@ function attachEventListeners() {
         const rows = await _exportRecvCoreRows({
             searchId: 'fitItemSearch', docId: 'fitDocFilter', pkgId: 'fitPkgFilter', statusId: 'fitStatusFilter',
             itemId: 'fitItemFilter', sizeId: 'fitSizeFilter',
-            mat1Id: 'fitMat1Filter', mat2Id: 'fitMat2Filter', ratingId: 'fitRatingFilter',
+            mat1Id: 'fitMat1Filter', mat2Id: 'fitMat2Filter', ratingId: 'fitRatingFilter', connId: 'fitConnFilter',
             forcedCats: ['Fitting'], catFirst: true, hideCat: true, hideTag: true,
         });
         _writeRecvExcel(rows, 'Receiving', `Fitting_Receiving_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
@@ -4793,7 +4843,7 @@ function attachEventListeners() {
         const rows = await _exportRecvCoreRows({
             searchId: 'othItemSearch', docId: 'othDocFilter', pkgId: 'othPkgFilter', statusId: 'othStatusFilter',
             itemId: 'othItemFilter', sizeId: 'othSizeFilter',
-            mat1Id: 'othMat1Filter', mat2Id: 'othMat2Filter', ratingId: 'othRatingFilter',
+            mat1Id: 'othMat1Filter', mat2Id: 'othMat2Filter', ratingId: 'othRatingFilter', connId: 'othConnFilter',
             forcedCats: ['Others'], catFirst: true, hideCat: true, hideTag: true, hideType: true,
         });
         _writeRecvExcel(rows, 'Receiving', `Others_Receiving_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
@@ -5936,8 +5986,9 @@ function _rptFiltered(p) {
     const fv = id => document.getElementById(p + id)?.value || 'All';
     const cat = fv('CatFilter'), fi = fv('ItemFilter');
     const [f1, f2, fs, fr] = [fv('Mat1Filter'), fv('Mat2Filter'), fv('SizeFilter'), fv('RatingFilter')];
+    const fc = fv('ConnFilter');
     return RPT_VIEWS[p].rows.filter(r => (cat === 'All' || r.cat === cat) && (fi === 'All' || r.item === fi) &&
-        (f1 === 'All' || r.mat1 === f1) && (f2 === 'All' || r.mat2 === f2) && (fs === 'All' || r.size === fs) && (fr === 'All' || r.rating === fr) &&
+        (f1 === 'All' || r.mat1 === f1) && (f2 === 'All' || r.mat2 === f2) && (fs === 'All' || r.size === fs) && (fr === 'All' || r.rating === fr) && (fc === 'All' || r.conn === fc) &&
         (!q || [r.item, r.mat1, r.mat2, r.size, r.rating, r.conn].join(' ').toLowerCase().includes(q)));
 }
 
@@ -5969,6 +6020,7 @@ function renderReportTable(p, keepPage) {
     _fillSelect(p + 'Mat2Filter', _uniqSorted(base.map(r => r.mat2)), 'All Mat 2');
     _fillSelect(p + 'SizeFilter', _uniqSorted(base.map(r => r.size)), 'All Sizes');
     _fillSelect(p + 'RatingFilter', _uniqSorted(base.map(r => r.rating)), 'All Ratings');
+    _fillSelect(p + 'ConnFilter', _uniqSorted(base.map(r => r.conn)), 'All Conn. Types');
     const sBody = document.querySelector(`#${p}SummaryTable tbody`);
     const dBody = document.querySelector(`#${p}Table tbody`);
     if (!sBody || !dBody) return;
@@ -6014,7 +6066,7 @@ function _initRptView(p) {
     _rptViewInited[p] = true;
     const v = RPT_VIEWS[p], render = () => renderReportTable(p);
     document.getElementById(p + 'Search')?.addEventListener('input', render);
-    ['CatFilter', 'ItemFilter', 'Mat1Filter', 'Mat2Filter', 'SizeFilter', 'RatingFilter'].forEach(id => document.getElementById(p + id)?.addEventListener('change', render));
+    ['CatFilter', 'ItemFilter', 'Mat1Filter', 'Mat2Filter', 'SizeFilter', 'RatingFilter', 'ConnFilter'].forEach(id => document.getElementById(p + id)?.addEventListener('change', render));
     // 요약 표의 카테고리 행 클릭 → 아래 목록을 해당 카테고리로 필터(같은 행 다시 클릭하면 해제)
     document.querySelector(`#${p}SummaryTable tbody`)?.addEventListener('click', e => {
         const tr = e.target.closest('tr[data-cat]');
@@ -6153,8 +6205,9 @@ function _rptIsoFiltered() {
     const q = (document.getElementById('rptIsoSearch')?.value || '').trim().toLowerCase();
     const fv = id => document.getElementById(id)?.value || 'All';
     const [fm, fs, fr, fi, fl] = [fv('rptIsoMatFilter'), fv('rptIsoSizeFilter'), fv('rptIsoRatingFilter'), fv('rptIsoIsoFilter'), fv('rptIsoLineFilter')];
+    const fc = fv('rptIsoConnFilter');
     const pass = s => (cat === 'All' || s.cat === cat) && (fm === 'All' || s.material === fm) && (fs === 'All' || s.size === fs) &&
-        (fr === 'All' || s.rating === fr) && (fl === 'All' || s.lines.has(fl));
+        (fr === 'All' || s.rating === fr) && (fc === 'All' || s.conn === fc) && (fl === 'All' || s.lines.has(fl));
     return (_rptIsoRows || []).filter(e => fi === 'All' || e.iso === fi).map(e => ({ ...e, view: e.shorts.filter(pass) }))
         .filter(e => e.view.length && (sys === 'All' || e.system === sys) &&
             (!q || e.iso.toLowerCase().includes(q) || e.view.some(s => [s.item, s.material, s.size, s.rating, s.tag || ''].join(' ').toLowerCase().includes(q))));
@@ -6174,6 +6227,7 @@ function renderRptIsoTable(keepPage) {
     _fillSelect('rptIsoMatFilter', _uniqSorted(all.map(s => s.material)), 'All Materials');
     _fillSelect('rptIsoSizeFilter', _uniqSorted(all.map(s => s.size)), 'All Sizes');
     _fillSelect('rptIsoRatingFilter', _uniqSorted(all.map(s => s.rating)), 'All Ratings');
+    _fillSelect('rptIsoConnFilter', _uniqSorted(all.map(s => s.conn)), 'All Conn. Types');
     _fillSelect('rptIsoIsoFilter', _rptIsoRows.map(e => e.iso), 'All ISO');
     _fillSelect('rptIsoLineFilter', _uniqSorted(all.flatMap(s => [...s.lines])), 'All Lines');
     const rows = _rptIsoFiltered();
@@ -6230,7 +6284,7 @@ function _initRptIsoTab() {
         if (iso) _openRptIsoTab();
         requestAnimationFrame(() => _fitRptRows(iso ? 'iso' : 'rpt'));
     }));
-    ['rptIsoSearch', 'rptIsoCatFilter', 'rptIsoSysFilter', 'rptIsoMatFilter', 'rptIsoSizeFilter', 'rptIsoRatingFilter', 'rptIsoIsoFilter', 'rptIsoLineFilter'].forEach(id => {
+    ['rptIsoSearch', 'rptIsoCatFilter', 'rptIsoSysFilter', 'rptIsoMatFilter', 'rptIsoSizeFilter', 'rptIsoRatingFilter', 'rptIsoConnFilter', 'rptIsoIsoFilter', 'rptIsoLineFilter'].forEach(id => {
         const el = document.getElementById(id);
         el?.addEventListener(id === 'rptIsoSearch' ? 'input' : 'change', () => { if (_rptIsoRows) renderRptIsoTable(); });
     });

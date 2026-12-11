@@ -195,6 +195,11 @@
 - 대시보드 선조회는 빨라지지만(4.2→2.9s) anon 3s 시간 초과가 늘어 적용하지 않음. 재시도하지 말 것(DB 증설·타임아웃 변경 없이는).
 
 ## 2026-12-11 Connection Type 열
-- DB에 전용 컬럼이 없어 `connType(matCode, desc)`로 표시 시점에 유도. MatCode 5번째 세그먼트 우선(기존 ET 규칙 유지), 없으면 Description 표기. THD/THRD/NPT는 TH로 통일, FLN은 WNRF/WNFF.
+- DB에 전용 컬럼이 없어 `connType(matCode, desc)`로 표시 시점에 유도. MatCode 5번째 세그먼트 우선(기존 ET 규칙 유지), 없으면 Description 표기. THD/THRD/NPT는 TH로 통일, FLN은 Description의 SWRF/WNRF/WNFF(소구경은 SWRF).
 - Description과 MatCode가 다른 BOM Fitting(SWAGE PBE↔SW 101행, LATROLET SW↔BW 54행, CAP SW↔TH 31행, COUPLING THRD↔SW 2행)은 MatCode 값을 표시.
 - Support·Spool·Others(가스켓/볼트)·Vendor는 원본에 정보가 없어 빈칸. Shortage/Surplus의 Tag 묶음 키에 접속 방식 포함.
+
+## 2026-12-11 Connection Type 필터
+- Rating 필터가 있는 화면에만 추가(Valve/Speciality/Spare Receiving은 Rating 필터가 없어 제외).
+- BOM은 서버 조회라 Pipe/Fitting은 접속 방식→MatCode 목록, Valve/Speciality는 Description 정규식으로 거름.
+- FLN MatCode는 RF/FF만 담고 있어 BOM 377행(2" 이하)이 SWRF인데 WNRF로 표기됐음(Status Item, Receiving Type 포함) → Description 우선으로 수정. MatCode당 면 표기는 1가지(혼재 없음 확인).
