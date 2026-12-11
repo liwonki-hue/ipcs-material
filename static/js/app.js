@@ -3963,6 +3963,7 @@ function renderBulkFittingTable() {
         catFirst: true,
         hideCat: true,
         hideTag: true,
+        hideType: true,   // Flange 면 형식은 Conn. Type 열에 표시
         getPage: () => currentFitPage,
         paginationId: 'fitPagination', goPageFn: '_fitGoPage'
     });
@@ -4835,7 +4836,7 @@ function attachEventListeners() {
             searchId: 'fitItemSearch', docId: 'fitDocFilter', pkgId: 'fitPkgFilter', statusId: 'fitStatusFilter',
             itemId: 'fitItemFilter', sizeId: 'fitSizeFilter',
             mat1Id: 'fitMat1Filter', mat2Id: 'fitMat2Filter', ratingId: 'fitRatingFilter', connId: 'fitConnFilter',
-            forcedCats: ['Fitting'], catFirst: true, hideCat: true, hideTag: true,
+            forcedCats: ['Fitting'], catFirst: true, hideCat: true, hideTag: true, hideType: true,
         });
         _writeRecvExcel(rows, 'Receiving', `Fitting_Receiving_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
     });

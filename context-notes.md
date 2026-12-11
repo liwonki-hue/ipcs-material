@@ -203,3 +203,4 @@
 - Rating 필터가 있는 화면에만 추가(Valve/Speciality/Spare Receiving은 Rating 필터가 없어 제외).
 - BOM은 서버 조회라 Pipe/Fitting은 접속 방식→MatCode 목록, Valve/Speciality는 Description 정규식으로 거름.
 - FLN MatCode는 RF/FF만 담고 있어 BOM 377행(2" 이하)이 SWRF인데 WNRF로 표기됐음(Status Item, Receiving Type 포함) → Description 우선으로 수정. MatCode당 면 표기는 1가지(혼재 없음 확인).
+- Receiving Fitting의 "Type" 열은 Conn. Type과 겹쳐 삭제(화면·Excel, 사용자 요청). Speciality Receiving의 Type 열은 유지.
