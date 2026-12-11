@@ -193,3 +193,8 @@
 - 뷰 3개 재정의(결과 동일 확인): drawing_bom_diff 685→139ms, joint_unmatched 623→147ms, iso_stage_status 661→428ms. SQL docs/sql/20261210_view_speedup.sql, 이전 정의 scratch/BACKUP_views_20261210.sql.
 - 시작 로딩: pl_updates 병렬, receiving 1회 조회, Speciality 조회 통합.
 - 대시보드 선조회는 빨라지지만(4.2→2.9s) anon 3s 시간 초과가 늘어 적용하지 않음. 재시도하지 말 것(DB 증설·타임아웃 변경 없이는).
+
+## 2026-12-11 Connection Type 열
+- DB에 전용 컬럼이 없어 `connType(matCode, desc)`로 표시 시점에 유도. MatCode 5번째 세그먼트 우선(기존 ET 규칙 유지), 없으면 Description 표기. THD/THRD/NPT는 TH로 통일, FLN은 WNRF/WNFF.
+- Description과 MatCode가 다른 BOM Fitting(SWAGE PBE↔SW 101행, LATROLET SW↔BW 54행, CAP SW↔TH 31행, COUPLING THRD↔SW 2행)은 MatCode 값을 표시.
+- Support·Spool·Others(가스켓/볼트)·Vendor는 원본에 정보가 없어 빈칸. Shortage/Surplus의 Tag 묶음 키에 접속 방식 포함.

@@ -126,3 +126,8 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] 뷰 3개 개선·검증
 - [x] 초기 로딩 개선·검증
 - [ ] push (finish 대기)
+
+## 2026-12-11 Connection Type 열
+- [x] 품목 표 전체에 Conn. Type 열 추가(화면·Excel·Print)
+- [x] 화면별 열 개수·값, Excel 열 위치 검증
+- [ ] push (finish 대기)

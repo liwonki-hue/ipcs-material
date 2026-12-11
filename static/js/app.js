@@ -321,6 +321,17 @@ window.parseSpecialityDesc = function(desc) {
     return { size: parts[2] || '-', rating: parts[3] || '-', endType: parts[4] || '-' };
 };
 
+// 끝단 접속 방식(BW·SW·TH·PE·BE·RF·FF 등). MatCode 5번째 세그먼트가 우선, 없으면 Description의 표기를 읽음.
+// 정보가 없으면 '' — 가스켓·볼트의 MatCode 끝자리(사이즈·CL)와 "WELDED PIPE", "THREADED BAR"는 접속 방식이 아님
+const _CONN_RE = /\b(SWRF|BWRF|SORF|WNRF|WNFF|SOFF|RTJ|BW|SW|PBE|BBE|TBE|POE|BOE|TOE|PE|BE|RF|FF|THRD|THD|NPT|SCRD|THREADED(?!\s+(?:BAR|ROD)))\b/g;
+window.connType = function(matCode, desc) {
+    const p = String(matCode || '').toUpperCase().split('-');
+    const et = p.length >= 5 ? p[4] : '';
+    if (/^(BW|SW|TH|PE|BE|RF|FF)$/.test(et)) return p[0] === 'FLN' && (et === 'RF' || et === 'FF') ? 'WN' + et : et;
+    const found = String(desc || '').match(_CONN_RE) || [];
+    return [...new Set(found.map(t => /^(THRD|THD|NPT|SCRD|THREADED)$/.test(t) ? 'TH' : t))].join('/');
+};
+
 // D-code가 없는 Speciality 품목 등을 위해 description에서 인치 사이즈 파싱
 window.extractSizeFromDesc = function(desc) {
     if (!desc || desc === '-') return '-';
@@ -1114,6 +1125,7 @@ function initStockFilters() {
                 'Mat 2':           r.mat2,
                 'Size':            r.size,
                 'Rating':          r.rating,
+                'Conn. Type':      r.conn,
                 'Unit':            r.unitStr,
                 'BOM':             Math.round(r.bom),
                 'Total Received':  Math.round(r.rec),
@@ -1131,7 +1143,7 @@ function initStockFilters() {
         btnExportStock.addEventListener('click', async () => {
             const { cat, rows } = await stockRows();
             const ws = XLSX.utils.json_to_sheet(rows);
-            ws['!cols'] = [28, 26, 40, 14, 12, 16, 8, 10, 6, 10, 14, 12, 12, 14, 10, 10, 12].map(w => ({ wch: w }));
+            ws['!cols'] = [28, 26, 40, 14, 12, 16, 8, 10, 11, 6, 10, 14, 12, 12, 14, 10, 10, 12].map(w => ({ wch: w }));
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Stock');
             const today = new Date().toISOString().split('T')[0];
@@ -1288,7 +1300,8 @@ function _buildStockRows(forcedCats, ignoreFilters) {
         const pkgs    = pkgMap[key] ? [...pkgMap[key]].sort() : [];
 
         const subQty = subDelta[matCode] || 0;   // 승인된 대체로 더해지거나(+) 빠진(−) 수량
-        return { key, matCode, cat, item, mat1, mat2, fullDesc, size, unitStr, rating, bom, rec, inst, ong, stock, shortage, surplus, docs, pkgs, subQty };
+        const conn = window.connType(matCode, fullDesc);
+        return { key, matCode, cat, item, mat1, mat2, fullDesc, size, unitStr, rating, conn, bom, rec, inst, ong, stock, shortage, surplus, docs, pkgs, subQty };
     });
     // 기존 MatCode 순서는 유지하고 Others만 맨 아래로 (Array.sort는 안정 정렬)
     const fShort = _fv('stockShortFilter') || 'All', fStatus = _fv('stockStatusFilter') || 'All';
@@ -1369,6 +1382,7 @@ function renderStockTable(forcedCats, hideMatCode) {
             <td>${r.mat2}</td>
             <td>${r.size}</td>
             <td style="text-align:center;">${r.rating}</td>
+            <td>${r.conn}</td>
             <td>${r.unitStr}</td>
             <td style="text-align:center;">${_qty(r.bom)}</td>
             <td style="text-align:center;">${_qty(r.rec)}${r.subQty ? `<span title="Includes approved substitution ${r.subQty > 0 ? '+' : ''}${_qty(r.subQty)}" style="color:#a86400;font-weight:700;cursor:help;"> *</span>` : ''}</td>
@@ -1431,10 +1445,10 @@ function _setStockMatCodeCol(visible) {
     const ths  = document.querySelectorAll('#stockTable thead th');
     if (!cols.length) return;
     // null = auto(width 미지정), 0 = 0px(완전 숨김), 숫자 = 해당 px
-    // 순서: PKG NO, MatCode, Item, Mat 1, Mat 2, Size, Rating, Unit, BOM, Received, Installed, Ongoing, Stock, Shortage, Surplus, Status
+    // 순서: PKG NO, MatCode, Item, Mat 1, Mat 2, Size, Rating, Conn. Type, Unit, BOM, Received, Installed, Ongoing, Stock, Shortage, Surplus, Status
     const W = visible
-        ? [165, 165,  90, 70, 95, 55, 60, 45, 60, 65, 65, 65, 65, 65, 65, 90]
-        : [180,   0, 105, 75, 110, 60, 65, 45, 65, 70, 70, 70, 70, 70, 70, 90];
+        ? [165, 165,  90, 70, 95, 55, 60, 55, 45, 60, 65, 65, 65, 65, 65, 65, 90]
+        : [180,   0, 105, 75, 110, 60, 65, 60, 45, 65, 70, 70, 70, 70, 70, 70, 90];
     cols.forEach((c, i) => { c.style.width = W[i] === null ? '' : W[i] + 'px'; });
     // display:none 대신 width:0+padding:0으로 처리 (헤더/데이터 정렬 유지)
     if (ths[1]) {
@@ -1470,10 +1484,10 @@ function renderActiveStockTab() {
     _setStockMatCodeCol(false);
     if (!_installQtyMap || !_subsCache || !_stockMat12Map) {
         const tbody = document.querySelector('#stockTable tbody');
-        if (tbody) tbody.innerHTML = '<tr><td colspan="16" style="text-align:center;color:#888;">Loading installation status...</td></tr>';
+        if (tbody) tbody.innerHTML = '<tr><td colspan="17" style="text-align:center;color:#888;">Loading installation status...</td></tr>';
         Promise.all([ensureInstallQtyMap(), ensureSubstitutions(), ensureStockMat12Map()]).then(() => { initStockFilters(); renderActiveStockTab(); }).catch(err => {
             console.error('Stock data load failed:', err);
-            if (tbody) tbody.innerHTML = '<tr><td colspan="16" style="text-align:center;color:#e53935;">Failed to load stock data. Reopen the tab to retry.</td></tr>';
+            if (tbody) tbody.innerHTML = '<tr><td colspan="17" style="text-align:center;color:#e53935;">Failed to load stock data. Reopen the tab to retry.</td></tr>';
         });
         return;
     }
@@ -1540,7 +1554,7 @@ async function _loadValveSpecStockRows(cat) {
         return {
             tag: b.tag || '-', system: b.system || '-', iso: b.iso_dwg_no, line: b.line_no || '-',
             item, itemLabel: cat === 'Valve' ? _valveItemLabel(item) : item,
-            matl: b.mat1 || '-', mat2: b.mat2 || '-', size: size || '-', rating: rating || '-',
+            matl: b.mat1 || '-', mat2: b.mat2 || '-', size: size || '-', rating: rating || '-', conn: window.connType(null, desc),
             bom: parseFloat(b.qty) || 0, recv: recvByTag[b.tag] || [],
             text: `${b.tag || ''} ${desc || ''}`.toUpperCase(),
         };
@@ -1562,7 +1576,7 @@ async function _loadSupportStockRows() {
         if (cur) { cur.bom += parseFloat(b.qty) || 0; return; }
         agg.set(k, {
             tag: b.support_tag, partNo: b.part_no || '-', system: b.system || '-', iso: b.iso_dwg_no, type: b.type || '-',
-            item: b.item || '-', matl: b.matl || '-', size: b.size_or_type || '-',
+            item: b.item || '-', matl: b.matl || '-', size: b.size_or_type || '-', conn: window.connType(null, b.size_or_type),
             bom: parseFloat(b.qty) || 0, recv: recvByKey[k] || [],
             text: [b.support_tag, b.iso_dwg_no, b.item].map(v => v || '').join(' ').toUpperCase(),
         });
@@ -1593,19 +1607,20 @@ const _valveSpecRowHtml = r => `<tr>
             <td style="text-align:center;">${esc(r.mat2)}</td>
             <td style="text-align:center;">${esc(r.size)}</td>
             <td style="text-align:center;">${esc(r.rating)}</td>
+            <td style="text-align:center;">${esc(r.conn)}</td>
             ${_qtyCells(r)}
         </tr>`;
 const _valveSpecExport = r => ({
     'Tag': r.tag, 'System': r.system, 'ISO Drawing': r.iso || '-', 'Line No.': r.line, 'Item': r.itemLabel || '-',
-    'Mat 1': r.matl, 'Mat 2': r.mat2, 'Size': r.size, 'Rating': r.rating, ..._qtyExport(r),
+    'Mat 1': r.matl, 'Mat 2': r.mat2, 'Size': r.size, 'Rating': r.rating, 'Conn. Type': r.conn, ..._qtyExport(r),
 });
 
 const TAG_STOCK_TABS = {
-    valve:      { key: 'stockValve',      cols: 17, file: 'Valve',      load: () => _loadValveSpecStockRows('Valve'),
+    valve:      { key: 'stockValve',      cols: 18, file: 'Valve',      load: () => _loadValveSpecStockRows('Valve'),
                   filters: ['item', 'matl', 'size', 'rating'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
-    speciality: { key: 'stockSpeciality', cols: 17, file: 'Speciality', load: () => _loadValveSpecStockRows('Speciality'),
+    speciality: { key: 'stockSpeciality', cols: 18, file: 'Speciality', load: () => _loadValveSpecStockRows('Speciality'),
                   filters: ['item', 'matl', 'size', 'rating'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
-    support:    { key: 'stockSupport',    cols: 16, file: 'Support',    load: _loadSupportStockRows,
+    support:    { key: 'stockSupport',    cols: 17, file: 'Support',    load: _loadSupportStockRows,
                   filters: ['system', 'item', 'matl', 'size'],
                   rowHtml: r => `<tr>
             <td style="text-align:center;font-weight:600;">${esc(r.tag)}</td>
@@ -1616,11 +1631,12 @@ const TAG_STOCK_TABS = {
             <td style="text-align:center;">${esc(r.item)}</td>
             <td style="text-align:center;">${esc(r.matl)}</td>
             <td style="text-align:center;">${esc(r.size)}</td>
+            <td style="text-align:center;">${esc(r.conn)}</td>
             ${_qtyCells(r)}
         </tr>`,
                   exportRow: r => ({
                       'Tag': r.tag, 'Part No': r.partNo, 'System': r.system, 'ISO Drawing': r.iso || '-', 'Type': r.type,
-                      'Item': r.item, 'Matl': r.matl, 'Size/Type': r.size, ..._qtyExport(r),
+                      'Item': r.item, 'Matl': r.matl, 'Size/Type': r.size, 'Conn. Type': r.conn, ..._qtyExport(r),
                   }) },
 };
 // 필드 → [요소 id 조각, All 옵션 문구]  (예: stockValve + Matl + Filter)
@@ -2922,7 +2938,7 @@ function _applyBomTabFilters(q) {
 async function renderBomTable() {
     let tbody = document.querySelector('#bomTable tbody');
     if(!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
     const applyFilters = _applyBomTabFilters;
 
@@ -2941,7 +2957,7 @@ async function renderBomTable() {
 
     const [dataRes, countRes] = await Promise.all([dataQ, countQ]);
     if (dataRes.error) {
-        tbody.innerHTML = `<tr><td colspan="13" style="color:red;text-align:center;">Error: ${dataRes.error.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="14" style="color:red;text-align:center;">Error: ${dataRes.error.message}</td></tr>`;
         return;
     }
 
@@ -2996,6 +3012,7 @@ async function renderBomTable() {
             <td style="text-align:center;white-space:nowrap;">${mat2Val}</td>
             <td style="text-align:center;font-weight:600;">${size}</td>
             <td style="text-align:center;white-space:nowrap;">${rating}</td>
+            <td style="text-align:center;white-space:nowrap;">${window.connType(b.mat_code, b.full_description)}</td>
             <td title="${desc}">${desc.length > 55 ? desc.substring(0, 52) + '...' : desc}</td>
             <td style="text-align:center;white-space:nowrap;">${b.uom || 'EA'}</td>
             <td style="text-align:center;white-space:nowrap;">${parseFloat(b.qty || 0).toFixed(2)}</td>
@@ -3306,7 +3323,7 @@ function _applyVendorFilters(q) {
 async function renderVendorTable() {
     let tbody = document.querySelector('#vendorTable tbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
     const applyFilters = _applyVendorFilters;
 
@@ -3321,7 +3338,7 @@ async function renderVendorTable() {
 
     const [dataRes, countRes] = await Promise.all([dataQ, countQ]);
     if (dataRes.error) {
-        tbody.innerHTML = `<tr><td colspan="13" style="color:red;text-align:center;">Error: ${dataRes.error.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="14" style="color:red;text-align:center;">Error: ${dataRes.error.message}</td></tr>`;
         return;
     }
 
@@ -3345,11 +3362,12 @@ async function renderVendorTable() {
             <td style="text-align:center;white-space:nowrap;">${b.mat2 || '-'}</td>
             <td style="text-align:center;font-weight:600;white-space:nowrap;">${rowSize}</td>
             <td style="text-align:center;white-space:nowrap;">${rating}</td>
+            <td style="text-align:center;white-space:nowrap;">${window.connType(b.mat_code, b.full_description)}</td>
             <td title="${desc}">${desc}</td>
             <td style="text-align:center;white-space:nowrap;">${b.uom || 'EA'}</td>
             <td style="text-align:center;white-space:nowrap;">${parseFloat(b.qty || 0).toFixed(2)}</td>
         </tr>`;
-    }).join('') || '<tr><td colspan="13" style="text-align:center;color:#888;">No vendor items found.</td></tr>';
+    }).join('') || '<tr><td colspan="14" style="text-align:center;color:#888;">No vendor items found.</td></tr>';
 
     const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
     renderPagination('vendorPagination', currentVendorPage, totalPages, '_vendorGoPage');
@@ -3391,11 +3409,12 @@ async function initBomSpoolFilters() {
                         'Mat 1':       b.mat1 || '-',
                         'Mat 2':       b.mat2 || '-',
                         'Rating':      b.rating || '-',
+                        'Conn. Type':  window.connType(null, b.description),
                         'Unit':        b.uom || 'EA',
                         'Design Qty':  parseFloat(b.qty || 0)
                     }));
                     const ws = XLSX.utils.json_to_sheet(excelRows);
-                    ws['!cols'] = [22, 10, 8, 24, 24, 26, 8, 14, 14, 10, 8, 12].map(w => ({ wch: w }));
+                    ws['!cols'] = [22, 10, 8, 24, 24, 26, 8, 14, 14, 10, 11, 8, 12].map(w => ({ wch: w }));
                     const wb = XLSX.utils.book_new();
                     XLSX.utils.book_append_sheet(wb, ws, 'Spool BOM');
                     const today = new Date().toISOString().split('T')[0];
@@ -3438,13 +3457,13 @@ async function _fetchBomSpoolRows({ page = 1, forExport = false } = {}) {
 async function renderBomSpoolTable() {
     const tbody = document.querySelector('#bomSpoolTable tbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
     let rows, count;
     try {
         ({ rows, count } = await _fetchBomSpoolRows({ page: currentBomSpoolPage }));
     } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="12" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
         return;
     }
 
@@ -3459,9 +3478,10 @@ async function renderBomSpoolTable() {
         <td style="text-align:center;white-space:nowrap;">${b.mat1 || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.mat2 || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.rating || '-'}</td>
+        <td style="text-align:center;white-space:nowrap;">${window.connType(null, b.description)}</td>
         <td style="text-align:center;white-space:nowrap;">${b.uom || 'EA'}</td>
         <td style="text-align:center;white-space:nowrap;">${parseFloat(b.qty || 0).toFixed(2)}</td>
-    </tr>`).join('') || '<tr><td colspan="12" style="text-align:center;color:#888;">No Spool BOM items found.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="13" style="text-align:center;color:#888;">No Spool BOM items found.</td></tr>';
 
     const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
     renderPagination('bomSpoolPagination', currentBomSpoolPage, totalPages, '_bomSpoolGoPage');
@@ -3525,11 +3545,12 @@ async function initBomSupportFilters() {
                         'Item':            b.item || '-',
                         'Matl':            b.matl || '-',
                         'Size / Type':     b.size_or_type || '-',
+                        'Conn. Type':      window.connType(null, b.size_or_type),
                         'Qty':             parseFloat(b.qty || 0),
                         'Package No':      b.package_no || '-'
                     }));
                     const ws = XLSX.utils.json_to_sheet(excelRows);
-                    ws['!cols'] = [10, 8, 22, 22, 10, 18, 10, 18, 8, 20].map(w => ({ wch: w }));
+                    ws['!cols'] = [10, 8, 22, 22, 10, 18, 10, 18, 11, 8, 20].map(w => ({ wch: w }));
                     const wb = XLSX.utils.book_new();
                     XLSX.utils.book_append_sheet(wb, ws, 'Support BOM');
                     const today = new Date().toISOString().split('T')[0];
@@ -3616,13 +3637,13 @@ async function _fetchBomSupportRows({ page = 1, forExport = false } = {}) {
 async function renderBomSupportTable() {
     const tbody = document.querySelector('#bomSupportTable tbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
     let rows, count;
     try {
         ({ rows, count } = await _fetchBomSupportRows({ page: currentBomSupportPage }));
     } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="10" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
         return;
     }
 
@@ -3635,9 +3656,10 @@ async function renderBomSupportTable() {
         <td style="text-align:center;" title="${b.item || ''}">${b.item || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.matl || '-'}</td>
         <td style="text-align:center;white-space:nowrap;" title="${b.size_or_type || ''}">${b.size_or_type || '-'}</td>
+        <td style="text-align:center;white-space:nowrap;">${window.connType(null, b.size_or_type)}</td>
         <td style="text-align:center;white-space:nowrap;">${parseFloat(b.qty || 0).toFixed(0)}</td>
         <td style="text-align:center;white-space:nowrap;">${b.package_no || '-'}</td>
-    </tr>`).join('') || '<tr><td colspan="10" style="text-align:center;color:#888;">No Support BOM items found.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="11" style="text-align:center;color:#888;">No Support BOM items found.</td></tr>';
 
     const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
     renderPagination('bomSupportPagination', currentBomSupportPage, totalPages, '_bomSupportGoPage');
@@ -3744,8 +3766,9 @@ function _buildRecvRowFields(r, { masterMap, mat12Map, splitMat }) {
 
     const pkgStatus    = (_plUpdatesCache[r.plNo] || {}).status || '';
     const pkgIssueDate = (_plUpdatesCache[r.plNo] || {}).issue_date || '';
+    const conn = window.connType(effMat, r.desc) || window.connType(null, bomFullDesc);
 
-    return { tagInfo, effMat, displayCat, catForBadge, item, flangeType, matl, mat1Val, mat2Val, size, rating, pkgStatus, pkgIssueDate };
+    return { conn, tagInfo, effMat, displayCat, catForBadge, item, flangeType, matl, mat1Val, mat2Val, size, rating, pkgStatus, pkgIssueDate };
 }
 
 async function _renderRecvCore(cfg) {
@@ -3781,6 +3804,7 @@ async function _renderRecvCore(cfg) {
                 : `<td style="text-align:center;">${f.matl}</td>`}
             <td style="text-align:center;font-weight:600;white-space:nowrap;">${f.size}</td>
             <td style="text-align:center;">${f.rating}</td>
+            <td style="text-align:center;">${f.conn}</td>
             <td style="white-space:nowrap;text-align:center;">${r.unit || 'EA'}</td>
             <td style="white-space:nowrap;text-align:center;">${Math.round(r.qty).toLocaleString()}</td>
             <td style="text-align:center;white-space:nowrap;font-weight:600;color:${statusColor};">${statusText}</td>
@@ -3811,6 +3835,7 @@ async function _exportRecvCoreRows(cfg) {
         else { row['Mat'] = f.matl; }
         row['Size']   = f.size;
         row['Rating'] = f.rating;
+        row['Conn. Type'] = f.conn;
         row['Unit']   = r.unit || 'EA';
         row['Qty']    = r.qty || 0;
         row['Status'] = f.pkgIssueDate || f.pkgStatus || '-';
@@ -3980,6 +4005,7 @@ function _renderValveSpareCore(cfg) {
             <td style="text-align:center;">${r.mat2}</td>
             <td style="text-align:center;font-weight:600;">${r.size}</td>
             <td style="text-align:center;">${r.rating}</td>
+            <td style="text-align:center;">${window.connType(r.matCode, r.desc)}</td>
             <td style="white-space:nowrap;text-align:center;">${r.unit || 'EA'}</td>
             <td style="white-space:nowrap;text-align:center;">${Math.round(r.qty).toLocaleString()}</td>
             <td style="text-align:center;white-space:nowrap;font-weight:600;color:${statusColor};">${statusText}</td>
@@ -4317,6 +4343,7 @@ async function renderSupportReceivingTable() {
             <td style="text-align:center;white-space:nowrap;">${r.item || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${r.matl || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${r.size_or_type || '-'}</td>
+            <td style="text-align:center;white-space:nowrap;">${window.connType(null, r.size_or_type)}</td>
             <td style="text-align:center;white-space:nowrap;">${r.qty ?? '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${r.delivery_date || '-'}</td>
         </tr>`;
@@ -4338,7 +4365,7 @@ async function renderSupportBulkTable() {
     const tbody = document.getElementById('srecBulkTbody');
     if (!tbody) return;
     if (!supabaseClient) return;
-    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:16px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:16px;color:#888;">Loading...</td></tr>';
 
     const [bomRes, recRes] = await Promise.all([
         supabaseClient.from('support_bom')
@@ -4352,7 +4379,7 @@ async function renderSupportBulkTable() {
     ]);
 
     if (bomRes.error || recRes.error) {
-        tbody.innerHTML = `<tr><td colspan="11" style="color:red;text-align:center;">Error: ${(bomRes.error || recRes.error).message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="12" style="color:red;text-align:center;">Error: ${(bomRes.error || recRes.error).message}</td></tr>`;
         return;
     }
 
@@ -4460,7 +4487,7 @@ function paintSupportBulkTable() {
     }
 
     if (allKeys.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#888;padding:16px;">No bulk materials found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:#888;padding:16px;">No bulk materials found.</td></tr>';
         return;
     }
 
@@ -4498,7 +4525,7 @@ function paintSupportBulkTable() {
         const arrow = `<span style="display:inline-block;width:14px;color:#0A2540;">${expandable ? (open ? '▾' : '▸') : ''}</span>`;
         rowsHtml.push(`<tr class="srec-bulk-row" data-key="${encodeURIComponent(k)}"${expandable ? ' style="cursor:pointer;"' : ''}>`
             + `<td style="text-align:center;white-space:nowrap;">${arrow}${pkgCell}</td>${cell(pkgNoCell)}`
-            + `${wrapCell(kItem)}${wrapCell(kMatl)}${wrapCell(kSize)}${cell(bomQty || '-')}${cell(totalQty || '-')}${shortSurplus}${cell(stHtml)}${cell(issVal)}</tr>`);
+            + `${wrapCell(kItem)}${wrapCell(kMatl)}${wrapCell(kSize)}${cell(window.connType(null, kSize))}${cell(bomQty || '-')}${cell(totalQty || '-')}${shortSurplus}${cell(stHtml)}${cell(issVal)}</tr>`);
         if (!open) return;
         const detailRows = pkgEntries.map(([pkgNo, info]) => {
             const upd = _plUpdatesCache[pkgNo] || {};
@@ -4506,7 +4533,7 @@ function paintSupportBulkTable() {
             const dc = v => `<td style="text-align:center;white-space:nowrap;padding:3px 10px;">${v}</td>`;
             return `<tr>${dc(info.pkg || '-')}${dc(pkgNo || '-')}${dc([...info.ids].join(', ') || '-')}${dc(info.qty || '-')}${dc(status)}${dc(upd.issue_date || '-')}</tr>`;
         }).join('');
-        rowsHtml.push(`<tr><td colspan="11" style="padding:4px 12px 10px;background:#f7f9fc;">`
+        rowsHtml.push(`<tr><td colspan="12" style="padding:4px 12px 10px;background:#f7f9fc;">`
             + `<table style="border-collapse:collapse;font-size:0.95em;table-layout:fixed;width:100%;">`
             + `<colgroup><col style="width:16%;"><col style="width:26%;"><col style="width:18%;"><col style="width:14%;"><col style="width:13%;"><col style="width:13%;"></colgroup><thead><tr>${detailHead}</tr></thead><tbody>${detailRows}</tbody></table></td></tr>`);
     });
@@ -4723,11 +4750,12 @@ function attachEventListeners() {
                     'ITEM':          r.item          || '-',
                     'MATL':          r.matl          || '-',
                     'SIZE OR TYPE':  r.size_or_type  || '-',
+                    'CONN. TYPE':    window.connType(null, r.size_or_type),
                     "Q'TY":          r.qty           || 0,
                     'DELIVERY DATE': r.delivery_date || '-',
                 }));
                 const ws = XLSX.utils.json_to_sheet(rows);
-                ws['!cols'] = [12, 22, 10, 20, 22, 10, 10, 10, 16, 12, 16, 12, 8, 14].map(w => ({ wch: w }));
+                ws['!cols'] = [12, 22, 10, 20, 22, 10, 10, 10, 16, 12, 16, 11, 12, 8, 14].map(w => ({ wch: w }));
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'Support Receiving');
                 const today = new Date().toISOString().split('T')[0];
@@ -4788,6 +4816,7 @@ function attachEventListeners() {
                 'Mat 2':   r.mat2 || '-',
                 'Size':    r.size || '-',
                 'Rating':  r.rating || '-',
+                'Conn. Type': window.connType(r.matCode, r.desc),
                 'Unit':    r.unit || 'EA',
                 'Qty':     r.qty || 0,
                 'Status':  pkgIssueDate || pkgStatus,
@@ -4795,7 +4824,7 @@ function attachEventListeners() {
         });
     }
 
-    function _exportTagRecvRows(rows, sheetName, filenamePrefix, widths = [10, 18, 12, 22, 14, 30, 10, 10, 8, 8, 10, 14]) {
+    function _exportTagRecvRows(rows, sheetName, filenamePrefix, widths = [10, 18, 12, 22, 14, 30, 10, 10, 8, 8, 11, 8, 10, 14]) {
         const ws = XLSX.utils.json_to_sheet(rows);
         ws['!cols'] = widths.map(w => ({ wch: w }));
         const wb = XLSX.utils.book_new();
@@ -4825,7 +4854,7 @@ function attachEventListeners() {
             const rows = _buildValveSpareExportRows({ ...ACCESSORY_CFG, tagCell: r => r.tag }).map(({ 'TAG NO': tag, 'Operation Type': _op, PKG, 'PKG NO': pkgNo, ...rest }) =>
                 ({ PKG, 'PKG NO': pkgNo, 'Parent Tag': tag, ...rest }));
             _exportTagRecvRows(rows, 'Accessory', `${_accCategory()}_Accessory_Receiving`,
-                [14, 28, 22, 22, 60, 10, 22, 20, 12, 7, 7, 12]);
+                [14, 28, 22, 22, 60, 10, 22, 20, 12, 11, 7, 7, 12]);
         });
     }
 
@@ -5641,7 +5670,7 @@ function renderSpoolReceiving() {
         : '';
 
     tbody.innerHTML = page.length === 0
-        ? `<tr><td colspan="10" style="text-align:center;color:#999;padding:40px;">No data</td></tr>`
+        ? `<tr><td colspan="11" style="text-align:center;color:#999;padding:40px;">No data</td></tr>`
         : page.map(r => {
             const pkgShort = _srPkgShort(r);
             const upd          = _plUpdatesCache[r.pkg_no] || {};
@@ -5655,6 +5684,7 @@ function renderSpoolReceiving() {
             <td style="font-weight:600;color:#0A2540;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.tag_no || ''}">${r.tag_no || ''}</td>
             <td>${r.item || 'Spool'}</td>
             <td>${r.size || ''}</td>
+            <td>${window.connType(null, r.description)}</td>
             <td style="color:#888;">${r.unit || 'EA'}</td>
             <td>${r.qty ?? 1}</td>
             <td style="font-size:11px;font-weight:600;white-space:nowrap;color:${statusColor};">${statusText}</td>
@@ -5687,13 +5717,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     'Tag No':      r.tag_no      || '-',
                     'Item':        r.item        || 'Spool',
                     'Size':        r.size        || '-',
+                    'Conn. Type':  window.connType(null, r.description),
                     'Unit':        r.unit        || 'EA',
                     'Qty':         r.qty ?? 1,
                     'Status':      upd.issue_date ? `Issued ${upd.issue_date}` : (upd.status || '-'),
                 };
             });
             const ws = XLSX.utils.json_to_sheet(rows);
-            ws['!cols'] = [22, 8, 40, 20, 14, 14, 8, 8, 16].map(w => ({ wch: w }));
+            ws['!cols'] = [22, 8, 40, 20, 14, 14, 11, 8, 8, 16].map(w => ({ wch: w }));
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Spool Receiving');
             const today = new Date().toISOString().split('T')[0];
@@ -5854,7 +5885,7 @@ async function _loadReportData() {
         const n = r.bom > 0 ? 1 : 0;
         sm.items += n; sm.bom += r.bom; sm.rec += Math.min(r.rec, r.bom);
         su.items += n; su.bom += r.bom; su.rec += r.rec;
-        const base = { cat: r.cat, item: r.item, mat1: r.mat1, mat2: r.mat2, size: r.size, rating: r.rating, unit: r.unitStr, bom: r.bom, tags: null, code: r.matCode };
+        const base = { cat: r.cat, item: r.item, mat1: r.mat1, mat2: r.mat2, size: r.size, rating: r.rating, conn: r.conn, unit: r.unitStr, bom: r.bom, tags: null, code: r.matCode };
         if (Math.round(r.shortage) >= 1) { sm.count++; sm.qty += r.shortage; rows.push({ ...base, rec: r.rec, qty: r.shortage }); }
         if (Math.round(r.surplus) >= 1) { su.count++; su.qty += r.surplus; surRows.push({ ...base, rec: r.rec, qty: r.surplus }); }
     });
@@ -5867,9 +5898,9 @@ async function _loadReportData() {
             sm.items++; sm.bom += t.bom; sm.rec += Math.min(rec, t.bom);
             su.items++; su.bom += t.bom; su.rec += rec;
             const item = t.itemLabel || t.item || '-';
-            const key = [item, t.matl, t.mat2, t.size, t.rating].join('|');
+            const key = [item, t.matl, t.mat2, t.size, t.rating, t.conn].join('|');
             let g = grp.get(key);
-            if (!g) grp.set(key, g = { cat, item, mat1: t.matl || '-', mat2: t.mat2 || '-', size: t.size || '-', rating: t.rating || '-', unit: 'EA', bom: 0, rec: 0, recAll: 0, short: 0, shortTags: 0, sur: 0, surTags: 0 });
+            if (!g) grp.set(key, g = { cat, item, mat1: t.matl || '-', mat2: t.mat2 || '-', size: t.size || '-', rating: t.rating || '-', conn: t.conn || '', unit: 'EA', bom: 0, rec: 0, recAll: 0, short: 0, shortTags: 0, sur: 0, surTags: 0 });
             g.bom += t.bom; g.rec += Math.min(rec, t.bom); g.recAll += rec;
             if (Math.round(short) >= 1) { g.short += short; g.shortTags++; sm.count++; sm.qty += short; }
             if (Math.round(sur) >= 1) { g.sur += sur; g.surTags++; su.count++; su.qty += sur; }
@@ -5907,7 +5938,7 @@ function _rptFiltered(p) {
     const [f1, f2, fs, fr] = [fv('Mat1Filter'), fv('Mat2Filter'), fv('SizeFilter'), fv('RatingFilter')];
     return RPT_VIEWS[p].rows.filter(r => (cat === 'All' || r.cat === cat) && (fi === 'All' || r.item === fi) &&
         (f1 === 'All' || r.mat1 === f1) && (f2 === 'All' || r.mat2 === f2) && (fs === 'All' || r.size === fs) && (fr === 'All' || r.rating === fr) &&
-        (!q || [r.item, r.mat1, r.mat2, r.size, r.rating].join(' ').toLowerCase().includes(q)));
+        (!q || [r.item, r.mat1, r.mat2, r.size, r.rating, r.conn].join(' ').toLowerCase().includes(q)));
 }
 
 function _rptRemarkHtml(r) {
@@ -5962,6 +5993,7 @@ function renderReportTable(p, keepPage) {
         <td style="text-align:center;">${esc(r.mat2 || '-')}</td>
         <td style="text-align:center;">${esc(r.size || '-')}</td>
         <td style="text-align:center;">${esc(r.rating || '-')}</td>
+        <td style="text-align:center;">${esc(r.conn || '')}</td>
         <td style="text-align:center;">${esc(r.unit || 'EA')}</td>
         <td style="text-align:center;">${_qty(r.bom)}</td>
         <td style="text-align:center;">${_qty(r.rec)}</td>
@@ -5969,7 +6001,7 @@ function renderReportTable(p, keepPage) {
         <td style="text-align:center;">${v.pct(r)}</td>
         <td style="text-align:center;">${r.tags == null ? '-' : _qty(r.tags)}</td>
         <td style="text-align:center;font-size:11px;line-height:1.5;">${_rptRemarkHtml(r)}</td></tr>`).join('')
-        : `<tr><td colspan="13" style="text-align:center;color:#888;">No ${v.qtyName.toLowerCase()} items.</td></tr>`;
+        : `<tr><td colspan="14" style="text-align:center;color:#888;">No ${v.qtyName.toLowerCase()} items.</td></tr>`;
     renderPagination(p + 'Pagination', v.page, pages, v.goPage);
     if (!_rptFitting) requestAnimationFrame(() => _fitRptRows(p));
 }
@@ -5995,11 +6027,11 @@ function _initRptView(p) {
     document.getElementById(`btn${Id}Print`)?.addEventListener('click', () => {
         const cat = document.getElementById(p + 'CatFilter')?.value || 'All';
         _printRows(`${v.qtyName} Report`, `Category: ${cat === 'All' ? 'All Categories' : cat}`,
-            ['Category', 'Item', 'Mat 1', 'Mat 2', 'Size', 'Rating', 'Unit', 'BOM', 'Received', v.qtyName, v.pctName, `${v.word} Tags`, 'Remark'],
-            _rptFiltered(p).map(r => [r.cat, r.item, r.mat1, r.mat2, r.size, r.rating, r.unit, _qty(r.bom), _qty(r.rec), _qty(r.qty), v.pct(r), r.tags == null ? '-' : r.tags, (r.remark || []).join('; ') || '-']));
+            ['Category', 'Item', 'Mat 1', 'Mat 2', 'Size', 'Rating', 'Conn. Type', 'Unit', 'BOM', 'Received', v.qtyName, v.pctName, `${v.word} Tags`, 'Remark'],
+            _rptFiltered(p).map(r => [r.cat, r.item, r.mat1, r.mat2, r.size, r.rating, r.conn, r.unit, _qty(r.bom), _qty(r.rec), _qty(r.qty), v.pct(r), r.tags == null ? '-' : r.tags, (r.remark || []).join('; ') || '-']));
     });
     document.getElementById(`btn${Id}Export`)?.addEventListener('click', () => {
-        const out = _rptFiltered(p).map(r => ({ Category: r.cat, Item: r.item, 'Mat 1': r.mat1, 'Mat 2': r.mat2, Size: r.size, Rating: r.rating,
+        const out = _rptFiltered(p).map(r => ({ Category: r.cat, Item: r.item, 'Mat 1': r.mat1, 'Mat 2': r.mat2, Size: r.size, Rating: r.rating, 'Conn. Type': r.conn,
             Unit: r.unit, BOM: Math.round(r.bom), Received: Math.round(r.rec), [v.qtyName]: Math.round(r.qty),
             [v.pctName]: v.pct(r), [`${v.word} Tags`]: r.tags == null ? '' : r.tags, Remark: (r.remark || []).join('; ') }));
         const wb = XLSX.utils.book_new();
@@ -6071,7 +6103,7 @@ async function _loadRptIsoData() {
     const isoMap = {};
     const entry = (iso, system) => isoMap[iso] || (isoMap[iso] = { system: system || '-', iso, status: isoStat[iso] || '-', total: 0, shorts: [] });
     const addShort = (e, cat, spec, shortQty, needQty, unit, line) => {
-        const key = [cat, spec.item, spec.material, spec.size, spec.rating, spec.tag || ''].join('|');
+        const key = [cat, spec.item, spec.material, spec.size, spec.rating, spec.conn || '', spec.tag || ''].join('|');
         const f = e.shorts.find(s => s.key === key);
         if (f) { f.qty += shortQty; f.need += needQty; if (line) f.lines.add(line); } else e.shorts.push({ key, cat, ...spec, qty: shortQty, need: needQty, unit: unit || 'EA', lines: new Set(line ? [line] : []) });
     };
@@ -6082,12 +6114,13 @@ async function _loadRptIsoData() {
         const m = masterMap[mat] || {};
         const { mat1, mat2 } = _stockMat12(mat, masterMap);
         return { item: m.itemDesc || '-', material: mat2 && mat2 !== '-' ? mat2 : (mat1 || '-'),
-                 size: window.getEffectiveSize(mat, db.bomDesc[mat] || desc || '-', m.size1) || '-', rating: getRatingForMatCode(mat, masterMap) || '-' };
+                 size: window.getEffectiveSize(mat, db.bomDesc[mat] || desc || '-', m.size1) || '-', rating: getRatingForMatCode(mat, masterMap) || '-',
+                 conn: window.connType(mat, db.bomDesc[mat] || desc) };
     };
     // Valve/Speciality: Tag별 사양(Material Status 화면과 같은 로더)
     const tagSpec = {};
     for (const tab of ['valve', 'speciality']) {
-        (await TAG_STOCK_TABS[tab].load()).forEach(t => { tagSpec[(t.tag || '').trim().toUpperCase()] = { item: t.itemLabel || t.item || '-', material: t.mat2 && t.mat2 !== '-' ? t.mat2 : (t.matl || '-'), size: t.size || '-', rating: t.rating || '-', tag: t.tag }; });
+        (await TAG_STOCK_TABS[tab].load()).forEach(t => { tagSpec[(t.tag || '').trim().toUpperCase()] = { item: t.itemLabel || t.item || '-', material: t.mat2 && t.mat2 !== '-' ? t.mat2 : (t.matl || '-'), size: t.size || '-', rating: t.rating || '-', conn: t.conn || '', tag: t.tag }; });
     }
     lines.forEach(l => {
         const e = entry(l.iso_dwg_no, l.system);
@@ -6108,7 +6141,7 @@ async function _loadRptIsoData() {
         const e = entry(t.iso, t.system);
         e.total++;
         const rec = t.recv.reduce((a, x) => a + x.qty, 0);
-        if (t.bom - rec >= 0.5) addShort(e, 'Support', { item: t.item, material: t.matl, size: t.size, rating: '-', tag: `${t.tag}::${t.partNo}` }, t.bom - rec, t.bom, 'EA');
+        if (t.bom - rec >= 0.5) addShort(e, 'Support', { item: t.item, material: t.matl, size: t.size, rating: '-', conn: t.conn, tag: `${t.tag}::${t.partNo}` }, t.bom - rec, t.bom, 'EA');
     });
     return Object.values(isoMap).filter(e => e.shorts.length)
         .sort((a, b) => systemRank(a.system) - systemRank(b.system) || a.system.localeCompare(b.system) || a.iso.localeCompare(b.iso));
@@ -6162,11 +6195,12 @@ function renderRptIsoTable(keepPage) {
             <td style="text-align:center;">${esc(s.material)}</td>
             <td style="text-align:center;">${esc(s.size)}</td>
             <td style="text-align:center;">${esc(s.rating)}</td>
+            <td style="text-align:center;">${esc(s.conn || '')}</td>
             <td style="text-align:center;">${_qty(s.need)}</td>
             <td style="text-align:center;color:#d32f2f;font-weight:700;">${_qty(s.qty)}</td>
             <td style="text-align:center;">${esc(s.unit)}</td></tr>`;
     }).join('')
-        : '<tr><td colspan="11" style="text-align:center;color:#888;">No ISO Drawings with short materials.</td></tr>';
+        : '<tr><td colspan="12" style="text-align:center;color:#888;">No ISO Drawings with short materials.</td></tr>';
     renderPagination('rptIsoPagination', _rptIsoPage, isoPages, 'goRptIsoPage');
     if (!_rptFitting) requestAnimationFrame(() => _fitRptRows('iso'));
 }
@@ -6176,14 +6210,14 @@ async function _openRptIsoTab() {
     const body = document.querySelector('#rptIsoTable tbody');
     if (_rptIsoRows || _rptIsoLoading || !body) { if (_rptIsoRows) renderRptIsoTable(); return; }
     _rptIsoLoading = true;
-    body.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#888;">Loading... (reads the full BOM, may take a few seconds)</td></tr>';
+    body.innerHTML = '<tr><td colspan="12" style="text-align:center;color:#888;">Loading... (reads the full BOM, may take a few seconds)</td></tr>';
     try {
         _rptIsoRows = await _loadRptIsoData();
         _rptIsoAt = Date.now();
         renderRptIsoTable();
     } catch (err) {
         console.error('Short ISO load failed:', err);
-        body.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#e53935;">Failed to load. Reopen the tab to retry.</td></tr>';
+        body.innerHTML = '<tr><td colspan="12" style="text-align:center;color:#e53935;">Failed to load. Reopen the tab to retry.</td></tr>';
     } finally { _rptIsoLoading = false; }
 }
 
@@ -6200,13 +6234,13 @@ function _initRptIsoTab() {
         const el = document.getElementById(id);
         el?.addEventListener(id === 'rptIsoSearch' ? 'input' : 'change', () => { if (_rptIsoRows) renderRptIsoTable(); });
     });
-    const flat = () => _rptIsoFiltered().flatMap(e => e.view.map(s => [e.system, e.iso, e.status, s.cat, s.item + (s.tag ? ` (${s.tag})` : ''), s.material, s.size, s.rating, Math.round(s.need * 100) / 100, Math.round(s.qty * 100) / 100, s.unit]));
+    const flat = () => _rptIsoFiltered().flatMap(e => e.view.map(s => [e.system, e.iso, e.status, s.cat, s.item + (s.tag ? ` (${s.tag})` : ''), s.material, s.size, s.rating, s.conn || '', Math.round(s.need * 100) / 100, Math.round(s.qty * 100) / 100, s.unit]));
     document.getElementById('btnRptIsoPrint')?.addEventListener('click', () => {
-        _printRows('Short ISO Drawings', `${_rptIsoFiltered().length} ISO Drawings`, ['System', 'ISO Drawing', 'ISO Status', 'Category', 'Item', 'Material', 'Size', 'Rating', 'Required', 'Short', 'Unit'], flat());
+        _printRows('Short ISO Drawings', `${_rptIsoFiltered().length} ISO Drawings`, ['System', 'ISO Drawing', 'ISO Status', 'Category', 'Item', 'Material', 'Size', 'Rating', 'Conn. Type', 'Required', 'Short', 'Unit'], flat());
     });
     document.getElementById('btnRptIsoExport')?.addEventListener('click', () => {
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(flat().map(r => ({ System: r[0], 'ISO Drawing': r[1], 'ISO Status': r[2], Category: r[3], Item: r[4], Material: r[5], Size: r[6], Rating: r[7], Required: r[8], Short: r[9], Unit: r[10] }))), 'Short ISO');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(flat().map(r => ({ System: r[0], 'ISO Drawing': r[1], 'ISO Status': r[2], Category: r[3], Item: r[4], Material: r[5], Size: r[6], Rating: r[7], 'Conn. Type': r[8], Required: r[9], Short: r[10], Unit: r[11] }))), 'Short ISO');
         XLSX.writeFile(wb, `Short_ISO_Drawings_${new Date().toISOString().split('T')[0]}.xlsx`);
     });
 }
@@ -6218,7 +6252,7 @@ async function _openReportView(p) {
     const dBody = document.querySelector(`#${p}Table tbody`);
     if (_rptLoadingView[p] || !dBody) return false;
     _rptLoadingView[p] = true;
-    dBody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#888;">Loading...</td></tr>';
+    dBody.innerHTML = '<tr><td colspan="14" style="text-align:center;color:#888;">Loading...</td></tr>';
     try {
         await _syncReady;
         await _loadReportData();
@@ -6226,7 +6260,7 @@ async function _openReportView(p) {
         return true;
     } catch (err) {
         console.error(`${RPT_VIEWS[p].qtyName} report load failed:`, err);
-        dBody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#e53935;">Failed to load. Reopen the tab to retry.</td></tr>';
+        dBody.innerHTML = '<tr><td colspan="14" style="text-align:center;color:#e53935;">Failed to load. Reopen the tab to retry.</td></tr>';
         return false;
     } finally { _rptLoadingView[p] = false; }
 }
@@ -6310,6 +6344,7 @@ function _subLabel(code, masterMap) {
         matl: m.matlDesc && m.matlDesc !== '-' ? m.matlDesc : (code.split('-')[1] || '-'),
         size: window.getEffectiveSize(code, db.bomDesc[code] || '', m.size1),
         rating: getRatingForMatCode(code, masterMap),
+        conn: window.connType(code, db.bomDesc[code]),
     };
 }
 const _subNum = n => (Math.round((n || 0) * 100) / 100).toLocaleString();
@@ -6317,7 +6352,7 @@ const _subNum = n => (Math.round((n || 0) * 100) / 100).toLocaleString();
 let _subInited = false;
 // 화면 필터가 적용된 후보 전체(화면 표는 300건까지만 그리므로 Export/Print는 이 목록을 사용)
 let _subLastCands = [];
-const _SUB_EXPORT_HEAD = ['Category', 'Required Item', 'Required Material', 'Size', 'Rating', 'Shortage', 'Unit', 'Substitute', 'Sub. Rating', 'Surplus', 'Basis', 'Qty'];
+const _SUB_EXPORT_HEAD = ['Category', 'Required Item', 'Required Material', 'Size', 'Rating', 'Conn. Type', 'Shortage', 'Unit', 'Substitute', 'Sub. Rating', 'Surplus', 'Basis', 'Qty'];
 async function renderSubstitution() {
     const candBody = document.querySelector('#subCandTable tbody');
     const reqBody = document.querySelector('#subReqTable tbody');
@@ -6338,10 +6373,10 @@ async function renderSubstitution() {
             _printRows('Material Substitution Candidates', `Category: ${cat === 'All' ? 'All Categories' : cat}`, _SUB_EXPORT_HEAD, _subLastCands);
         });
     }
-    candBody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#888;">Loading...</td></tr>';
+    candBody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:#888;">Loading...</td></tr>';
     try { await ensureSubstitutions(); }
     catch (e) {
-        candBody.innerHTML = `<tr><td colspan="11" style="text-align:center;color:#e53935;">Failed to load substitutions: ${esc(e.message || String(e))}</td></tr>`;
+        candBody.innerHTML = `<tr><td colspan="12" style="text-align:center;color:#e53935;">Failed to load substitutions: ${esc(e.message || String(e))}</td></tr>`;
         return;
     }
     const masterMap = _buildMasterMap();
@@ -6353,13 +6388,13 @@ async function renderSubstitution() {
     document.getElementById('subCandCount').textContent = `(${cands.length.toLocaleString()} candidates)`;
     _subLastCands = cands.map(c => {
         const a = _subLabel(c.shortCode, masterMap), b = _subLabel(c.subCode, masterMap);
-        return [c.category, a.item, a.matl, a.size, a.rating, Math.round(c.need * 100) / 100, c.unit,
+        return [c.category, a.item, a.matl, a.size, a.rating, a.conn, Math.round(c.need * 100) / 100, c.unit,
                 b.item === a.item ? b.matl : `${b.item} / ${b.matl}`, b.rating, Math.round(c.avail * 100) / 100, c.basis, Math.round(c.qty * 100) / 100];
     });
     candBody.innerHTML = cands.slice(0, 300).map(c => {
         const a = _subLabel(c.shortCode, masterMap), b = _subLabel(c.subCode, masterMap);
         return `<tr data-short="${esc(c.shortCode)}" data-sub="${esc(c.subCode)}" data-basis="${esc(c.basis)}">
-            <td title="${esc(c.shortCode)}">${esc(a.item)}</td><td>${esc(a.matl)}</td><td style="text-align:center;">${esc(a.size)}</td><td style="text-align:center;">${esc(a.rating)}</td>
+            <td title="${esc(c.shortCode)}">${esc(a.item)}</td><td>${esc(a.matl)}</td><td style="text-align:center;">${esc(a.size)}</td><td style="text-align:center;">${esc(a.rating)}</td><td style="text-align:center;">${esc(a.conn)}</td>
             <td style="text-align:center;color:#d32f2f;font-weight:700;">${_subNum(c.need)} ${esc(c.unit)}</td>
             <td title="${esc(c.subCode)}">${esc(b.item === a.item ? b.matl : `${b.item} / ${b.matl}`)}</td><td style="text-align:center;">${esc(b.rating)}</td>
             <td style="text-align:center;color:#1976d2;font-weight:700;">${_subNum(c.avail)}</td>
@@ -6367,7 +6402,7 @@ async function renderSubstitution() {
             <td><input type="number" class="form-control sub-qty" min="0" step="any" value="${Math.round(c.qty * 100) / 100}" style="width:80px;height:28px;font-size:12px;"></td>
             <td><button class="btn btn-primary sub-propose" style="font-size:11px;padding:2px 10px;height:28px;">Propose</button></td>
         </tr>`;
-    }).join('') || '<tr><td colspan="11" style="text-align:center;color:#666;padding:16px;">No substitution candidates.</td></tr>';
+    }).join('') || '<tr><td colspan="12" style="text-align:center;color:#666;padding:16px;">No substitution candidates.</td></tr>';
 
     const st = document.getElementById('subStatusFilter')?.value || 'All';
     const reqs = (_subsCache || []).filter(s => (st === 'All' || s.status === st) && match(s.short_code, s.sub_code));
