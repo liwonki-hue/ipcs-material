@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261211i">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261211j">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -228,8 +228,20 @@
                       <div style="display: flex; align-items: flex-end; justify-content: space-between; width: 100%; gap: 10px 12px; flex-wrap: wrap;">
                           <div style="display: flex; align-items: flex-end; gap: 10px 12px; flex: 1; min-width: 0; flex-wrap: wrap;">
                               <div class="form-group" style="flex: 2; min-width: 220px; margin-bottom: 0;">
-                                  <label>Search (ISO / MatCode / Description)</label>
+                                  <label>Search</label>
                                   <input type="text" id="bomIsoSearch" class="form-control" style="width: 100%;" placeholder="ISO Drawing, MatCode, Description...">
+                              </div>
+                              <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
+                                  <label>System</label>
+                                  <select id="bomSystemFilter" class="form-control" style="width: 100%;"><option value="All">All Systems</option></select>
+                              </div>
+                              <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
+                                  <label>ISO Drawing</label>
+                                  <select id="bomIsoFilter" class="form-control" style="width: 100%;"><option value="All">All ISO</option></select>
+                              </div>
+                              <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
+                                  <label>Line No.</label>
+                                  <select id="bomLineFilter" class="form-control" style="width: 100%;"><option value="All">All Lines</option></select>
                               </div>
                               <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
                                   <label>Category</label>
@@ -254,10 +266,6 @@
                               <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
                                   <label>Rating</label>
                                   <select id="bomRatingFilter" class="form-control" style="width: 100%;"><option value="All">All Ratings</option></select>
-                              </div>
-                              <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
-                                  <label>System</label>
-                                  <select id="bomSystemFilter" class="form-control" style="width: 100%;"><option value="All">All Systems</option></select>
                               </div>
                               <div style="padding-bottom: 1px; display: flex; gap: 8px; flex-shrink: 0;">
                                   <button class="btn btn-primary" id="btnFilterBom" style="white-space: nowrap;"><i class="fas fa-search"></i> Search</button>
@@ -376,7 +384,7 @@
                       <div style="display: flex; align-items: flex-end; justify-content: space-between; width: 100%; gap: 10px 12px; flex-wrap: wrap;">
                           <div style="display: flex; align-items: flex-end; gap: 10px 12px; flex: 1; min-width: 0; flex-wrap: wrap;">
                               <div class="form-group" style="flex: 2; min-width: 220px; margin-bottom: 0;">
-                                  <label>Search (ISO / MatCode / Description)</label>
+                                  <label>Search</label>
                                   <input type="text" id="vendorIsoSearch" class="form-control" style="width: 100%;" placeholder="ISO Drawing, MatCode, Description...">
                               </div>
                               <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
@@ -1534,6 +1542,10 @@
                                  <label>Shortage / Surplus</label>
                                  <select id="stockShortFilter" class="form-control"><option value="All">All</option><option value="Shortage">Shortage</option><option value="Surplus">Surplus</option></select>
                              </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Status</label>
+                                 <select id="stockStatusFilter" class="form-control"><option value="All">All</option><option value="In Stock">In Stock</option><option value="Ongoing">Ongoing</option><option value="Installed">Installed</option><option value="Not Received">Not Received</option><option value="Check">Check</option></select>
+                             </div>
                              <div style="padding-bottom: 1px;">
                                  <button class="btn btn-primary" id="btnStockSearch" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:8px;">
                                      <i class="fas fa-search"></i> Search
@@ -1622,6 +1634,10 @@
                                  <label>Shortage / Surplus</label>
                                  <select id="stockValveShortFilter" class="form-control"><option value="All">All</option><option value="Shortage">Shortage</option><option value="Surplus">Surplus</option></select>
                              </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Status</label>
+                                 <select id="stockValveStatusFilter" class="form-control"><option value="All">All</option><option value="In Stock">In Stock</option><option value="Ongoing">Ongoing</option><option value="Installed">Installed</option><option value="Not Received">Not Received</option></select>
+                             </div>
                              <div style="padding-bottom: 1px;">
                                  <button class="btn btn-primary" id="btnStockValveSearch" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:8px;">
                                      <i class="fas fa-search"></i> Search
@@ -1706,6 +1722,10 @@
                                  <label>Shortage / Surplus</label>
                                  <select id="stockSpecialityShortFilter" class="form-control"><option value="All">All</option><option value="Shortage">Shortage</option><option value="Surplus">Surplus</option></select>
                              </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Status</label>
+                                 <select id="stockSpecialityStatusFilter" class="form-control"><option value="All">All</option><option value="In Stock">In Stock</option><option value="Ongoing">Ongoing</option><option value="Installed">Installed</option><option value="Not Received">Not Received</option></select>
+                             </div>
                              <div style="padding-bottom: 1px;">
                                  <button class="btn btn-primary" id="btnStockSpecialitySearch" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:8px;">
                                      <i class="fas fa-search"></i> Search
@@ -1789,6 +1809,10 @@
                              <div class="form-group" style="flex: 1; min-width: 110px;">
                                  <label>Shortage / Surplus</label>
                                  <select id="stockSupportShortFilter" class="form-control"><option value="All">All</option><option value="Shortage">Shortage</option><option value="Surplus">Surplus</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Status</label>
+                                 <select id="stockSupportStatusFilter" class="form-control"><option value="All">All</option><option value="In Stock">In Stock</option><option value="Ongoing">Ongoing</option><option value="Installed">Installed</option><option value="Not Received">Not Received</option></select>
                              </div>
                              <div style="padding-bottom: 1px;">
                                  <button class="btn btn-primary" id="btnStockSupportSearch" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:8px;">
@@ -2454,7 +2478,7 @@
 
     <!-- Scripts -->
     <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261211c"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261211k"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261211l"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

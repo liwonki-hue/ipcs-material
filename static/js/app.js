@@ -1291,8 +1291,8 @@ function _buildStockRows(forcedCats, ignoreFilters) {
         return { key, matCode, cat, item, mat1, mat2, fullDesc, size, unitStr, rating, bom, rec, inst, ong, stock, shortage, surplus, docs, pkgs, subQty };
     });
     // 기존 MatCode 순서는 유지하고 Others만 맨 아래로 (Array.sort는 안정 정렬)
-    const fShort = _fv('stockShortFilter') || 'All';
-    return rows.filter(r => _passShortFilter(fShort, r)).sort((x, y) => (x.cat === 'Others') - (y.cat === 'Others'));
+    const fShort = _fv('stockShortFilter') || 'All', fStatus = _fv('stockStatusFilter') || 'All';
+    return rows.filter(r => _passShortFilter(fShort, r) && _passStatusFilter(fStatus, r, true)).sort((x, y) => (x.cat === 'Others') - (y.cat === 'Others'));
 }
 
 // Material Status 공용: 수량은 정수 표시, Shortage(빨강)/Surplus(파랑)는 해당될 때만 값 표시
@@ -1652,7 +1652,7 @@ function _filterTagStockRows(tab, rows, isoStatus, ignoreFilters) {
     const { key, filters } = TAG_STOCK_TABS[tab];
     const val = id => (!ignoreFilters && document.getElementById(key + id)?.value) || 'All';
     const search = ignoreFilters ? '' : (document.getElementById(key + 'Search')?.value || '').trim().toUpperCase();
-    const fDoc = val('DocFilter'), fPkg = val('PkgFilter'), fShort = val('ShortFilter');
+    const fDoc = val('DocFilter'), fPkg = val('PkgFilter'), fShort = val('ShortFilter'), fStatus = val('StatusFilter');
     const sel = filters.map(f => [f, val(TAG_FILTER_META[f][0] + 'Filter')]).filter(([, v]) => v !== 'All');
     const pkgOn = fDoc !== 'All' || fPkg !== 'All';
     const out = [];
@@ -1665,10 +1665,15 @@ function _filterTagStockRows(tab, rows, isoStatus, ignoreFilters) {
         const inst = st === 'Installed' ? r.bom : 0;
         const ong  = st === 'Ongoing'   ? r.bom : 0;
         const c = { ...r, rec, inst, ong, stock: Math.max(0, rec - (inst + ong)), shortage: Math.max(0, r.bom - rec), surplus: Math.max(0, rec - r.bom) };
-        if (!_passShortFilter(fShort, c)) return;
+        if (!_passShortFilter(fShort, c) || !_passStatusFilter(fStatus, c)) return;
         out.push(c);
     });
     return out;
+}
+
+// Status 필터 — Status 열에 표시되는 값 기준('-'는 Not Received)
+function _passStatusFilter(f, r, checkNoRecv) {
+    return f === 'All' || _stockStatus(r, checkNoRecv).label === (f === 'Not Received' ? '-' : f);
 }
 
 // Shortage/Surplus 필터 — 화면에 값이 표시되는(반올림 후 1 이상) 행만 해당
@@ -2858,8 +2863,12 @@ function _applyBomTabFilters(q) {
     const mat2    = document.getElementById('bomMat2Filter')?.value || 'All';
     const size    = document.getElementById('bomSizeFilter')?.value || 'All';
     const rating  = document.getElementById('bomRatingFilter')?.value || 'All';
+    const iso     = document.getElementById('bomIsoFilter')?.value || 'All';
+    const line    = document.getElementById('bomLineFilter')?.value || 'All';
 
     if (sys  !== 'All') q = q.eq('system', sys);
+    if (iso  !== 'All') q = q.eq('iso_dwg_no', iso);
+    if (line !== 'All') q = q.eq('line_no', line);
     if (search) q = q.or(`iso_dwg_no.ilike.%${search}%,mat_code.ilike.%${search}%,category.ilike.%${search}%,full_description.ilike.%${search}%,tag.ilike.%${search}%`);
     if (cat  !== 'All') q = q.eq('category', cat);
     if (mat1 !== 'All') q = q.eq('mat1', mat1);
@@ -3014,9 +3023,8 @@ async function _loadBomFilterOpts(cat) {
     const CHUNK = 5000;
     while (true) {
         const { data: chunk, error } = await supabaseClient.from('bom_detail')
-            .select('mat1, mat2, mat_code, full_description')
+            .select('mat1, mat2, mat_code, full_description, system, iso_dwg_no, line_no')
             .eq('category', cat)
-            .not('mat1', 'is', null)
             .range(from, from + CHUNK - 1);
         if (error) throw error;
         data = data.concat(chunk || []);
@@ -3024,6 +3032,8 @@ async function _loadBomFilterOpts(cat) {
         from += CHUNK;
     }
     return {
+        // System → ISO → Line No 연동용 조합
+        locs: [...new Map(data.map(r => [`${r.system}|${r.iso_dwg_no}|${r.line_no}`, [r.system, r.iso_dwg_no, r.line_no]])).values()],
         vals1: [...new Set(data.map(r => r.mat1).filter(Boolean))].sort(),
         vals2: [...new Set(data.map(r => r.mat2).filter(Boolean))].sort(),
         // Others: GSKT/STB는 MatCode에 박힌 사이즈(볼트는 Size+길이) 기준
@@ -3036,6 +3046,15 @@ async function _loadBomFilterOpts(cat) {
             ? [...new Set(data.map(r => (r.full_description || '').split(',')[3]?.trim()).filter(v => v && v !== '-'))].sort()
             : [],
     };
+}
+
+let _bomLocs = [];   // 현재 BOM 탭 카테고리의 [system, iso, line] 조합
+function fillBomLocFilters() {
+    const sys = document.getElementById('bomSystemFilter')?.value || 'All';
+    const bySys = _bomLocs.filter(l => sys === 'All' || l[0] === sys);
+    _fillSelect('bomIsoFilter', _uniqSorted(bySys.map(l => l[1])), 'All ISO');
+    const iso = document.getElementById('bomIsoFilter')?.value || 'All';
+    _fillSelect('bomLineFilter', _uniqSorted(bySys.filter(l => iso === 'All' || l[1] === iso).map(l => l[2])), 'All Lines');
 }
 
 let _bomFilterSeq = 0;  // 탭을 빠르게 오갈 때 늦게 도착한 이전 탭의 응답이 현재 탭 드롭다운을 덮어쓰지 않도록
@@ -3057,6 +3076,10 @@ async function refreshBomItemFilter() {
     if (mat2El) mat2El.innerHTML = '<option value="All">All Mat 2</option>';
     const sizeEl = document.getElementById('bomSizeFilter');
     if (sizeEl) sizeEl.innerHTML = '<option value="All">All Sizes</option>';
+
+    _bomLocs = [];
+    ['bomIsoFilter', 'bomLineFilter'].forEach(id => { const el = document.getElementById(id); if (el) el.value = 'All'; });
+    fillBomLocFilters();
 
     const ratingEl = document.getElementById('bomRatingFilter');
     if (ratingEl && cat === 'Speciality') {
@@ -3080,7 +3103,9 @@ async function refreshBomItemFilter() {
             return;
         }
         if (seq !== _bomFilterSeq) return;  // 그 사이 다른 탭으로 전환됨
-        const { vals1, vals2, sizes, ratings } = opts;
+        const { vals1, vals2, sizes, ratings, locs } = opts;
+        _bomLocs = locs;
+        fillBomLocFilters();
         if (mat1El) mat1El.innerHTML = '<option value="All">All Mat 1</option>'
             + vals1.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
         if (mat2El) mat2El.innerHTML = '<option value="All">All Mat 2</option>'
@@ -3135,6 +3160,7 @@ function initBomTabs() {
     document.getElementById('bomCategoryFilter')?.addEventListener('change', e => {
         document.querySelector(`.bom-tab-btn[data-tab="${e.target.value}"]`)?.click();
     });
+    ['bomSystemFilter', 'bomIsoFilter'].forEach(id => document.getElementById(id)?.addEventListener('change', fillBomLocFilters));
     document.querySelectorAll('.bom-tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             _bomActiveTab = btn.dataset.tab;

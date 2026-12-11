@@ -318,7 +318,7 @@ ul { list-style: none; }
 /* 칸을 좁게 고정해 남는 폭이 Search와 Excel 버튼 사이로 가도록 */
 .filter-panel .form-group, .filter-row .form-group { flex: 0 1 112px !important; }
 .filter-panel .form-group:has(input[type="text"], input[type="search"], input:not([type])), .filter-row .form-group:has(input) { flex-basis: 150px !important; }
-.filter-panel .form-group:has(#shippingGroupFilter, #shippingPkgFilter) { flex-basis: 170px !important; }
+.filter-panel .form-group:has(#shippingGroupFilter, #shippingPkgFilter, #bomIsoFilter, #bomLineFilter) { flex-basis: 170px !important; }
 /* 입력칸·선택칸: 값이 잘리지 않는 최소 폭 */
 .sub-qty { min-width: 80px; }
 #shippingTable select { min-width: 96px; }
