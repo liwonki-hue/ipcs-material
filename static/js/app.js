@@ -546,6 +546,9 @@ async function syncFromSupabase() {
             setTimeout(() => {
                 if(id === 'piping_bom') { initBomTabs(); renderActiveBomTab(); }
                 if(id === 'receiving') { initReceivingTabs(); renderActiveReceivingTab(); }
+                // 로딩 중에 연 화면은 빈 데이터로 그려졌으므로 다시 그림(리포트는 _syncReady를 기다림)
+                if(id === 'material_status' && _msActiveTab === 'stock') renderActiveStockTab();
+                if(id === 'substitution') renderSubstitution();
             }, 200);
         }
 
@@ -559,6 +562,7 @@ async function syncFromSupabase() {
 // ==========================================
 // Initialization & Navigation
 // ==========================================
+let _syncReady = Promise.resolve();   // 첫 데이터 로딩 완료 시점
 document.addEventListener('DOMContentLoaded', () => {
     initNavigation();
 
@@ -569,7 +573,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 표시되고 있으므로 sync 완료 후 한 번만 채우면 충분.
 
     if (supabaseClient) {
-        syncFromSupabase();
+        _syncReady = syncFromSupabase();
     } else {
         console.warn("Supabase not configured.");
         initFilterOptions();
@@ -6633,6 +6637,7 @@ async function _openReportView(p) {
     _rptLoadingView[p] = true;
     dBody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#888;">Loading...</td></tr>';
     try {
+        await _syncReady;
         await _loadReportData();
         renderReportTable(p);
         return true;
