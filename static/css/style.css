@@ -311,16 +311,16 @@ ul { list-style: none; }
   .view-section .data-table th, .view-section .data-table td { font-size: 11px !important; padding-left: 3px !important; padding-right: 3px !important; }
   .view-section .data-table th { letter-spacing: 0 !important; }
 }
-/* 필터 줄: 폭이 모자라면 버튼·입력칸이 겹치지 않고 다음 줄로 */
-.filter-panel > div, .filter-panel > div > div:not(.form-group) { flex-wrap: wrap !important; }
-.filter-panel .form-group:has(input[type="text"], input[type="search"], input:not([type])) { min-width: 300px !important; }
-/* Material Status 필터: 화면 폭과 무관하게 항상 1줄 — 칸이 줄어들고 줄바꿈하지 않음 */
-#msPanelStock .filter-panel > div, #msPanelStock .filter-panel > div > div:not(.form-group) { flex-wrap: nowrap !important; }
-#msPanelStock .filter-panel > div { gap: clamp(16px, 2vw, 40px) !important; }
-#msPanelStock .filter-panel > div > div:first-child { gap: clamp(6px, 0.6vw, 12px) !important; }
-#msPanelStock .filter-panel .form-group { min-width: 0 !important; }
-#msPanelStock .filter-panel .form-group label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#msPanelStock .filter-panel .form-control { width: 100%; min-width: 0; padding-left: 6px; padding-right: 4px; }
+/* 필터 줄: 화면 폭과 무관하게 항상 1줄 — 칸이 줄어들고 줄바꿈하지 않음 */
+.filter-panel > div, .filter-panel > div > div:not(.form-group), .filter-row { flex-wrap: nowrap !important; }
+.filter-panel > div, .filter-panel > div > div:first-child:not(.form-group), .filter-row { gap: clamp(6px, 0.6vw, 12px) !important; }
+.filter-panel .form-group, .filter-row .form-group { min-width: 0 !important; }
+.filter-panel .form-group label, .filter-row .form-group label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.filter-panel .form-control, .filter-row .form-control { min-width: 0; padding-left: 6px !important; padding-right: 4px !important; }
+.filter-panel .form-group .form-control, .filter-row .form-group .form-control { width: 100%; }
+.filter-panel .btn, .filter-row .btn { flex-shrink: 0; white-space: nowrap; }
+/* Search와 Excel/Print 버튼 사이 간격 */
+.filter-actions { flex-shrink: 0; margin-left: clamp(10px, 1.5vw, 30px); }
 /* 입력칸·선택칸: 값이 잘리지 않는 최소 폭 */
 .sub-qty { min-width: 80px; }
 #shippingTable select { min-width: 96px; }

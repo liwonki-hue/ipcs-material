@@ -1123,8 +1123,8 @@ function initStockFilters() {
         _stockFiltersInitialized = true;
     const btn   = document.getElementById('btnStockSearch');
     if (btn)   btn.addEventListener('click',   () => { _stockPage = 1; renderActiveStockTab(); });
-    // 화면에 보이는 탭(Piping/Fitting/Others)과 동일한 카테고리·필터의 행
     const stockRows = async () => {
+        // 화면에 보이는 탭(Piping/Fitting/Others)과 동일한 카테고리·필터만 내보냄
         const cat = BULK_TAB_CAT[_stActiveBulkTab];
         await Promise.all([ensureInstallQtyMap(), ensureSubstitutions(), ensureStockMat12Map()]);
         return { cat, rows: _buildStockRows([cat]).map(r => ({
@@ -1160,11 +1160,6 @@ function initStockFilters() {
             XLSX.writeFile(wb, `Stock_${cat}_Export_${today}.xlsx`);
         });
     }
-    document.getElementById('btnStockPrint')?.addEventListener('click', async () => {
-        const { rows } = await stockRows();
-        // MatCode는 화면에서 숨기는 항목이라 인쇄에서도 제외
-        _printStock(`Material Status — ${_stActiveBulkTab[0].toUpperCase()}${_stActiveBulkTab.slice(1)}`, rows.map(({ MatCode, 'Full Description': _, ...r }) => r));
-    });
     } // end _stockFiltersInitialized guard
 }
 
@@ -1538,7 +1533,7 @@ async function loadTagStockBom(category) {
 const _valveItemLabel = item => (item || '').replace(/\s+VALVE$/i, '') || item;
 
 // --- Material Status Valve/Speciality/Support 공용 (Tag 기준) ---
-// 필터 구성은 Piping과 동일: Search · PKG · PKG NO · 속성 필터 · Shortage/Surplus · Search/Clear · Export Excel.
+// 필터 구성은 Piping과 동일: Search · PKG · PKG NO · 속성 필터 · Shortage/Surplus · Search · Excel/Print.
 // 각 행은 입고 내역(recv: {doc, pkg, qty}[])을 들고 있어 PKG 필터 시 해당 PKG 입고분만 Received로 집계(Piping과 같은 방식)
 const _tagRecvEntry = (pkg, qty) => {
     const p = pkg || '-';
@@ -1728,9 +1723,6 @@ function _bindTagStockButtons(tab) {
             console.error(`${file} stock export failed:`, err);
             alert('Export failed. Please try again.');
         }
-    });
-    document.getElementById(`btn${Key}Print`)?.addEventListener('click', async () => {
-        _printStock(`Material Status — ${file}`, (await _loadTagStock(tab)).map(TAG_STOCK_TABS[tab].exportRow));
     });
 }
 
@@ -3637,14 +3629,6 @@ async function initVendorFilters() {
         if (ratingEl) ratingEl.innerHTML = '<option value="All">All Ratings</option>' + ratings.map(r => `<option value="${r.replace(/"/g, '&quot;')}">${r}</option>`).join('');
 
         document.getElementById('btnFilterVendor')?.addEventListener('click', () => { currentVendorPage = 1; renderVendorTable(); });
-        document.getElementById('btnClearVendorFilters')?.addEventListener('click', () => {
-            const isoEl = document.getElementById('vendorIsoSearch'); if (isoEl) isoEl.value = '';
-            ['vendorSystemFilter', 'vendorItemFilter', 'vendorMat1Filter', 'vendorSizeFilter', 'vendorRatingFilter'].forEach(id => {
-                const el = document.getElementById(id); if (el) el.value = 'All';
-            });
-            currentVendorPage = 1;
-            renderVendorTable();
-        });
 
         const btnExportVendor = document.getElementById('btnExportVendor');
         if (btnExportVendor) {
@@ -3686,7 +3670,7 @@ async function initVendorFilters() {
                     alert('Export failed: ' + e.message);
                 } finally {
                     btnExportVendor.disabled = false;
-                    btnExportVendor.innerHTML = '<i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export';
+                    btnExportVendor.innerHTML = '<i class="fas fa-file-excel" style="color:#1d6f42;"></i> Excel';
                 }
             });
         }
@@ -3790,12 +3774,6 @@ async function initBomSpoolFilters() {
         if (sysEl) sysEl.innerHTML = '<option value="All">All Systems</option>' + systems.map(s => `<option value="${s}">${s}</option>`).join('');
 
         document.getElementById('btnFilterBomSpool')?.addEventListener('click', () => { currentBomSpoolPage = 1; renderBomSpoolTable(); });
-        document.getElementById('btnClearBomSpoolFilters')?.addEventListener('click', () => {
-            const searchEl = document.getElementById('bomSpoolSearch'); if (searchEl) searchEl.value = '';
-            const sysEl = document.getElementById('bomSpoolSystemFilter'); if (sysEl) sysEl.value = 'All';
-            currentBomSpoolPage = 1;
-            renderBomSpoolTable();
-        });
 
         const btnExportBomSpool = document.getElementById('btnExportBomSpool');
         if (btnExportBomSpool) {
@@ -3828,7 +3806,7 @@ async function initBomSpoolFilters() {
                     alert('Export failed: ' + e.message);
                 } finally {
                     btnExportBomSpool.disabled = false;
-                    btnExportBomSpool.innerHTML = '<i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export';
+                    btnExportBomSpool.innerHTML = '<i class="fas fa-file-excel" style="color:#1d6f42;"></i> Excel';
                 }
             });
         }
@@ -3932,18 +3910,6 @@ async function initBomSupportFilters() {
         });
 
         document.getElementById('btnFilterBomSupport')?.addEventListener('click', () => { currentBomSupportPage = 1; renderBomSupportTable(); });
-        document.getElementById('btnClearBomSupportFilters')?.addEventListener('click', () => {
-            const searchEl = document.getElementById('bomSupportSearch'); if (searchEl) searchEl.value = '';
-            if (sysEl) sysEl.value = 'All';
-            rebuildBomSupportIsoPkgFilters(_bomSupportFilterRows);
-            rebuildBomSupportTagFilter(_bomSupportFilterRows);
-            if (isoEl) isoEl.value = 'All';
-            if (tagEl) tagEl.value = 'All';
-            if (pkgEl) pkgEl.value = 'All';
-            const typEl = document.getElementById('bomSupportTypeFilter'); if (typEl) typEl.value = 'All';
-            currentBomSupportPage = 1;
-            renderBomSupportTable();
-        });
 
         const btnExportBomSupport = document.getElementById('btnExportBomSupport');
         if (btnExportBomSupport) {
@@ -3974,7 +3940,7 @@ async function initBomSupportFilters() {
                     alert('Export failed: ' + e.message);
                 } finally {
                     btnExportBomSupport.disabled = false;
-                    btnExportBomSupport.innerHTML = '<i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export';
+                    btnExportBomSupport.innerHTML = '<i class="fas fa-file-excel" style="color:#1d6f42;"></i> Excel';
                 }
             });
         }
@@ -4960,27 +4926,6 @@ function attachEventListeners() {
     }
 
     // BOM Clear Filters Button
-    const btnClearBomFilters = document.getElementById('btnClearBomFilters');
-    if (btnClearBomFilters) {
-        btnClearBomFilters.addEventListener('click', () => {
-            const bomIsoSearch = document.getElementById('bomIsoSearch');
-            if (bomIsoSearch) bomIsoSearch.value = '';
-            const bomSystemFilter = document.getElementById('bomSystemFilter');
-            if (bomSystemFilter) bomSystemFilter.value = 'All';
-            const bomItemFilter = document.getElementById('bomItemFilter');
-            if (bomItemFilter) bomItemFilter.value = 'All';
-            const bomMat1Filter = document.getElementById('bomMat1Filter');
-            if (bomMat1Filter) bomMat1Filter.value = 'All';
-            const bomMat2Filter = document.getElementById('bomMat2Filter');
-            if (bomMat2Filter) bomMat2Filter.value = 'All';
-            const bomSizeFilter = document.getElementById('bomSizeFilter');
-            if (bomSizeFilter) bomSizeFilter.value = 'All';
-            const bomRatingFilter = document.getElementById('bomRatingFilter');
-            if (bomRatingFilter) bomRatingFilter.value = 'All';
-            currentBomPage = 1;
-            renderBomTable();
-        });
-    }
 
     // MatCode Master Filter Button
     const btnFilterMaster = document.getElementById('btnFilterMaster');
@@ -5097,7 +5042,7 @@ function attachEventListeners() {
                 alert('Export failed: ' + e.message);
             } finally {
                 btnExportBom.disabled = false;
-                btnExportBom.innerHTML = '<i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export Excel';
+                btnExportBom.innerHTML = '<i class="fas fa-file-excel" style="color:#1d6f42;"></i> Excel';
             }
         });
     }
@@ -5112,20 +5057,6 @@ function attachEventListeners() {
     }
 
     // Support Receiving Clear Button
-    const btnClearSrec = document.getElementById('btnClearSrec');
-    if (btnClearSrec) {
-        btnClearSrec.addEventListener('click', () => {
-            const s = document.getElementById('srecSearch'); if (s) s.value = '';
-            const pkg = document.getElementById('srecPkgFilter'); if (pkg) pkg.value = 'All';
-            const pno = document.getElementById('srecPackageNoFilter'); if (pno) pno.value = 'All';
-            const sys = document.getElementById('srecSystemFilter');
-            if (sys) { sys.value = 'All'; sys.dispatchEvent(new Event('change')); }
-            const isoF = document.getElementById('srecIsoFilter'); if (isoF) isoF.value = 'All';
-            const typ = document.getElementById('srecTypeFilter'); if (typ) typ.value = 'All';
-            currentSrecPage = 1;
-            renderSupportReceivingTable();
-        });
-    }
 
     // Support Receiving BULK 탭 Search / Clear (캐시된 데이터에서 필터링)
     const btnFilterSrecBulk = document.getElementById('btnFilterSrecBulk');
@@ -5150,17 +5081,6 @@ function attachEventListeners() {
         _srecBulkVisibleKeys.forEach(k => allOpen ? _srecBulkExpanded.delete(k) : _srecBulkExpanded.add(k));
         paintSupportBulkTable();
     });
-    const btnClearSrecBulk = document.getElementById('btnClearSrecBulk');
-    if (btnClearSrecBulk) {
-        btnClearSrecBulk.addEventListener('click', () => {
-            _srecBulkExpanded.clear();
-            if (srecBulkSearch) srecBulkSearch.value = '';
-            ['srecBulkItemFilter', 'srecBulkMatlFilter', 'srecBulkPkgFilter', 'srecBulkPackageNoFilter', 'srecBulkStatusFilter', 'srecBulkIssuedFilter'].forEach(id => {
-                const el = document.getElementById(id); if (el) el.value = 'All';
-            });
-            paintSupportBulkTable();
-        });
-    }
 
     // Support Receiving Export Button
     const btnExportSrec =document.getElementById('btnExportSrec');
@@ -5228,7 +5148,7 @@ function attachEventListeners() {
                 alert('Export failed: ' + err.message);
             } finally {
                 btnExportSrec.disabled = false;
-                btnExportSrec.innerHTML = '<i class="fas fa-file-excel" style="color:#1d6f42;"></i> Export';
+                btnExportSrec.innerHTML = '<i class="fas fa-file-excel" style="color:#1d6f42;"></i> Excel';
             }
         });
     }
@@ -5925,7 +5845,6 @@ async function savePlUpdates() {
 
 document.addEventListener('DOMContentLoaded', () => {
     const btnFilter = document.getElementById('btnShippingFilter');
-    const btnReset  = document.getElementById('btnShippingReset');
     const btnSave   = document.getElementById('btnSavePL');
     const btnExport = document.getElementById('btnExportPL');
     const btnPrint  = document.getElementById('btnPrintPL');
@@ -5941,27 +5860,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (allCard) { allCard.classList.add('active-kpi'); allCard.style.borderColor = ''; }
     }
     if (btnFilter) btnFilter.addEventListener('click', () => { resetKpiFilter(); _shippingPage = 1; renderShippingTable(getShippingFiltered()); });
-    if (btnReset)  btnReset.addEventListener('click', () => {
-        document.getElementById('shippingGroupFilter').value = '';
-        document.getElementById('shippingSearch').value = '';
-        const pf = document.getElementById('shippingPkgFilter');
-        const catf = document.getElementById('shippingCategoryFilter');
-        const itf = document.getElementById('shippingItemFilter');
-        const sf = document.getElementById('shippingStatusFilter');
-        const cf = document.getElementById('shippingCustomFilter');
-        const isf = document.getElementById('shippingIssuedFilter');
-        const osf = document.getElementById('shippingOsdFilter');
-        if (osf) osf.value = '';
-        if (pf) pf.value = '';
-        if (catf) catf.value = '';
-        if (itf) itf.value = '';
-        if (sf) sf.value = '';
-        if (cf) cf.value = '';
-        if (isf) isf.value = '';
-        resetKpiFilter();
-        _shippingPage = 1;
-        if (_shippingData) renderShippingTable(getShippingFiltered());
-    });
     if (searchBox) searchBox.addEventListener('keyup', e => {
         if (e.key === 'Enter') { _shippingPage = 1; renderShippingTable(getShippingFiltered()); }
     });
@@ -6185,14 +6083,8 @@ window._srGoPage = function(p) { _srPage = p; renderSpoolReceiving(); };
 document.addEventListener('DOMContentLoaded', () => {
     // Spool Receiving 필터
     const btnSrSearch = document.getElementById('btnSrSearch');
-    const btnSrReset  = document.getElementById('btnSrReset');
     const srSearchEl  = document.getElementById('srSearch');
     if (btnSrSearch) btnSrSearch.addEventListener('click', () => { _srPage = 1; renderSpoolReceiving(); });
-    if (btnSrReset)  btnSrReset.addEventListener('click', () => {
-        ['srPkgFilter','srPkgNoFilter','srSystemFilter','srSizeFilter','srStatusFilter'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-        if (srSearchEl) srSearchEl.value = '';
-        _srPage = 1; renderSpoolReceiving();
-    });
     if (srSearchEl) srSearchEl.addEventListener('keydown', e => { if (e.key === 'Enter') { _srPage = 1; renderSpoolReceiving(); }});
 
     const btnExportSr = document.getElementById('btnExportSr');
@@ -6263,8 +6155,12 @@ function _subRatingRank(rating, inch) {
 }
 // 표 데이터를 새 창에 간단한 인쇄용 표로 열어 바로 인쇄(화면 전체 인쇄와 달리 이 표만 출력)
 function _printRows(title, subtitle, head, rows) {
-    const w = window.open('', '_blank');
-    if (!w) { console.warn('Print window was blocked by the browser.'); return; }
+    // 새 창은 데이터 로딩이 길면 팝업 차단에 걸려서 숨은 iframe에 인쇄
+    document.getElementById('printFrame')?.remove();
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    frame.id = 'printFrame';
+    frame.style.cssText = 'position:fixed;width:0;height:0;border:0;';
+    const w = frame.contentWindow;
     const th = head.map(h => `<th>${esc(h)}</th>`).join('');
     const tr = rows.map(r => `<tr>${r.map(c => `<td>${esc(c == null ? '' : String(c))}</td>`).join('')}</tr>`).join('');
     w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
@@ -6278,10 +6174,30 @@ function _printRows(title, subtitle, head, rows) {
     w.document.close(); w.focus(); w.print();
 }
 
-// Material Status 인쇄 — Export와 같은 행 객체를 그대로 표로 출력
-function _printStock(title, rows) {
-    _printRows(title, `${rows.length.toLocaleString()} items`, Object.keys(rows[0] || {}), rows.map(Object.values));
-}
+// Print 버튼(data-print-of): 짝이 되는 Excel 내보내기를 실행하되 파일 저장 대신 인쇄 — 화면 필터와 항상 같은 데이터
+let _printFrom = null;
+document.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (btn?.dataset.printOf) {
+        // 내보내기가 동기 실행인 탭이 있어 click() 전에 설정
+        _printFrom = { id: btn.dataset.printOf, at: Date.now() };
+        document.getElementById(btn.dataset.printOf)?.click();
+    } else if (e.isTrusted) {
+        _printFrom = null;
+    }
+});
+const _xlsxWriteFile = XLSX.writeFile;
+XLSX.writeFile = (wb, name, opts) => {
+    const from = _printFrom;
+    _printFrom = null;
+    if (!from || Date.now() - from.at > 60000) return _xlsxWriteFile(wb, name, opts);
+    const [head = [], ...rows] = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+    // 화면에서 숨기는 MatCode는 인쇄에서도 제외(MatCode Master는 예외)
+    const hide = from.id === 'btnExportMaster' ? [] : name.startsWith('Stock_') ? ['MatCode', 'Mat Code', 'Full Description'] : ['MatCode', 'Mat Code'];
+    const keep = head.map((h, i) => hide.includes(h) ? -1 : i).filter(i => i >= 0);
+    const title = name.replace(/(_Export)?_\d{4}-\d\d-\d\d.*$|\.xlsx$/, '').replace(/_/g, ' ');
+    _printRows(title, `${rows.length.toLocaleString()} items`, keep.map(i => head[i]), rows.map(r => keep.map(i => r[i])));
+};
 
 // ===== Shortage Report — 어떤 자재가 부족한지 카테고리/품목별 현황 =====
 // Pipe/Fitting/Others는 Material Status와 같은 _buildStockRows(필터 무시), Valve/Speciality/Support는 Tag 단위 부족을
