@@ -3794,10 +3794,6 @@ function _buildRecvRowFields(r, { masterMap, mat12Map, splitMat }) {
         : (_mcItemR && _mcItemR !== '-') ? _mcItemR : window.extractItemFromDesc(bomFullDesc || r.desc);
     const item      = (r.plNo || '').toUpperCase().includes('BYPS') ? 'BYPASS VALVE'
         : window.getValveOpAccessoryItem(r.plNo, bomFullDesc || r.desc) || _rawItemR;
-    const etPart    = (effMat || '').split('-').pop().toUpperCase();
-    const flangeFace = (etPart === 'FF' || etPart === 'RF');
-    // 일반 Flange는 접속 방식+면(WNRF/WNFF/SWRF), Blind Flange는 Weld Neck이 아니므로 면 형식(RF/FF)만 표시
-    const flangeType = !flangeFace ? '-' : item === 'FLANGE' ? window.connType(effMat, r.desc) : item === 'BLIND FLANGE' ? etPart : '-';
 
     const mData  = masterMap[effMat] || {};
     const mcParts = (effMat || '').split('-');
@@ -3811,7 +3807,7 @@ function _buildRecvRowFields(r, { masterMap, mat12Map, splitMat }) {
     const pkgIssueDate = (_plUpdatesCache[r.plNo] || {}).issue_date || '';
     const conn = _recvConn(effMat, r.desc, bomFullDesc);
 
-    return { conn, tagInfo, effMat, displayCat, catForBadge, item, flangeType, matl, mat1Val, mat2Val, size, rating, pkgStatus, pkgIssueDate };
+    return { conn, tagInfo, effMat, displayCat, catForBadge, item, matl, mat1Val, mat2Val, size, rating, pkgStatus, pkgIssueDate };
 }
 
 async function _renderRecvCore(cfg) {
@@ -3821,7 +3817,6 @@ async function _renderRecvCore(cfg) {
 
     const hideTag     = !!cfg.hideTag;
     const hideMatCode = !!cfg.hideMatCode;
-    const hideType    = !!cfg.hideType;
 
     const { data, masterMap, mat12Map, splitMat } = await _computeRecvCoreData(cfg);
 
@@ -3841,7 +3836,6 @@ async function _renderRecvCore(cfg) {
             ${(!cfg.catFirst && !cfg.hideCat) ? `<td style="text-align:center;white-space:nowrap;"><span class="status-badge ${catBadge}">${f.displayCat}</span></td>` : ''}
             ${hideTag ? '' : `<td style="text-align:center;">${r.tag || '-'}</td>`}
             <td style="text-align:center;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${f.item}">${f.item}</td>
-            ${hideType ? '' : `<td style="text-align:center;font-weight:600;white-space:nowrap;color:${f.flangeType!=='-'?'#1565c0':'#aaa'};">${f.flangeType}</td>`}
             ${splitMat
                 ? `<td style="text-align:center;">${f.mat1Val}</td><td style="text-align:center;">${f.mat2Val}</td>`
                 : `<td style="text-align:center;">${f.matl}</td>`}
@@ -3861,7 +3855,6 @@ async function _renderRecvCore(cfg) {
 async function _exportRecvCoreRows(cfg) {
     const hideTag     = !!cfg.hideTag;
     const hideMatCode = !!cfg.hideMatCode;
-    const hideType    = !!cfg.hideType;
 
     const { data, masterMap, mat12Map, splitMat } = await _computeRecvCoreData(cfg);
 
@@ -3873,7 +3866,6 @@ async function _exportRecvCoreRows(cfg) {
         if (!cfg.catFirst && !cfg.hideCat) row['Category'] = f.displayCat || '-';
         if (!hideTag) row['Tag'] = r.tag || '-';
         row['Item'] = f.item;
-        if (!hideType) row['Type'] = f.flangeType;
         if (splitMat) { row['Mat 1'] = f.mat1Val; row['Mat 2'] = f.mat2Val; }
         else { row['Mat'] = f.matl; }
         row['Size']   = f.size;
@@ -3950,7 +3942,6 @@ function renderBulkPipingTable() {
         catFirst: true,
         hideCat: true,
         hideTag: true,
-        hideType: true,
         getPage: () => currentPlPage,
         paginationId: 'plPagination', goPageFn: '_plGoPage'
     });
@@ -3967,7 +3958,6 @@ function renderBulkFittingTable() {
         catFirst: true,
         hideCat: true,
         hideTag: true,
-        hideType: true,   // Flange 면 형식은 Conn. Type 열에 표시
         getPage: () => currentFitPage,
         paginationId: 'fitPagination', goPageFn: '_fitGoPage'
     });
@@ -3983,7 +3973,6 @@ function renderBulkOthersTable() {
         catFirst: true,
         hideCat: true,
         hideTag: true,
-        hideType: true,   // Others에는 Flange Type 데이터가 없음
         getPage: () => currentOthPage,
         paginationId: 'othPagination', goPageFn: '_othGoPage'
     });
@@ -4832,7 +4821,7 @@ function attachEventListeners() {
             searchId: 'plItemSearch', docId: 'plDocFilter', pkgId: 'plPkgFilter', statusId: 'plStatusFilter',
             itemId: 'plItemFilter', sizeId: 'plSizeFilter',
             mat1Id: 'plMat1Filter', mat2Id: 'plMat2Filter', ratingId: 'plRatingFilter', connId: 'plConnFilter',
-            forcedCats: ['Pipe'], catFirst: true, hideCat: true, hideTag: true, hideType: true,
+            forcedCats: ['Pipe'], catFirst: true, hideCat: true, hideTag: true,
         });
         _writeRecvExcel(rows, 'Receiving', `Receiving_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
     });
@@ -4841,7 +4830,7 @@ function attachEventListeners() {
             searchId: 'fitItemSearch', docId: 'fitDocFilter', pkgId: 'fitPkgFilter', statusId: 'fitStatusFilter',
             itemId: 'fitItemFilter', sizeId: 'fitSizeFilter',
             mat1Id: 'fitMat1Filter', mat2Id: 'fitMat2Filter', ratingId: 'fitRatingFilter', connId: 'fitConnFilter',
-            forcedCats: ['Fitting'], catFirst: true, hideCat: true, hideTag: true, hideType: true,
+            forcedCats: ['Fitting'], catFirst: true, hideCat: true, hideTag: true,
         });
         _writeRecvExcel(rows, 'Receiving', `Fitting_Receiving_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
     });
@@ -4850,7 +4839,7 @@ function attachEventListeners() {
             searchId: 'othItemSearch', docId: 'othDocFilter', pkgId: 'othPkgFilter', statusId: 'othStatusFilter',
             itemId: 'othItemFilter', sizeId: 'othSizeFilter',
             mat1Id: 'othMat1Filter', mat2Id: 'othMat2Filter', ratingId: 'othRatingFilter', connId: 'othConnFilter',
-            forcedCats: ['Others'], catFirst: true, hideCat: true, hideTag: true, hideType: true,
+            forcedCats: ['Others'], catFirst: true, hideCat: true, hideTag: true,
         });
         _writeRecvExcel(rows, 'Receiving', `Others_Receiving_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
     });
