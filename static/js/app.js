@@ -22,12 +22,9 @@ let db = {
     receiving: []
 };
 
-// Material Shortage 탭 자동 갱신 타이머
-let shortageRefreshTimer = null;
-const SHORTAGE_REFRESH_INTERVAL_MS = 5 * 60 * 1000; // 5분 — 매 갱신마다 receiving 전체(약 5천행)를 다시 받으므로 과도한 주기 방지
 let _stockFiltersInitialized = false;
 
-// bom_agg 원본 행 → db.bom 행 매핑 (syncShortageData/syncFromSupabase 공용)
+// bom_agg 원본 행 → db.bom 행 매핑 (syncFromSupabase에서 사용)
 // Valve/Speciality는 mat_code가 없어(Tag가 고유 키) matCode 대신 tag를 key로 사용
 function _mapBomAggRow(b) {
     const matCode = (b.mat_code || '').trim().toUpperCase();
@@ -41,7 +38,7 @@ function _mapBomAggRow(b) {
     };
 }
 
-// receiving 원본 행 → db.receiving 행 매핑 (syncShortageData/syncFromSupabase 공용)
+// receiving 원본 행 → db.receiving 행 매핑 (syncFromSupabase에서 사용)
 // Untagged Items(부속품/공구, {PKG NO}-ACC-nnn / -SPARE-nnn 합성 Tag)는 BOM에
 // 대응 항목이 없어 key로 쓰면 Surplus에 대량 오탐이 생김 — 매칭 키에서 제외
 function _mapReceivingRow(r) {
@@ -68,25 +65,6 @@ function _mapReceivingRow(r) {
         size:     r.size || '-',
         rating:   r.rating || '-',
     };
-}
-
-async function syncShortageData() {
-    if (!supabaseClient) return;
-    try {
-        const [bomRaw, recvRaw] = await Promise.all([
-            supabaseClient.from('bom_agg').select('*').then(r => r.data || []),
-            fetchAllRows('receiving')
-        ]);
-        if (bomRaw.length > 0) {
-            db.bom = bomRaw.map(_mapBomAggRow).filter(b => b.qty > 0 && b.key);
-        }
-        if (recvRaw.length > 0) {
-            db.receiving = recvRaw.map(_mapReceivingRow).filter(r => r.qty > 0);
-        }
-        renderShortageTable();
-    } catch (e) {
-        console.error('syncShortageData error:', e);
-    }
 }
 
 // 전체 테이블 공통 페이지 크기
@@ -648,11 +626,6 @@ function initNavigation() {
         if(targetId === 'substitution') renderSubstitution();
         if(targetId === 'report') renderReport();
         if(targetId === 'surplus_report') renderSurplusReport();
-
-        if (shortageRefreshTimer) {
-            clearInterval(shortageRefreshTimer);
-            shortageRefreshTimer = null;
-        }
     };
 
     navItems.forEach(item => {
@@ -1765,18 +1738,14 @@ async function renderTagStockTab(tab) {
     renderPagination(key + 'Pagination', _stockPage, totalPages, '_stockGoPage');
 }
 
-let _msActiveTab = 'stock'; // 'stock' | 'datahealth' ('shortage'/'surplus' 패널은 사이드바 메뉴 삭제로 현재 진입 경로 없음)
+let _msActiveTab = 'stock'; // 'stock' | 'datahealth'
 // 사이드바 진입 경로(카테고리/Data Health)에 맞게 페이지 제목을 바꿔준다 — 물리적으로는 #material_status 섹션 하나를 공유.
 const MS_PAGE_INFO = {
     datahealth: { title: 'Data Health',     sub: 'Data quality checks — Tag matching, bucket-tag regression, unregistered MatCode, PKG without status.' },
-    shortage:   { title: 'Material Shortage', sub: 'Items where Received quantity falls short of BOM.' },
-    surplus:    { title: 'Material Surplus',  sub: 'Items where Received quantity exceeds BOM.' },
 };
 function switchMaterialStatusTab(tab) {
     _msActiveTab = tab;
     document.getElementById('msPanelStock').style.display      = tab === 'stock'      ? '' : 'none';
-    document.getElementById('msPanelShortage').style.display   = tab === 'shortage'   ? '' : 'none';
-    document.getElementById('msPanelSurplus').style.display    = tab === 'surplus'    ? '' : 'none';
     document.getElementById('msPanelDataHealth').style.display = tab === 'datahealth' ? '' : 'none';
 
     document.querySelector('#material_status .page-header').style.display = tab === 'stock' ? 'none' : '';
@@ -1789,20 +1758,8 @@ function switchMaterialStatusTab(tab) {
     if (tab === 'stock') {
         initStockFilters();
         renderActiveStockTab();
-    } else if (tab === 'shortage') {
-        syncShortageData();
-        if (!shortageRefreshTimer) {
-            shortageRefreshTimer = setInterval(() => { if (!document.hidden) syncShortageData(); }, SHORTAGE_REFRESH_INTERVAL_MS);
-        }
-    } else if (tab === 'surplus') {
-        renderSurplusTable();
     } else if (tab === 'datahealth') {
         if (typeof renderDataHealthCards === 'function') renderDataHealthCards();
-    }
-
-    if (tab !== 'shortage' && shortageRefreshTimer) {
-        clearInterval(shortageRefreshTimer);
-        shortageRefreshTimer = null;
     }
 }
 
@@ -1902,18 +1859,6 @@ function _buildBomMap() {
     return m;
 }
 
-function _buildRecMap() {
-    const m = {};
-    db.receiving
-        .filter(isCountableReceiving)
-        .forEach(r => {
-            if (!r.key) return;
-            if (!m[r.key]) m[r.key] = { qty: 0, desc: r.desc, unit: r.unit, category: r.category, mat1: r.mat1, mat2: r.mat2, size: r.size, rating: r.rating };
-            m[r.key].qty += r.qty;
-        });
-    return m;
-}
-
 function _buildMasterMap() {
     const m = {};
     db.matCodeMaster.forEach(md => { m[md.matCode] = md; });
@@ -1978,17 +1923,6 @@ function getRatingMatCodesForCat(cat) {
         map[rating].add(b.matCode);
     });
     return map;
-}
-
-function _sortByCatItemSize(list) {
-    list.sort((a, b) => {
-        const oa = CAT_ORDER[a.cat] ?? 9, ob = CAT_ORDER[b.cat] ?? 9;
-        if (oa !== ob) return oa - ob;
-        const ia = (a.item || '').toUpperCase(), ib = (b.item || '').toUpperCase();
-        if (ia !== ib) return ia.localeCompare(ib);
-        return (parseFloat((a.size || '0').replace(/[^0-9.]/g, '')) || 0) -
-               (parseFloat((b.size || '0').replace(/[^0-9.]/g, '')) || 0);
-    });
 }
 
 // Data Health Card ①: db.bomTagMap(Valve/Speciality Tag 전체, bom_detail 기준)에는 있는데
@@ -2394,301 +2328,6 @@ function _buildSegToMat1(mat12Map) {
     return m;
 }
 
-function _enrichRow(key, bomMap, recMap, masterMap, mat12Map, segToMat1) {
-    const bomEntry = bomMap[key] || {};
-    const recEntry = recMap[key] || {};
-    const cat = bomEntry.category || recEntry.category || '-';
-
-    // Valve/Speciality — key는 MatCode가 아니라 Tag(mat_code가 없어 Tag가 고유 키).
-    // db.bomTagMap(bom_detail 기준, mat1/mat2/full_description 보유)에서 정보를 가져온다.
-    if (cat === 'Valve' || cat === 'Speciality') {
-        const tagInfo = db.bomTagMap[key] || {};
-        const desc = tagInfo.fullDescription || (recEntry.desc !== '-' ? recEntry.desc : null) || '-';
-        const item = window.extractItemFromDesc(desc);
-        // BOM(Tag) 매칭이 없는 항목(=Surplus 전용)은 desc에서 뽑을 게 없으므로 receiving 원본 컬럼으로 폴백
-        const descSize = cat === 'Speciality'
-            ? (window.parseSpecialityDesc(desc).size || '-')
-            : (window.extractDnSizeFromDesc(desc) || '-');
-        const size = (descSize !== '-') ? descSize : (recEntry.size || '-');
-        const descRating = getRatingForMatCode(null, null, desc);
-        const rating = (descRating !== '-') ? descRating : (recEntry.rating || '-');
-        const mat1 = tagInfo.mat1 || recEntry.mat1 || '-';
-        const mat2 = tagInfo.mat2 || recEntry.mat2 || '-';
-        const unit = recEntry.unit || bomEntry.uom || 'EA';
-        const bomQty = bomEntry.qty ?? 0;
-        const recQty = recEntry.qty ?? 0;
-        return { matCode: key, cat, desc, item, itemDisplay: item, mat1, mat2, size, rating, unit, bomQty, recQty };
-    }
-
-    const matCode = key;
-    const mData = masterMap[matCode] || {};
-    const desc = db.bomDesc[matCode] || (recMap[matCode]?.desc !== '-' ? recMap[matCode]?.desc : null) || mData.itemDesc || '-';
-    const _itemMc = window.extractItemFromMatCode(matCode);
-    const item = (_itemMc && _itemMc !== '-') ? _itemMc : window.extractItemFromDesc(desc);
-    // Pipe는 Item 필터 드롭다운이 여전히 'PIPE'(SMLS/WELDED 합산) 기준이라 필터 매칭용 item은 그대로 두고,
-    // 화면 표시용 itemDisplay만 MatCode 접두어(PIS/PIW)로 SMLS/WELDED를 구분
-    const _matPrefix = (matCode || '').split('-')[0].toUpperCase();
-    const itemDisplay = _matPrefix === 'PIS' ? 'PIPE SMLS'
-        : _matPrefix === 'PIW' ? 'PIPE WELDED'
-        : item;
-    const _sc = window.extractSizeFromMatCode(matCode);
-    const size = (_sc && _sc !== '-') ? _sc : (mData.size1 || '-');
-    const finalCat = mData.category || window.getCategory(mData.itemDesc || '', matCode);
-    // mat12Map(bom_mat12_agg)는 bom에 있는 mat_code만 커버 — BOM에 없는(bomQty=0, 순수 입고초과)
-    // 변형은 여기서 빠짐. Mat1은 같은 MATL 세그먼트를 쓰는 다른 사이즈에서 역추출(segToMat1),
-    // Mat2는 MatCode Master의 matl_desc(해당 MatCode 고유 규격)로 폴백한다.
-    const m12  = (mat12Map && mat12Map[matCode]) || {};
-    const stbFallback = getStbMat1Mat2Fallback(matCode, masterMap);
-    const segMat1 = segToMat1 && segToMat1[(matCode || '').split('-')[1]];
-    const mat1 = m12.mat1 || stbFallback?.mat1 || segMat1 || recEntry.mat1 || '-';
-    const mat2 = m12.mat2 || stbFallback?.mat2 || (mData.matlDesc && mData.matlDesc !== '-' ? mData.matlDesc : null) || recEntry.mat2 || '-';
-    const rating = getRatingForMatCode(matCode, masterMap);
-    const unit = recMap[matCode]?.unit || bomMap[matCode]?.uom || 'EA';
-    const bomQty = bomMap[matCode]?.qty ?? 0;
-    const recQty = recMap[matCode]?.qty ?? 0;
-    return { matCode, cat: finalCat, desc, item, itemDisplay, mat1, mat2, size, rating, unit, bomQty, recQty };
-}
-
-const _TABLE_ROW_TPL = ({ matCode, cat, itemDisplay, mat1, mat2, size, rating, unit, bomQty, recQty, diffQty, diffColor, extraCells = '' }) => `<tr>
-    <td style="text-align:center;"><strong>${cat}</strong></td>
-    <td style="text-align:center;font-weight:600;color:var(--color-primary);white-space:nowrap;">${matCode}</td>
-    <td style="text-align:center;">${itemDisplay}</td>
-    <td style="text-align:center;">${mat1}</td>
-    <td style="text-align:center;">${mat2}</td>
-    <td style="text-align:center;">${size}</td>
-    <td style="text-align:center;">${rating}</td>
-    <td style="text-align:center;">${unit}</td>
-    <td style="text-align:center;">${Math.round(bomQty).toLocaleString()}</td>
-    <td style="text-align:center;">${Math.round(recQty).toLocaleString()}</td>
-    <td style="text-align:center;font-weight:700;color:${diffColor};">${Math.round(diffQty).toLocaleString()}</td>
-    ${extraCells}
-</tr>`;
-
-// --- Expediting (expediting_log: Shortage 항목별 독촉 우선순위·목표일·상태) ---
-// key = MatCode(Pipe/Fitting/Others) 또는 Tag(Valve/Speciality) — mat_code 컬럼에 그대로 저장
-const EXPEDITE_STATUSES = ['PENDING', 'ORDERED', 'IN TRANSIT', 'RESOLVED'];
-let _expediteMap = null; // key → 최신 expediting_log 행
-async function loadExpediting() {
-    if (_expediteMap) return _expediteMap;
-    const { data, error } = await supabaseClient.from('expediting_log').select('*').order('last_update', { ascending: true }).limit(10000);
-    if (error) { console.error('expediting_log 조회 실패:', error); return {}; }
-    const m = {};
-    (data || []).forEach(r => { if (r.mat_code) m[r.mat_code] = r; }); // 같은 key가 여러 행이면 최신 행이 남음
-    _expediteMap = m;
-    return m;
-}
-async function saveExpediting(key, field, value) {
-    const m = await loadExpediting();
-    const patch = { [field]: value === '' ? null : value, last_update: new Date().toISOString() };
-    const cur = m[key];
-    let res;
-    if (cur) {
-        res = await supabaseClient.from('expediting_log').update(patch).eq('id', cur.id).select().single();
-    } else {
-        // anon 역할에 id 시퀀스(expediting_log_id_seq) 사용 권한이 없어 자동 채번 INSERT가 401로 거부됨 —
-        // 권한 변경 대신 receiving.id와 같은 방식으로 직전 최대 id + 1을 직접 넣음(동시 입력 충돌 시 오류 표시)
-        const { data: last } = await supabaseClient.from('expediting_log').select('id').order('id', { ascending: false }).limit(1);
-        const nextId = ((last && last[0] && last[0].id) || 0) + 1;
-        res = await supabaseClient.from('expediting_log').insert({ id: nextId, mat_code: key, ...patch }).select().single();
-    }
-    if (res.error) { alert('Expediting save failed: ' + res.error.message); return false; }
-    m[key] = res.data;
-    return true;
-}
-
-// key(MatCode/Tag)를 필요로 하는 BOM System 중 시공 우선순위가 가장 높은 것
-function _buildNeedSystemMap() {
-    const m = {};
-    db.bom.forEach(b => {
-        if (!b.key || !b.system) return;
-        const cur = m[b.key];
-        if (!cur || systemRank(b.system) < systemRank(cur) || (systemRank(b.system) === systemRank(cur) && b.system < cur)) m[b.key] = b.system;
-    });
-    return m;
-}
-
-function _expediteCellsHtml(r) {
-    const e = r.expedite || {};
-    const key = esc(r.matCode);
-    const sel = (field, opts, val) => `<select class="form-control exp-field" data-key="${key}" data-field="${field}" style="font-size:11px;padding:2px 4px;height:26px;">${
-        opts.map(o => `<option value="${o}"${String(val ?? '') === String(o) ? ' selected' : ''}>${o === '' ? '—' : o}</option>`).join('')}</select>`;
-    return `<td style="text-align:center;white-space:nowrap;">${esc(r.needSys || '-')}</td>
-    <td style="text-align:center;padding:2px;">${sel('priority', ['', 1, 2, 3, 4, 5], r.expedite ? e.priority : '')}</td>
-    <td style="text-align:center;padding:2px;"><input type="date" class="form-control exp-field" data-key="${key}" data-field="target_date" value="${e.target_date || ''}" style="font-size:11px;padding:2px 4px;height:26px;"></td>
-    <td style="text-align:center;padding:2px;">${sel('status', ['', ...EXPEDITE_STATUSES], r.expedite ? e.status : '')}</td>`;
-}
-
-// Shortage 표의 Expediting 입력칸 변경 → 즉시 저장
-document.addEventListener('change', async (e) => {
-    const el = e.target.closest('#shortageTable .exp-field');
-    if (!el) return;
-    el.disabled = true;
-    const ok = await saveExpediting(el.dataset.key, el.dataset.field, el.value);
-    el.disabled = false;
-    el.style.background = ok ? '#e8f5e9' : '#ffebee';
-    const row = _shortageList.find(r => r.matCode === el.dataset.key);
-    if (row && ok) row.expedite = _expediteMap[el.dataset.key];
-});
-
-// --- Material Shortage ---
-let _shortagePage = 1;
-let _shortageList = [];
-
-async function renderShortageTable() {
-    const tbody = document.querySelector('#shortageTable tbody');
-    if (!tbody) return;
-    tbody.innerHTML = '';
-
-    const bomMap = _buildBomMap();
-    const recMap = _buildRecMap();
-    const masterMap = _buildMasterMap();
-    const mat12Map = {};
-    (await loadMssItemAgg()).forEach(r => { mat12Map[r.matCode] = { mat1: r.mat1, mat2: r.mat2 }; });
-    const segToMat1 = _buildSegToMat1(mat12Map);
-    const needSysMap = _buildNeedSystemMap();
-    const expMap = await loadExpediting();
-
-    const catFilter    = (document.getElementById('shortCatFilter')    || {}).value || 'ALL';
-    const itemFilter   = (document.getElementById('shortItemFilter')   || {}).value || 'ALL';
-    const mat1Filter   = (document.getElementById('shortMat1Filter')   || {}).value || 'ALL';
-    const mat2Filter   = (document.getElementById('shortMat2Filter')   || {}).value || 'ALL';
-    const sizeFilter   = (document.getElementById('shortSizeFilter')   || {}).value || 'ALL';
-    const ratingFilter = (document.getElementById('shortRatingFilter') || {}).value || 'ALL';
-    const searchQ      = ((document.getElementById('shortSearch')      || {}).value || '').toUpperCase();
-
-    const list = [];
-    Object.keys(bomMap).forEach(matCode => {
-        const row = _enrichRow(matCode, bomMap, recMap, masterMap, mat12Map, segToMat1);
-        const diffQty = row.bomQty - row.recQty;
-        if (diffQty <= 0.01) return;
-        if (!['Pipe', 'Fitting', 'Others', 'Valve', 'Speciality'].includes(row.cat)) return;
-        if (catFilter    !== 'ALL' && row.cat    !== catFilter)    return;
-        if (itemFilter   !== 'ALL' && row.item   !== itemFilter)   return;
-        if (mat1Filter   !== 'ALL' && row.mat1   !== mat1Filter)   return;
-        if (mat2Filter   !== 'ALL' && row.mat2   !== mat2Filter)   return;
-        if (sizeFilter   !== 'ALL' && row.size   !== sizeFilter)   return;
-        if (ratingFilter !== 'ALL' && row.rating !== ratingFilter) return;
-        if (searchQ && ![row.matCode, row.item, row.mat1, row.mat2, row.size].some(v => (v||'').toUpperCase().includes(searchQ))) return;
-        list.push({ ...row, diffQty, needSys: needSysMap[matCode] || '', expedite: expMap[matCode] || null });
-    });
-    _sortByCatItemSize(list);
-
-    _shortageList = list;
-    _shortagePage = Math.min(_shortagePage, Math.max(1, Math.ceil(list.length / PAGE_SIZE)));
-    const countEl = document.getElementById('shortageCount');
-    if (countEl) countEl.textContent = list.length > 0 ? `${list.length} items` : '';
-
-    if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#666;padding:20px;">No shortage items found.</td></tr>';
-        const sp = document.getElementById('shortagePagination'); if (sp) sp.innerHTML = '';
-        return;
-    }
-    const start = (_shortagePage - 1) * PAGE_SIZE;
-    tbody.innerHTML = list.slice(start, start + PAGE_SIZE)
-        .map(r => _TABLE_ROW_TPL({ ...r, diffColor: '#d32f2f', extraCells: _expediteCellsHtml(r) })).join('');
-    renderPagination('shortagePagination', _shortagePage, Math.max(1, Math.ceil(list.length / PAGE_SIZE)), 'goShortagePage');
-}
-
-function goShortagePage(p) {
-    const total = Math.max(1, Math.ceil(_shortageList.length / PAGE_SIZE));
-    if (p < 1 || p > total) return;
-    _shortagePage = p;
-    renderShortageTable();
-}
-
-// --- Surplus Material ---
-let _surplusPage = 1;
-let _surplusList = [];
-
-async function renderSurplusTable() {
-    const tbody = document.querySelector('#surplusTable tbody');
-    if (!tbody) return;
-    tbody.innerHTML = '';
-
-    const bomMap = _buildBomMap();
-    const recMap = _buildRecMap();
-    const masterMap = _buildMasterMap();
-    const mat12Map = {};
-    (await loadMssItemAgg()).forEach(r => { mat12Map[r.matCode] = { mat1: r.mat1, mat2: r.mat2 }; });
-    const segToMat1 = _buildSegToMat1(mat12Map);
-
-    const catFilter    = (document.getElementById('surplusCatFilter')    || {}).value || 'ALL';
-    const itemFilter   = (document.getElementById('surplusItemFilter')   || {}).value || 'ALL';
-    const mat1Filter   = (document.getElementById('surplusMat1Filter')   || {}).value || 'ALL';
-    const mat2Filter   = (document.getElementById('surplusMat2Filter')   || {}).value || 'ALL';
-    const sizeFilter   = (document.getElementById('surplusSizeFilter')   || {}).value || 'ALL';
-    const ratingFilter = (document.getElementById('surplusRatingFilter') || {}).value || 'ALL';
-    const searchQ      = ((document.getElementById('surplusSearch')      || {}).value || '').toUpperCase();
-
-    const allMatCodes = new Set([...Object.keys(bomMap), ...Object.keys(recMap)]);
-    const list = [];
-    allMatCodes.forEach(matCode => {
-        const row = _enrichRow(matCode, bomMap, recMap, masterMap, mat12Map, segToMat1);
-        const diffQty = row.recQty - row.bomQty;
-        if (diffQty <= 0.01) return;
-        if (!['Pipe', 'Fitting', 'Others', 'Valve', 'Speciality'].includes(row.cat)) return;
-        if (catFilter    !== 'ALL' && row.cat    !== catFilter)    return;
-        if (itemFilter   !== 'ALL' && row.item   !== itemFilter)   return;
-        if (mat1Filter   !== 'ALL' && row.mat1   !== mat1Filter)   return;
-        if (mat2Filter   !== 'ALL' && row.mat2   !== mat2Filter)   return;
-        if (sizeFilter   !== 'ALL' && row.size   !== sizeFilter)   return;
-        if (ratingFilter !== 'ALL' && row.rating !== ratingFilter) return;
-        if (searchQ && ![row.matCode, row.item, row.mat1, row.mat2, row.size].some(v => (v||'').toUpperCase().includes(searchQ))) return;
-        list.push({ ...row, diffQty });
-    });
-    _sortByCatItemSize(list);
-
-    _surplusList = list;
-    _surplusPage = Math.min(_surplusPage, Math.max(1, Math.ceil(list.length / PAGE_SIZE)));
-    const countEl = document.getElementById('surplusCount');
-    if (countEl) countEl.textContent = list.length > 0 ? `${list.length} items` : '';
-
-    if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#666;padding:20px;">No surplus items found.</td></tr>';
-        const sp = document.getElementById('surplusPagination'); if (sp) sp.innerHTML = '';
-        return;
-    }
-    const start = (_surplusPage - 1) * PAGE_SIZE;
-    tbody.innerHTML = list.slice(start, start + PAGE_SIZE)
-        .map(r => _TABLE_ROW_TPL({ ...r, diffColor: '#1976d2' })).join('');
-    renderPagination('surplusPagination', _surplusPage, Math.max(1, Math.ceil(list.length / PAGE_SIZE)), 'goSurplusPage');
-}
-
-function goSurplusPage(p) {
-    const total = Math.max(1, Math.ceil(_surplusList.length / PAGE_SIZE));
-    if (p < 1 || p > total) return;
-    _surplusPage = p;
-    renderSurplusTable();
-}
-
-function _exportDiffList(list, sheetName, filenamePrefix) {
-    const rows = list.map(r => ({
-        'Category':      r.cat,
-        'MatCode / Tag': r.matCode,
-        'Item':          r.itemDisplay,
-        'Mat 1':         r.mat1,
-        'Mat 2':         r.mat2,
-        'Size':          r.size,
-        'Rating':        r.rating,
-        'Unit':          r.unit,
-        'BOM QTY':       Math.round(r.bomQty),
-        'Receiving QTY': Math.round(r.recQty),
-        [`${filenamePrefix} QTY`]: Math.round(r.diffQty),
-        ...(r.needSys !== undefined ? {
-            'Need System':     r.needSys || '-',
-            'Priority':        r.expedite?.priority ?? '',
-            'Target Date':     r.expedite?.target_date || '',
-            'Expedite Status': r.expedite?.status || '',
-        } : {}),
-    }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [12, 22, 18, 10, 14, 10, 10, 8, 12, 14, 14].map(w => ({ wch: w }));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, sheetName);
-    const today = new Date().toISOString().split('T')[0];
-    XLSX.writeFile(wb, `${filenamePrefix}_Export_${today}.xlsx`);
-}
-
 // ── Packing List Modal ─────────────────────────────────────────
 window.openPackingListModal = function(pkgNo, packing) {
     const modal   = document.getElementById('plModal');
@@ -3040,78 +2679,6 @@ function initFilterOptions() {
             rebuildTagFilter(data);
         } catch(e) { _srecFiltersLoaded = false; console.error('Support Receiving filter init failed:', e); }
     };
-
-    // Shortage/Surplus Mat1/Mat2/Rating 필터 공용 초기화 헬퍼
-    const initShortSurplusMatl = (catEl, itemEl, mat1El, mat2El, sizeEl, ratingEl, allVal) => {
-        if (!itemEl) return;
-        setupCatItemSize(catEl, itemEl, sizeEl, getBomItemsForCat, getBomSizesForCatItem, allVal);
-        const refreshMatl = async () => {
-            const cat = catEl ? (catEl.value || 'ALL') : 'ALL';
-
-            // Valve/Speciality는 mat_code가 없어 loadMssItemAgg()(MatCode 기준) 대상이 아님 —
-            // db.bomTagMap(Tag→mat1/mat2/full_description)에서 직접 집계
-            if (cat === 'Valve' || cat === 'Speciality') {
-                const vals1 = new Set(), vals2 = new Set(), ratings = new Set();
-                db.bom.forEach(b => {
-                    if (b.category !== cat || b.matCode) return;
-                    const info = db.bomTagMap[b.key] || {};
-                    if (info.mat1) vals1.add(info.mat1);
-                    if (info.mat2) vals2.add(info.mat2);
-                    const rt = getRatingForMatCode(null, null, info.fullDescription);
-                    if (rt && rt !== '-') ratings.add(rt);
-                });
-                if (mat1El) mat1El.innerHTML = `<option value="${allVal}">All Mat 1</option>` + [...vals1].sort().map(v => `<option value="${v}">${v}</option>`).join('');
-                if (mat2El) mat2El.innerHTML = `<option value="${allVal}">All Mat 2</option>` + [...vals2].sort().map(v => `<option value="${v}">${v}</option>`).join('');
-                if (ratingEl) ratingEl.innerHTML = `<option value="${allVal}">All Ratings</option>` + [...ratings].sort().map(v => `<option value="${v}">${v}</option>`).join('');
-                return;
-            }
-
-            const agg = (await loadMssItemAgg()).filter(r => cat === 'ALL' || r.category === cat);
-
-            if (mat1El) {
-                const vals1 = [...new Set(agg.map(r => r.mat1).filter(Boolean))].sort();
-                mat1El.innerHTML = `<option value="${allVal}">All Mat 1</option>` + vals1.map(v => `<option value="${v}">${v}</option>`).join('');
-            }
-            if (mat2El) {
-                const vals2 = [...new Set(agg.map(r => r.mat2).filter(Boolean))].sort();
-                mat2El.innerHTML = `<option value="${allVal}">All Mat 2</option>` + vals2.map(v => `<option value="${v}">${v}</option>`).join('');
-            }
-            if (ratingEl) {
-                const masterMap = _buildMasterMap();
-                const ratings = [...new Set(
-                    db.bom.filter(b => cat === 'ALL' || b.category === cat)
-                          .map(b => getRatingForMatCode(b.matCode, masterMap)).filter(v => v && v !== '-')
-                )].sort();
-                ratingEl.innerHTML = `<option value="${allVal}">All Ratings</option>` + ratings.map(r => `<option value="${r}">${r}</option>`).join('');
-            }
-        };
-        refreshMatl();
-        if (catEl) catEl.addEventListener('change', refreshMatl);
-    };
-
-    // Shortage Filters
-    if (document.getElementById('shortItemFilter') && db.bom.length > 0) {
-        initShortSurplusMatl(
-            document.getElementById('shortCatFilter'),
-            document.getElementById('shortItemFilter'),
-            document.getElementById('shortMat1Filter'),
-            document.getElementById('shortMat2Filter'),
-            document.getElementById('shortSizeFilter'),
-            document.getElementById('shortRatingFilter'), 'ALL'
-        );
-    }
-
-    // Surplus Filters
-    if (document.getElementById('surplusItemFilter') && db.bom.length > 0) {
-        initShortSurplusMatl(
-            document.getElementById('surplusCatFilter'),
-            document.getElementById('surplusItemFilter'),
-            document.getElementById('surplusMat1Filter'),
-            document.getElementById('surplusMat2Filter'),
-            document.getElementById('surplusSizeFilter'),
-            document.getElementById('surplusRatingFilter'), 'ALL'
-        );
-    }
 
     // MatCode Master Filters (BOM/Receiving과 동일하게 MatCode 파싱 함수 사용)
     const mCat  = document.getElementById('masterCatFilter');
@@ -4980,16 +4547,6 @@ function attachEventListeners() {
             XLSX.writeFile(wb, `MatCode_Master_Export_${today}.xlsx`);
         });
     }
-
-    // renderXxxTable은 async — await 없이 바로 내보내면 이전 렌더 시점의 목록(필터 변경 전)이 Export됨
-    document.getElementById('btnExportShortage')?.addEventListener('click', async () => {
-        await renderShortageTable();
-        _exportDiffList(_shortageList, 'Shortage', 'Shortage');
-    });
-    document.getElementById('btnExportSurplus')?.addEventListener('click', async () => {
-        await renderSurplusTable();
-        _exportDiffList(_surplusList, 'Surplus', 'Surplus');
-    });
 
     // BOM Export Excel Button
     const btnExportBom = document.getElementById('btnExportBom');

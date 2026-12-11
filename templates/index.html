@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261211h">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261211i">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -1838,221 +1838,6 @@
                  </div>
 
             <!-- Material Shortage -->
-                 <div id="msPanelShortage" style="display:none;">
-                <div class="panel filter-panel" style="margin-bottom: 20px;">
-                    <div style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;">
-                        <div class="form-group" style="flex: 0 0 410px;">
-                            <label>Search</label>
-                            <input type="text" id="shortSearch" class="form-control" placeholder="MatCode / Description / Item / Size" style="width:100%;">
-                        </div>
-                        <div class="form-group">
-                            <label>Category</label>
-                            <select id="shortCatFilter" class="form-control" style="width: 280px;">
-                                <option value="ALL">All Categories</option>
-                                <option value="Pipe">Pipe</option>
-                                <option value="Fitting">Fitting</option>
-                                <option value="Others">Others</option>
-                                <option value="Valve">Valve</option>
-                                <option value="Speciality">Speciality</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Item</label>
-                            <select id="shortItemFilter" class="form-control" style="width: 200px;">
-                                <option value="ALL">All Items</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Size</label>
-                            <select id="shortSizeFilter" class="form-control" style="width: 160px;">
-                                <option value="ALL">All Sizes</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Mat 1</label>
-                            <select id="shortMat1Filter" class="form-control" style="width: 140px;">
-                                <option value="ALL">All Mat 1</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Mat 2</label>
-                            <select id="shortMat2Filter" class="form-control" style="width: 140px;">
-                                <option value="ALL">All Mat 2</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Rating</label>
-                            <select id="shortRatingFilter" class="form-control" style="width: 120px;">
-                                <option value="ALL">All Ratings</option>
-                            </select>
-                        </div>
-                        <div style="padding-bottom: 1px; display: flex; gap: 8px;">
-                            <button class="btn btn-primary" onclick="_shortagePage=1;renderShortageTable();" style="height: 38px; display: flex; align-items: center; gap: 8px;">
-                                <i class="fas fa-search"></i> Search
-                            </button>
-                            <button class="btn btn-outline" onclick="(function(){var cat=document.getElementById('shortCatFilter');var si=document.getElementById('shortSearch');if(si)si.value='';if(cat){cat.value='ALL';cat.dispatchEvent(new Event('change'));}var ii=document.getElementById('shortItemFilter');var m1=document.getElementById('shortMat1Filter');var m2=document.getElementById('shortMat2Filter');var sz=document.getElementById('shortSizeFilter');var rt=document.getElementById('shortRatingFilter');if(ii)ii.value='ALL';if(m1)m1.value='ALL';if(m2)m2.value='ALL';if(sz)sz.value='ALL';if(rt)rt.value='ALL';_shortagePage=1;renderShortageTable();})()" style="height: 38px;">
-                                Reset
-                            </button>
-                            <button class="btn btn-outline" id="btnExportShortage" style="height: 38px; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Excel</button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="panel data-panel">
-                    <div class="panel-header">
-                        <h3><i class="fas fa-exclamation-triangle"></i> Shortage Items (BOM vs Received)</h3>
-                        <span id="shortageCount" style="font-size:13px;color:#666;"></span>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="data-table" id="shortageTable" style="table-layout:fixed;width:100%;">
-                            <colgroup>
-                                <col style="width:104px;">
-                                <col style="width:170px;">
-                                <col style="width:120px;">
-                                <col style="width:104px;">
-                                <col style="width:100px;">
-                                <col style="width:80px;">
-                                <col style="width:65px;">
-                                <col style="width:50px;">
-                                <col style="width:85px;">
-                                <col style="width:95px;">
-                                <col style="width:95px;">
-                                <col style="width:80px;">
-                                <col style="width:70px;">
-                                <col style="width:120px;">
-                                <col style="width:110px;">
-                            </colgroup>
-                            <thead>
-                                <tr>
-                                    <th style="text-align:center;">Category</th>
-                                    <th style="text-align:center;">MatCode / Tag</th>
-                                    <th style="text-align:center;">Item</th>
-                                    <th style="text-align:center;">Mat 1</th>
-                                    <th style="text-align:center;">Mat 2</th>
-                                    <th style="text-align:center;">Size</th>
-                                    <th style="text-align:center;">Rating</th>
-                                    <th style="text-align:center;">Unit</th>
-                                    <th style="text-align:center;">BOM QTY</th>
-                                    <th style="text-align:center;">Receiving QTY</th>
-                                    <th style="text-align:center;">Shortage QTY</th>
-                                    <th style="text-align:center;" title="Highest construction-priority system that needs this item">Need System</th>
-                                    <th style="text-align:center;" title="Expediting priority (1 = highest)">Priority</th>
-                                    <th style="text-align:center;">Target Date</th>
-                                    <th style="text-align:center;">Expedite Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div id="shortagePagination"></div>
-                </div>
-                 </div>
-
-            <!-- Surplus Material -->
-                 <div id="msPanelSurplus" style="display:none;">
-                <div class="panel filter-panel" style="margin-bottom: 20px;">
-                    <div style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;">
-                        <div class="form-group" style="flex: 0 0 410px;">
-                            <label>Search</label>
-                            <input type="text" id="surplusSearch" class="form-control" placeholder="MatCode / Description / Item / Size" style="width:100%;">
-                        </div>
-                        <div class="form-group">
-                            <label>Category</label>
-                            <select id="surplusCatFilter" class="form-control" style="width: 280px;">
-                                <option value="ALL">All Categories</option>
-                                <option value="Pipe">Pipe</option>
-                                <option value="Fitting">Fitting</option>
-                                <option value="Others">Others</option>
-                                <option value="Valve">Valve</option>
-                                <option value="Speciality">Speciality</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Item</label>
-                            <select id="surplusItemFilter" class="form-control" style="width: 200px;">
-                                <option value="ALL">All Items</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Size</label>
-                            <select id="surplusSizeFilter" class="form-control" style="width: 160px;">
-                                <option value="ALL">All Sizes</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Mat 1</label>
-                            <select id="surplusMat1Filter" class="form-control" style="width: 140px;">
-                                <option value="ALL">All Mat 1</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Mat 2</label>
-                            <select id="surplusMat2Filter" class="form-control" style="width: 140px;">
-                                <option value="ALL">All Mat 2</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Rating</label>
-                            <select id="surplusRatingFilter" class="form-control" style="width: 120px;">
-                                <option value="ALL">All Ratings</option>
-                            </select>
-                        </div>
-                        <div style="padding-bottom: 1px; display: flex; gap: 8px;">
-                            <button class="btn btn-primary" onclick="_surplusPage=1;renderSurplusTable();" style="height: 38px; display: flex; align-items: center; gap: 8px;">
-                                <i class="fas fa-search"></i> Search
-                            </button>
-                            <button class="btn btn-outline" onclick="(function(){var cat=document.getElementById('surplusCatFilter');var si=document.getElementById('surplusSearch');if(si)si.value='';if(cat){cat.value='ALL';cat.dispatchEvent(new Event('change'));}var ii=document.getElementById('surplusItemFilter');var m1=document.getElementById('surplusMat1Filter');var m2=document.getElementById('surplusMat2Filter');var sz=document.getElementById('surplusSizeFilter');var rt=document.getElementById('surplusRatingFilter');if(ii)ii.value='ALL';if(m1)m1.value='ALL';if(m2)m2.value='ALL';if(sz)sz.value='ALL';if(rt)rt.value='ALL';_surplusPage=1;renderSurplusTable();})()" style="height: 38px;">
-                                Reset
-                            </button>
-                            <button class="btn btn-outline" id="btnExportSurplus" style="height: 38px; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Excel</button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="panel data-panel">
-                    <div class="panel-header">
-                        <h3><i class="fas fa-boxes"></i> Surplus Items (Received > BOM)</h3>
-                        <span id="surplusCount" style="font-size:13px;color:#666;"></span>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="data-table" id="surplusTable" style="table-layout:fixed;width:100%;">
-                            <colgroup>
-                                <col style="width:130px;">
-                                <col style="width:190px;">
-                                <col style="width:150px;">
-                                <col style="width:100px;">
-                                <col style="width:100px;">
-                                <col style="width:100px;">
-                                <col style="width:70px;">
-                                <col style="width:70px;">
-                                <col style="width:120px;">
-                                <col style="width:140px;">
-                                <col style="width:140px;">
-                            </colgroup>
-                            <thead>
-                                <tr>
-                                    <th style="text-align:center;">Category</th>
-                                    <th style="text-align:center;">MatCode / Tag</th>
-                                    <th style="text-align:center;">Item</th>
-                                    <th style="text-align:center;">Mat 1</th>
-                                    <th style="text-align:center;">Mat 2</th>
-                                    <th style="text-align:center;">Size</th>
-                                    <th style="text-align:center;">Rating</th>
-                                    <th style="text-align:center;">Unit</th>
-                                    <th style="text-align:center;">BOM QTY</th>
-                                    <th style="text-align:center;">Receiving QTY</th>
-                                    <th style="text-align:center;">Surplus QTY</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div id="surplusPagination"></div>
-                </div>
-                 </div>
-
                  <div id="msPanelDataHealth" style="display:none;">
                      <div class="kpi-grid" style="grid-template-columns:repeat(7,1fr);">
                          <div class="kpi-card" id="dhCard-valve" style="cursor:pointer;">
@@ -2250,6 +2035,7 @@
                         <h3><i class="fas fa-triangle-exclamation"></i> Short Materials <span id="rptCount" style="font-size:11px;color:#666;font-weight:400;"></span></h3>
                     </div>
                     <div class="filter-row" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;padding:10px 16px;border-bottom:1px solid #e5e9ef;">
+                        <input type="text" id="rptSearch" class="form-control" placeholder="Item / Material / Size..." style="width:150px;height:32px;font-size:12px;">
                         <select id="rptCatFilter" class="form-control" style="width:140px;height:32px;font-size:12px;">
                             <option value="All">All Categories</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
                             <option value="Valve">Valve</option><option value="Speciality">Speciality</option><option value="Support">Support</option>
@@ -2259,7 +2045,6 @@
                         <select id="rptMat1Filter" class="form-control" style="width:110px;height:32px;font-size:12px;"><option value="All">All Mat 1</option></select>
                         <select id="rptMat2Filter" class="form-control" style="width:130px;height:32px;font-size:12px;"><option value="All">All Mat 2</option></select>
                         <select id="rptRatingFilter" class="form-control" style="width:120px;height:32px;font-size:12px;"><option value="All">All Ratings</option></select>
-                        <input type="text" id="rptSearch" class="form-control" placeholder="Item / Material / Size..." style="width:150px;height:32px;font-size:12px;">
                         <button class="btn btn-primary" id="rptSearchBtn" style="height:32px;font-size:12px;"><i class="fas fa-search"></i> Search</button>
                         <button class="btn btn-outline" id="btnRptExport" style="height:32px;font-size:12px;margin-left:auto;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Excel</button>
                         <button class="btn btn-outline" id="btnRptPrint" style="height:32px;font-size:12px;"><i class="fas fa-print"></i> Print</button>
@@ -2282,6 +2067,7 @@
                             <h3><i class="fas fa-diagram-project"></i> ISO Drawings with Short Materials <span id="rptIsoCount" style="font-size:11px;color:#666;font-weight:400;"></span></h3>
                         </div>
                         <div class="filter-row" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;padding:10px 16px;border-bottom:1px solid #e5e9ef;">
+                            <input type="text" id="rptIsoSearch" class="form-control" placeholder="ISO Drawing / Material..." style="width:160px;height:32px;font-size:12px;">
                             <select id="rptIsoCatFilter" class="form-control" style="width:140px;height:32px;font-size:12px;">
                                 <option value="All">All Categories</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
                                 <option value="Valve">Valve</option><option value="Speciality">Speciality</option><option value="Support">Support</option>
@@ -2292,7 +2078,6 @@
                             <select id="rptIsoRatingFilter" class="form-control" style="width:110px;height:32px;font-size:12px;"><option value="All">All Ratings</option></select>
                             <select id="rptIsoIsoFilter" class="form-control" style="width:190px;height:32px;font-size:12px;"><option value="All">All ISO</option></select>
                             <select id="rptIsoLineFilter" class="form-control" style="width:150px;height:32px;font-size:12px;"><option value="All">All Lines</option></select>
-                            <input type="text" id="rptIsoSearch" class="form-control" placeholder="ISO Drawing / Material..." style="width:160px;height:32px;font-size:12px;">
                             <button class="btn btn-primary" id="rptIsoSearchBtn" style="height:32px;font-size:12px;"><i class="fas fa-search"></i> Search</button>
                             <button class="btn btn-outline" id="btnRptIsoExport" style="height:32px;font-size:12px;margin-left:auto;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Excel</button>
                             <button class="btn btn-outline" id="btnRptIsoPrint" style="height:32px;font-size:12px;"><i class="fas fa-print"></i> Print</button>
@@ -2335,6 +2120,7 @@
                         <h3><i class="fas fa-boxes-stacked"></i> Surplus Materials <span id="surCount" style="font-size:11px;color:#666;font-weight:400;"></span></h3>
                     </div>
                     <div class="filter-row" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;padding:10px 16px;border-bottom:1px solid #e5e9ef;">
+                        <input type="text" id="surSearch" class="form-control" placeholder="Item / Material / Size..." style="width:150px;height:32px;font-size:12px;">
                         <select id="surCatFilter" class="form-control" style="width:140px;height:32px;font-size:12px;">
                             <option value="All">All Categories</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
                             <option value="Valve">Valve</option><option value="Speciality">Speciality</option><option value="Support">Support</option>
@@ -2344,7 +2130,6 @@
                         <select id="surMat1Filter" class="form-control" style="width:110px;height:32px;font-size:12px;"><option value="All">All Mat 1</option></select>
                         <select id="surMat2Filter" class="form-control" style="width:130px;height:32px;font-size:12px;"><option value="All">All Mat 2</option></select>
                         <select id="surRatingFilter" class="form-control" style="width:120px;height:32px;font-size:12px;"><option value="All">All Ratings</option></select>
-                        <input type="text" id="surSearch" class="form-control" placeholder="Item / Material / Size..." style="width:150px;height:32px;font-size:12px;">
                         <button class="btn btn-primary" id="surSearchBtn" style="height:32px;font-size:12px;"><i class="fas fa-search"></i> Search</button>
                         <button class="btn btn-outline" id="btnSurExport" style="height:32px;font-size:12px;margin-left:auto;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Excel</button>
                         <button class="btn btn-outline" id="btnSurPrint" style="height:32px;font-size:12px;"><i class="fas fa-print"></i> Print</button>
@@ -2669,7 +2454,7 @@
 
     <!-- Scripts -->
     <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261211c"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261211j"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261211k"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;
