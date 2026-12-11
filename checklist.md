@@ -130,10 +130,10 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 ## 2026-12-11 Connection Type 열
 - [x] 품목 표 전체에 Conn. Type 열 추가(화면·Excel·Print)
 - [x] 화면별 열 개수·값, Excel 열 위치 검증
-- [ ] push (finish 대기)
+- [x] commit, push
 
 ## 2026-12-11 Connection Type 필터
 - [x] Rating 필터가 있는 화면에 Conn. Type 필터 추가
 - [x] 선택값별 목록 일치, 1920px 1줄 확인
 - [x] SWRF Flange가 WNRF로 보이던 표기 수정
-- [ ] push (finish 대기)
+- [x] commit, push

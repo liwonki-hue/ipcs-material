@@ -3307,13 +3307,14 @@ async function initVendorFilters() {
                             'Line No':     b.line_no || '-',
                             'Mat Code':    b.mat_code || '-',
                             'Rating':      rating,
+                            'Conn. Type':  window.connType(b.mat_code, b.full_description),
                             'Description': b.full_description || '-',
                             'Unit':        b.uom || 'EA',
                             'Design Qty':  parseFloat(b.qty || 0)
                         };
                     });
                     const ws = XLSX.utils.json_to_sheet(rows);
-                    ws['!cols'] = [10, 12, 30, 24, 24, 10, 50, 8, 12].map(w => ({ wch: w }));
+                    ws['!cols'] = [10, 12, 30, 24, 24, 10, 11, 50, 8, 12].map(w => ({ wch: w }));
                     const wb = XLSX.utils.book_new();
                     XLSX.utils.book_append_sheet(wb, ws, 'Vendor');
                     const today = new Date().toISOString().split('T')[0];
@@ -3751,7 +3752,7 @@ async function _computeRecvCoreData(cfg) {
         const matchMat1    = mat1F   === 'All' || (m12.mat1 || '-') === mat1F;
         const matchMat2    = mat2F   === 'All' || (m12.mat2 || '-') === mat2F;
         const matchRating  = ratingF === 'All' || getRatingForMatCode(effMat, masterMap) === ratingF;
-        const matchConn    = connF === 'All' || (window.connType(effMat, r.desc) || window.connType(null, _bomDesc)) === connF;
+        const matchConn    = connF === 'All' || _recvConn(effMat, r.desc, _bomDesc) === connF;
         return matchSearch && matchDoc && matchPkg && matchCat && matchItemF && matchSizeF && matchStatusF && matchMat1 && matchMat2 && matchRating && matchConn;
     }).sort((a, b) => {
         if (cfg.catOrder) {
@@ -3763,6 +3764,9 @@ async function _computeRecvCoreData(cfg) {
 
     return { data, masterMap, mat12Map, splitMat };
 }
+
+// Receiving 행의 접속 방식 — 입고 표기 우선, 없으면 Tag로 연결된 BOM 표기
+const _recvConn = (matCode, desc, bomDesc) => window.connType(matCode, desc) || window.connType(null, bomDesc);
 
 // 행 1개에 대한 표시용 파생값 계산 (렌더/Export 공용, 필드 계산 단일 소스)
 function _buildRecvRowFields(r, { masterMap, mat12Map, splitMat }) {
@@ -3805,7 +3809,7 @@ function _buildRecvRowFields(r, { masterMap, mat12Map, splitMat }) {
 
     const pkgStatus    = (_plUpdatesCache[r.plNo] || {}).status || '';
     const pkgIssueDate = (_plUpdatesCache[r.plNo] || {}).issue_date || '';
-    const conn = window.connType(effMat, r.desc) || window.connType(null, bomFullDesc);
+    const conn = _recvConn(effMat, r.desc, bomFullDesc);
 
     return { conn, tagInfo, effMat, displayCat, catForBadge, item, flangeType, matl, mat1Val, mat2Val, size, rating, pkgStatus, pkgIssueDate };
 }
@@ -3901,7 +3905,7 @@ function refreshMat12RatingFilterOptions(cfg, agg, masterMap) {
     if (connEl && connEl.dataset.filled !== '1') {
         const vals = _uniqSorted(db.receiving.filter(r => !cfg.forcedCats || cfg.forcedCats.includes(r.category)).map(r => {
             const tag = db.bomTagMap[(r.tag || '').toUpperCase()];
-            return window.connType(r.matCode || tag?.matCode, r.desc) || window.connType(null, tag?.fullDescription);
+            return _recvConn(r.matCode || tag?.matCode, r.desc, tag?.fullDescription);
         }));
         connEl.innerHTML = '<option value="All">All Conn. Types</option>' + vals.map(v => `<option value="${v}">${v}</option>`).join('');
         connEl.dataset.filled = '1';
@@ -4690,6 +4694,7 @@ function attachEventListeners() {
                         'Mat Code / Tag': b.mat_code || b.tag || '-',
                         'Item':        window.extractItemFromDesc(b.full_description),
                         'Rating':      rating,
+                        'Conn. Type':  window.connType(b.mat_code, b.full_description),
                         'Description': b.full_description || '-',
                         'Unit':        b.uom || 'EA',
                         'Design Qty':  parseFloat(b.qty || 0)
@@ -4697,7 +4702,7 @@ function attachEventListeners() {
                 });
 
                 const ws = XLSX.utils.json_to_sheet(rows);
-                ws['!cols'] = [14,18,30,20,24,16,10,50,8,12].map(w => ({ wch: w }));
+                ws['!cols'] = [14,18,30,20,24,16,10,11,50,8,12].map(w => ({ wch: w }));
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'BOM');
 
