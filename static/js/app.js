@@ -1122,28 +1122,12 @@ function initStockFilters() {
     if (!_stockFiltersInitialized) {
         _stockFiltersInitialized = true;
     const btn   = document.getElementById('btnStockSearch');
-    const clear = document.getElementById('btnStockClear');
     if (btn)   btn.addEventListener('click',   () => { _stockPage = 1; renderActiveStockTab(); });
-    if (clear) clear.addEventListener('click', () => {
-        _stockPage = 1;
-        ['stockSearch','stockDocFilter','stockPkgFilter','stockShortFilter'].forEach(id => {
-            const el = document.getElementById(id); if(el) el.value = el.tagName==='SELECT' ? 'All' : '';
-        });
-        if (stockItemEl) { stockItemEl.value = 'All'; stockItemEl.dispatchEvent(new Event('change')); }
-        if (stockMat1El) stockMat1El.value = 'All';
-        if (stockMat2El) stockMat2El.value = 'All';
-        if (stockSizeEl) stockSizeEl.value = 'All';
-        if (stockRatingEl) stockRatingEl.value = 'All';
-        renderActiveStockTab();
-    });
-
-    const btnExportStock = document.getElementById('btnExportStock');
-    if (btnExportStock) {
-        btnExportStock.addEventListener('click', async () => {
-            // 화면에 보이는 탭(Piping/Fitting/Others)과 동일한 카테고리·필터만 내보냄
-            const cat = BULK_TAB_CAT[_stActiveBulkTab];
-            await Promise.all([ensureInstallQtyMap(), ensureSubstitutions(), ensureStockMat12Map()]);
-            const rows = _buildStockRows([cat]).map(r => ({
+    // 화면에 보이는 탭(Piping/Fitting/Others)과 동일한 카테고리·필터의 행
+    const stockRows = async () => {
+        const cat = BULK_TAB_CAT[_stActiveBulkTab];
+        await Promise.all([ensureInstallQtyMap(), ensureSubstitutions(), ensureStockMat12Map()]);
+        return { cat, rows: _buildStockRows([cat]).map(r => ({
                 'PKG NO':          r.pkgs.length ? r.pkgs.join(', ') : '-',
                 'MatCode':         r.matCode,
                 'Full Description': r.fullDesc,
@@ -1161,7 +1145,13 @@ function initStockFilters() {
                 'Shortage':        Math.round(r.shortage),
                 'Surplus':         Math.round(r.surplus),
                 'Status':          _stockStatus(r, true).label,
-            }));
+        })) };
+    };
+
+    const btnExportStock = document.getElementById('btnExportStock');
+    if (btnExportStock) {
+        btnExportStock.addEventListener('click', async () => {
+            const { cat, rows } = await stockRows();
             const ws = XLSX.utils.json_to_sheet(rows);
             ws['!cols'] = [28, 26, 40, 14, 12, 16, 8, 10, 6, 10, 14, 12, 12, 14, 10, 10, 12].map(w => ({ wch: w }));
             const wb = XLSX.utils.book_new();
@@ -1170,6 +1160,11 @@ function initStockFilters() {
             XLSX.writeFile(wb, `Stock_${cat}_Export_${today}.xlsx`);
         });
     }
+    document.getElementById('btnStockPrint')?.addEventListener('click', async () => {
+        const { rows } = await stockRows();
+        // MatCode는 화면에서 숨기는 항목이라 인쇄에서도 제외
+        _printStock(`Material Status — ${_stActiveBulkTab[0].toUpperCase()}${_stActiveBulkTab.slice(1)}`, rows.map(({ MatCode, 'Full Description': _, ...r }) => r));
+    });
     } // end _stockFiltersInitialized guard
 }
 
@@ -1722,11 +1717,6 @@ function _bindTagStockButtons(tab) {
     const { key, file } = TAG_STOCK_TABS[tab];
     const Key = key[0].toUpperCase() + key.slice(1);
     document.getElementById(`btn${Key}Search`)?.addEventListener('click', () => { _stockPage = 1; renderTagStockTab(tab); });
-    document.getElementById(`btn${Key}Clear`)?.addEventListener('click', () => {
-        document.querySelectorAll(`#${key}Panel .filter-panel select`).forEach(el => { el.value = 'All'; });
-        document.getElementById(key + 'Search').value = '';
-        _stockPage = 1; renderTagStockTab(tab);
-    });
     document.getElementById(`btn${Key}Export`)?.addEventListener('click', async () => {
         try {
             const rows = (await _loadTagStock(tab)).map(TAG_STOCK_TABS[tab].exportRow);
@@ -1738,6 +1728,9 @@ function _bindTagStockButtons(tab) {
             console.error(`${file} stock export failed:`, err);
             alert('Export failed. Please try again.');
         }
+    });
+    document.getElementById(`btn${Key}Print`)?.addEventListener('click', async () => {
+        _printStock(`Material Status — ${file}`, (await _loadTagStock(tab)).map(TAG_STOCK_TABS[tab].exportRow));
     });
 }
 
@@ -6283,6 +6276,11 @@ function _printRows(title, subtitle, head, rows) {
     </style></head><body><h2>${esc(title)}</h2><div class="meta">${esc(subtitle)} &nbsp;|&nbsp; Printed: ${new Date().toLocaleString()}</div>
     <table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></body></html>`);
     w.document.close(); w.focus(); w.print();
+}
+
+// Material Status 인쇄 — Export와 같은 행 객체를 그대로 표로 출력
+function _printStock(title, rows) {
+    _printRows(title, `${rows.length.toLocaleString()} items`, Object.keys(rows[0] || {}), rows.map(Object.values));
 }
 
 // ===== Shortage Report — 어떤 자재가 부족한지 카테고리/품목별 현황 =====

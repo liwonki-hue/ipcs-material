@@ -314,6 +314,9 @@ ul { list-style: none; }
 /* 필터 줄: 폭이 모자라면 버튼·입력칸이 겹치지 않고 다음 줄로 */
 .filter-panel > div, .filter-panel > div > div:not(.form-group) { flex-wrap: wrap !important; }
 .filter-panel .form-group:has(input[type="text"], input[type="search"], input:not([type])) { min-width: 300px !important; }
+/* Material Status 필터: Export/Print 버튼까지 한 줄에 들어가도록 최소 폭 완화 */
+#msPanelStock .filter-panel .form-group { min-width: 110px !important; }
+#msPanelStock .filter-panel .form-group:has(#stockSearch, #stockValveSearch, #stockSpecialitySearch, #stockSupportSearch) { min-width: 180px !important; }
 /* 입력칸·선택칸: 값이 잘리지 않는 최소 폭 */
 .sub-qty { min-width: 80px; }
 #shippingTable select { min-width: 96px; }
