@@ -223,3 +223,6 @@
 ## 2026-12-12 정수 수량 + 열 폭 균형
 - BOM Pipe 탭만 수량 소수 2자리 유지, 그 외 화면·Excel·Print 수량은 정수(`_bomQtyText`/`_bomQtyNum`). Substitution 입력칸도 정수(1 미만 수량은 0으로 보일 수 있음).
 - 표 열 폭: 자동 배분이 긴 열에 몰려 `_balanceTable()`로 남는 폭을 전 열에 균등 분배. 페이지에 CSS zoom이 있어 getBoundingClientRect 대신 offsetWidth 사용 필수.
+
+## 2026-12-12 Material Status Status 필터 삭제
+- 한 행에 설치·시공 중·재고가 함께 있어 상태 구분이 의미 없다는 사용자 판단. Status 열은 유지, Receiving/Shipping의 Status(출하 상태) 필터는 별개라 유지.

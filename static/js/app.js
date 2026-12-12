@@ -1316,8 +1316,8 @@ function _buildStockRows(forcedCats, ignoreFilters) {
         return { key, matCode, cat, item, mat1, mat2, fullDesc, size, unitStr, rating, conn, bom, rec, inst, ong, stock, shortage, surplus, docs, pkgs, subQty };
     });
     // 기존 MatCode 순서는 유지하고 Others만 맨 아래로 (Array.sort는 안정 정렬)
-    const fShort = _fv('stockShortFilter') || 'All', fStatus = _fv('stockStatusFilter') || 'All';
-    return rows.filter(r => _passShortFilter(fShort, r) && _passStatusFilter(fStatus, r, true)).sort((x, y) => (x.cat === 'Others') - (y.cat === 'Others'));
+    const fShort = _fv('stockShortFilter') || 'All';
+    return rows.filter(r => _passShortFilter(fShort, r)).sort((x, y) => (x.cat === 'Others') - (y.cat === 'Others'));
 }
 
 // Material Status 공용: 수량은 정수 표시, Shortage(빨강)/Surplus(파랑)는 해당될 때만 값 표시
@@ -1683,7 +1683,7 @@ function _filterTagStockRows(tab, rows, isoStatus, ignoreFilters) {
     const { key, filters } = TAG_STOCK_TABS[tab];
     const val = id => (!ignoreFilters && document.getElementById(key + id)?.value) || 'All';
     const search = ignoreFilters ? '' : (document.getElementById(key + 'Search')?.value || '').trim().toUpperCase();
-    const fDoc = val('DocFilter'), fPkg = val('PkgFilter'), fShort = val('ShortFilter'), fStatus = val('StatusFilter');
+    const fDoc = val('DocFilter'), fPkg = val('PkgFilter'), fShort = val('ShortFilter');
     const sel = filters.map(f => [f, val(TAG_FILTER_META[f][0] + 'Filter')]).filter(([, v]) => v !== 'All');
     const pkgOn = fDoc !== 'All' || fPkg !== 'All';
     const out = [];
@@ -1696,19 +1696,10 @@ function _filterTagStockRows(tab, rows, isoStatus, ignoreFilters) {
         const inst = st === 'Installed' ? r.bom : 0;
         const ong  = st === 'Ongoing'   ? r.bom : 0;
         const c = { ...r, rec, inst, ong, stock: Math.max(0, rec - (inst + ong)), shortage: Math.max(0, r.bom - rec), surplus: Math.max(0, rec - r.bom) };
-        if (!_passShortFilter(fShort, c) || !_passStatusFilter(fStatus, c)) return;
+        if (!_passShortFilter(fShort, c)) return;
         out.push(c);
     });
     return out;
-}
-
-// Status 필터 — 'Not Received'는 Status 열의 '-', Check는 열 값 기준
-// In Stock/Ongoing/Installed는 재고가 남은 행도 시공·설치 수량이 있으면 포함(열에는 대표 상태 1개만 표시되므로 열 값과 다를 수 있음)
-function _passStatusFilter(f, r, checkNoRecv) {
-    if (f === 'All') return true;
-    const has = { 'In Stock': r.stock, 'Ongoing': r.ong, 'Installed': r.inst }[f];
-    if (has !== undefined) return Math.round(has) > 0;
-    return _stockStatus(r, checkNoRecv).label === (f === 'Not Received' ? '-' : f);
 }
 
 // Shortage/Surplus 필터 — 화면에 값이 표시되는(반올림 후 1 이상) 행만 해당
