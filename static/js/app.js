@@ -6551,5 +6551,22 @@ new MutationObserver(() => {
     requestAnimationFrame(() => {
         _nwQueued = false;
         document.querySelectorAll('.view-section.active .data-table td').forEach(td => td.classList.toggle('nw', td.textContent.trim().length <= 14));
+        document.querySelectorAll('.view-section.active .data-table').forEach(_balanceTable);
     });
-}).observe(document.querySelector('.main-content'), { childList: true, subtree: true });
+}).observe(document.querySelector('.main-content'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+
+// 열 폭 균형 — 내용 기준 최소 폭을 구한 뒤 남는 폭을 모든 열에 똑같이 나눠 준다(자동 배분은 긴 열에 몰림)
+function _balanceTable(t) {
+    const ths = t.tHead && t.tHead.rows.length === 1 ? [...t.tHead.rows[0].cells] : [];
+    const row = t.tBodies[0] && t.tBodies[0].rows[0];
+    if (!ths.length || !row || !t.offsetParent || row.cells.length !== ths.length || row.cells[0].colSpan > 1) return;
+    const avail = t.parentElement.clientWidth;
+    ths.forEach(th => { th.style.width = ''; });
+    t.style.width = 'max-content';
+    const nat = ths.map(th => th.offsetWidth);
+    t.style.width = '';
+    const extra = avail - nat.reduce((a, b) => a + b, 0);
+    if (extra <= 0) return;
+    const shown = nat.filter(w => w > 0).length;
+    ths.forEach((th, i) => { if (nat[i] > 0) { th.style.boxSizing = 'border-box'; th.style.width = (nat[i] + extra / shown).toFixed(1) + 'px'; } });
+}
