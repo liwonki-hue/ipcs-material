@@ -2070,63 +2070,26 @@ const _dhPage = {};
 // renderPagination의 onclick 문자열(_dhGoPage.valve(2))에서 호출
 window._dhGoPage = Object.fromEntries(DH_KEYS.map(k => [k, p => { _dhPage[k] = p; _dhRenderTable(k, DH_COLUMNS[k]); }]));
 
-// 상세 표 필터 — text는 부분일치 입력칸, 나머지는 값 목록 드롭다운(완전일치). 수량 열은 대상 아님
-const DH_FILTERS = {
-    support: [{key:'supportTag',label:'Support Tag',text:true},{key:'system',label:'System'},{key:'iso',label:'ISO Drawing'},
-              {key:'type',label:'Type'},{key:'item',label:'Item'},{key:'matl',label:'Matl'},{key:'sizeOrType',label:'Size/Type'}],
-    isodw:   [{key:'side',label:'Side'},{key:'iso',label:'ISO Drawing',text:true},{key:'cause',label:'Cause'},{key:'category',label:'Category'},
-              {key:'revision',label:'Drawing Rev'},{key:'system',label:'System'},{key:'lineNo',label:'Line No.',text:true},
-              {key:'candidates',label:'Drawing Candidates',text:true}],
-};
-
-// 데이터가 바뀔 때마다 드롭다운 값 목록을 다시 만들고, 이전 선택값은 남아 있으면 복원
-function _dhBuildFilters(key) {
-    const box = document.getElementById(`dhFilters-${key}`);
-    if (!box) return;
-    const prev = {};
-    box.querySelectorAll('[data-dh-f]').forEach(el => { prev[el.dataset.dhF] = el.value; });
-    box.innerHTML = DH_FILTERS[key].map(d => {
-        const ctl = d.text
-            ? `<input type="text" class="form-control" data-dh-f="${d.key}" placeholder="Contains..." style="height:34px;">`
-            : `<select class="form-control" data-dh-f="${d.key}" style="height:34px;"><option value="All">All</option>${
-                [...new Set(_dhRows[key].map(r => String(r[d.key] ?? '')))].filter(Boolean).sort()
-                    .map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('')}</select>`;
-        return `<div class="form-group" style="flex:1;min-width:120px;margin:0;"><label style="font-size:11px;">${d.label}</label>${ctl}</div>`;
-    }).join('') + `<div style="padding-bottom:1px;"><button class="btn btn-outline dh-f-clear" data-dh-key="${key}" style="height:34px;white-space:nowrap;">Clear</button></div>`;
-    box.querySelectorAll('[data-dh-f]').forEach(el => {
-        const v = prev[el.dataset.dhF];
-        if (v === undefined) return;
-        if (el.tagName !== 'SELECT' || [...el.options].some(o => o.value === v)) el.value = v;
+// 도면 후보 목록을 한 줄로 — 같은 도면번호의 Sheet는 "…-010-1~16" 형태로 묶음(전체 목록은 툴팁과 Excel)
+function _dhCompactCandidates(text) {
+    const groups = new Map();
+    String(text).split(', ').forEach(name => {
+        const m = name.match(/^(.*)-(\d+)$/);
+        const base = m ? m[1] : name;
+        if (!groups.has(base)) groups.set(base, []);
+        if (m) groups.get(base).push(Number(m[2]));
     });
+    return [...groups].map(([base, nums]) => {
+        if (!nums.length) return base;
+        const ranges = [];
+        [...new Set(nums)].sort((a, b) => a - b).forEach(n => {
+            const last = ranges[ranges.length - 1];
+            if (last && n === last[1] + 1) last[1] = n;
+            else ranges.push([n, n]);
+        });
+        return `${base}-${ranges.map(([x, y]) => x === y ? x : `${x}~${y}`).join(',')}`;
+    }).join(', ');
 }
-
-function _dhFilteredRows(key) {
-    const box = document.getElementById(`dhFilters-${key}`);
-    const rows = _dhRows[key];
-    if (!box || !DH_FILTERS[key]) return rows;
-    const conds = [...box.querySelectorAll('[data-dh-f]')]
-        .map(el => ({ k: el.dataset.dhF, sel: el.tagName === 'SELECT', v: el.value.trim() }))
-        .filter(c => c.sel ? c.v !== 'All' : c.v !== '');
-    return rows.filter(r => conds.every(c => {
-        const val = String(r[c.k] ?? '');
-        return c.sel ? val === c.v : val.toUpperCase().includes(c.v.toUpperCase());
-    }));
-}
-
-const _dhKeyOf = el => el.closest('.dh-filters')?.id.replace('dhFilters-', '');
-document.addEventListener('input', e => {
-    if (!e.target.matches('.dh-filters [data-dh-f]')) return;
-    const key = _dhKeyOf(e.target);
-    if (key) { _dhPage[key] = 1; _dhRenderTable(key, DH_COLUMNS[key]); }
-});
-document.addEventListener('click', e => {
-    const btn = e.target.closest('.dh-f-clear');
-    if (!btn) return;
-    const key = btn.dataset.dhKey;
-    document.querySelectorAll(`#dhFilters-${key} [data-dh-f]`).forEach(el => { el.value = el.tagName === 'SELECT' ? 'All' : ''; });
-    _dhPage[key] = 1;
-    _dhRenderTable(key, DH_COLUMNS[key]);
-});
 let _dhInited = false;
 
 function _dhSetCard(key, count, subText) {
@@ -2146,9 +2109,9 @@ const DH_EDITABLE_FIELDS = { valve: new Set(['iso', 'item']) };
 function _dhRenderTable(key, columns) {
     const tbody = document.querySelector(`#dhTable-${key} tbody`);
     if (!tbody) return;
-    const rows = _dhFilteredRows(key);
+    const rows = _dhRows[key];
     const countEl = document.getElementById(`dhCount-${key}`);
-    if (countEl) countEl.textContent = `(${rows.length.toLocaleString()} of ${_dhRows[key].length.toLocaleString()})`;
+    if (countEl) countEl.textContent = `(${rows.length.toLocaleString()})`;
     // 수정/재조회로 행이 줄어도 빈 페이지에 머물지 않도록 보정
     const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
     const page = _dhPage[key] = Math.min(_dhPage[key] || 1, totalPages);
@@ -2164,6 +2127,7 @@ function _dhRenderTable(key, columns) {
             const safeVal = esc(val);
             return `<td style="text-align:center;cursor:pointer;" class="dh-editable-cell" data-field="${c.key}" data-raw="${safeVal}" title="클릭해서 수정">${safeVal} <i class="fas fa-pencil-alt" style="font-size:9px;color:#aaa;"></i></td>`;
         }
+        if (c.key === 'candidates') return `<td style="text-align:center;" title="${esc(val)}">${esc(_dhCompactCandidates(val))}</td>`;
         return `<td style="text-align:center;">${esc(val)}</td>`;
     }).join('')}</tr>`).join('');
 }
@@ -2303,7 +2267,6 @@ async function renderDataHealthCards() {
     _dhRows.nostatus = computeNoStatusPkgs().rows;
     _dhRows.isojm = isojmResult.rows;
     _dhRows.isodw = isodwResult.rows;
-    Object.keys(DH_FILTERS).forEach(_dhBuildFilters);
 
     _dhSetCard('valve', _dhRows.valve.length,
         `${_dhRows.valve.length} of ${valveResult.totalBomTags} BOM Tags unmatched`);
@@ -2337,12 +2300,12 @@ async function renderDataHealthCards() {
         document.getElementById('dhCard-isodw').addEventListener('click', () => _dhToggle('isodw', DH_COLUMNS.isodw));
 
         document.getElementById('dhExport-valve').addEventListener('click', () => exportHealthList(_dhRows.valve, DH_COLUMNS.valve.filter(c => c.key !== 'action'), 'Valve Tag Mismatch', 'DataHealth_ValveTag'));
-        document.getElementById('dhExport-support').addEventListener('click', () => exportHealthList(_dhFilteredRows('support'), DH_COLUMNS.support, 'Support Unmatched', 'DataHealth_Support'));
+        document.getElementById('dhExport-support').addEventListener('click', () => exportHealthList(_dhRows.support, DH_COLUMNS.support, 'Support Unmatched', 'DataHealth_Support'));
         document.getElementById('dhExport-bucket').addEventListener('click', () => exportHealthList(_dhRows.bucket, DH_COLUMNS.bucket, 'Bucket Tag Regression', 'DataHealth_BucketTag'));
         document.getElementById('dhExport-newmat').addEventListener('click', () => exportHealthList(_dhRows.newmat, DH_COLUMNS.newmat, 'Unregistered MatCode', 'DataHealth_NewMat'));
         document.getElementById('dhExport-nostatus').addEventListener('click', () => exportHealthList(_dhRows.nostatus, DH_COLUMNS.nostatus, 'PKG without Status', 'DataHealth_NoStatus'));
         document.getElementById('dhExport-isojm').addEventListener('click', () => exportHealthList(_dhRows.isojm, DH_COLUMNS.isojm, 'ISO vs Joint Master', 'DataHealth_IsoJointMaster'));
-        document.getElementById('dhExport-isodw').addEventListener('click', () => exportHealthList(_dhFilteredRows('isodw'), DH_COLUMNS.isodw, 'ISO vs Drawing DB', 'DataHealth_IsoDrawing'));
+        document.getElementById('dhExport-isodw').addEventListener('click', () => exportHealthList(_dhRows.isodw, DH_COLUMNS.isodw, 'ISO vs Drawing DB', 'DataHealth_IsoDrawing'));
     }
 }
 
