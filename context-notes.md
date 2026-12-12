@@ -236,3 +236,6 @@
 
 ## 2026-12-12 Data Health 표 정리
 - 상세 표 필터 전부 삭제, 모든 셀 한 줄 표시. 도면 후보는 화면에서 "…-010-1~16"으로 묶음(툴팁·Excel은 전체 목록).
+
+## 2026-12-12 Material Status Tag 탭 필터 추가
+- Valve·Speciality·Support 필터 줄 맨 뒤에 System·ISO Drawing·Tag 드롭다운(앞 값을 고르면 뒤 목록이 좁혀짐). Support의 기존 System 필터는 뒤로 옮김.

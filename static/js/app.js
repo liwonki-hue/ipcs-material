@@ -1632,11 +1632,11 @@ const _valveSpecExport = r => ({
 
 const TAG_STOCK_TABS = {
     valve:      { key: 'stockValve',      cols: 18, file: 'Valve',      load: () => _loadValveSpecStockRows('Valve'),
-                  filters: ['item', 'matl', 'size', 'rating', 'conn'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
+                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'tag'], cascade: ['system', 'iso', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
     speciality: { key: 'stockSpeciality', cols: 18, file: 'Speciality', load: () => _loadValveSpecStockRows('Speciality'),
-                  filters: ['item', 'matl', 'size', 'rating', 'conn'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
+                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'tag'], cascade: ['system', 'iso', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
     support:    { key: 'stockSupport',    cols: 17, file: 'Support',    load: _loadSupportStockRows,
-                  filters: ['system', 'item', 'matl', 'size'],
+                  filters: ['item', 'matl', 'size', 'system', 'iso', 'tag'], cascade: ['system', 'iso', 'tag'],
                   rowHtml: r => `<tr>
             <td style="text-align:center;font-weight:600;">${esc(r.tag)}</td>
             <td style="text-align:center;">${esc(r.partNo)}</td>
@@ -1657,7 +1657,7 @@ const TAG_STOCK_TABS = {
 // 필드 → [요소 id 조각, All 옵션 문구]  (예: stockValve + Matl + Filter)
 const TAG_FILTER_META = {
     item: ['Item', 'All Items'], matl: ['Matl', 'All Materials'], size: ['Size', 'All Sizes'],
-    rating: ['Rating', 'All Ratings'], system: ['System', 'All Systems'], conn: ['Conn', 'All Conn. Types'],
+    rating: ['Rating', 'All Ratings'], system: ['System', 'All Systems'], conn: ['Conn', 'All Conn. Types'], iso: ['Iso', 'All ISO Drawings'], tag: ['Tag', 'All Tags'],
 };
 
 // 필터 드롭다운 옵션은 첫 로드 성공 후 1회 채움(실패 시 다음 진입에서 재시도)
@@ -1675,7 +1675,23 @@ function _fillTagStockFilters(tab, rows) {
     fill(key + 'PkgFilter', uniq(recv.map(x => x.pkg)), 'All PKGs');
     filters.forEach(f => fill(key + TAG_FILTER_META[f][0] + 'Filter', uniq(rows.map(r => r[f])), TAG_FILTER_META[f][1],
         f === 'item' && tab === 'valve' ? _valveItemLabel : undefined));
+    _bindTagCascade(tab, rows);
     _tagStockFilled[tab] = true;
+}
+
+// 앞 필터(System → ISO Drawing)를 고르면 뒤 필터의 목록을 그 범위로 좁힘
+function _bindTagCascade(tab, rows) {
+    const { key, cascade = [] } = TAG_STOCK_TABS[tab];
+    const el = f => document.getElementById(key + TAG_FILTER_META[f][0] + 'Filter');
+    cascade.slice(0, -1).forEach((field, i) => el(field)?.addEventListener('change', () => {
+        cascade.slice(i + 1).forEach((next, j) => {
+            const upper = cascade.slice(0, i + 1 + j).map(f => [f, el(f).value]).filter(([, v]) => v !== 'All');
+            const vals = [...new Set(rows.filter(r => upper.every(([f, v]) => r[f] === v)).map(r => r[next]).filter(v => v && v !== '-'))].sort();
+            const sel = el(next), prev = sel.value;
+            sel.innerHTML = `<option value="All">${TAG_FILTER_META[next][1]}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+            sel.value = vals.includes(prev) ? prev : 'All';
+        });
+    }));
 }
 
 // ISO 용접 진행 상태(전체 완료=Installed, 일부=Ongoing)를 BOM 수량에 적용, Stock = Received − (Installed + Ongoing)
