@@ -3816,11 +3816,10 @@ function _buildRecvRowFields(r, { masterMap, mat12Map, splitMat }) {
     const mat1Val = m12.mat1 || '-';
     const mat2Val = m12.mat2 || '-';
 
-    const pkgStatus    = (_plUpdatesCache[r.plNo] || {}).status || '';
-    const pkgIssueDate = (_plUpdatesCache[r.plNo] || {}).issue_date || '';
+    const st = _recvStatusInfo(r.plNo);
     const conn = _recvConn(effMat, r.desc, bomFullDesc);
 
-    return { conn, tagInfo, effMat, displayCat, catForBadge, item, matl, mat1Val, mat2Val, size, rating, pkgStatus, pkgIssueDate };
+    return { conn, tagInfo, effMat, displayCat, catForBadge, item, matl, mat1Val, mat2Val, size, rating, st };
 }
 
 async function _renderRecvCore(cfg) {
@@ -3837,11 +3836,8 @@ async function _renderRecvCore(cfg) {
     const rows = data.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(r => {
         const f = _buildRecvRowFields(r, { masterMap, mat12Map, splitMat });
         const catBadge = getCatBadge(f.catForBadge);
-        const isOnSite   = f.pkgStatus === 'On-Site' || !!f.pkgIssueDate;
-        const statusColor = f.pkgIssueDate ? '#1c7a4a' : f.pkgStatus === 'On-Site' ? '#1c7a4a' : f.pkgStatus === 'Shipping' ? '#1565c0' : f.pkgStatus === 'Preparing' ? '#888' : '#bbb';
-        const statusText  = f.pkgIssueDate || f.pkgStatus || '—';
 
-        return `<tr${isOnSite ? '' : ' style="color:#999;"'}>
+        return `<tr${f.st.onSite ? '' : ' style="color:#999;"'}>
             <td style="text-align:center;white-space:nowrap;">${r.docNo}</td>
             <td style="text-align:center;white-space:nowrap;">${r.plNo}</td>
             ${(cfg.catFirst && !cfg.hideCat) ? `<td style="text-align:center;white-space:nowrap;"><span class="status-badge ${catBadge}">${f.displayCat}</span></td>` : ''}
@@ -3857,7 +3853,7 @@ async function _renderRecvCore(cfg) {
             <td style="text-align:center;">${f.conn}</td>
             <td style="white-space:nowrap;text-align:center;">${r.unit || 'EA'}</td>
             <td style="white-space:nowrap;text-align:center;">${Math.round(r.qty).toLocaleString()}</td>
-            <td style="text-align:center;white-space:nowrap;font-weight:600;color:${statusColor};">${statusText}</td>
+            ${_recvStatusCells(f.st)}
         </tr>`;
     });
     tbody.innerHTML = rows.join('');
@@ -3886,7 +3882,8 @@ async function _exportRecvCoreRows(cfg) {
         row['Conn. Type'] = f.conn;
         row['Unit']   = r.unit || 'EA';
         row['Qty']    = r.qty || 0;
-        row['Status'] = f.pkgIssueDate || f.pkgStatus || '-';
+        row['Status'] = f.st.label;
+        row['Date']   = f.st.date;
         return row;
     });
 }
@@ -4046,12 +4043,8 @@ function _renderValveSpareCore(cfg) {
     const page = cfg.getPage();
     const rows = data.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(r => {
         const item = r.item || window.extractItemFromDesc(r.valveType);
-        const pkgStatus    = (_plUpdatesCache[r.plNo] || {}).status || '';
-        const pkgIssueDate = (_plUpdatesCache[r.plNo] || {}).issue_date || '';
-        const isOnSite   = pkgStatus === 'On-Site' || !!pkgIssueDate;
-        const statusColor = pkgIssueDate ? '#1c7a4a' : pkgStatus === 'On-Site' ? '#1c7a4a' : pkgStatus === 'Shipping' ? '#1565c0' : pkgStatus === 'Preparing' ? '#888' : '#bbb';
-        const statusText  = pkgIssueDate || pkgStatus || '—';
-        return `<tr${isOnSite ? '' : ' style="color:#999;"'}>
+        const st = _recvStatusInfo(r.plNo);
+        return `<tr${st.onSite ? '' : ' style="color:#999;"'}>
             <td style="text-align:center;white-space:nowrap;">${r.docNo}</td>
             <td style="text-align:center;white-space:nowrap;">${r.plNo}</td>
             <td style="text-align:center;">${cfg.tagCell(r)}</td>
@@ -4065,7 +4058,7 @@ function _renderValveSpareCore(cfg) {
             <td style="text-align:center;">${window.connType(r.matCode, r.desc)}</td>
             <td style="white-space:nowrap;text-align:center;">${r.unit || 'EA'}</td>
             <td style="white-space:nowrap;text-align:center;">${Math.round(r.qty).toLocaleString()}</td>
-            <td style="text-align:center;white-space:nowrap;font-weight:600;color:${statusColor};">${statusText}</td>
+            ${_recvStatusCells(st)}
         </tr>`;
     });
     tbody.innerHTML = rows.join('');
@@ -4861,8 +4854,7 @@ function attachEventListeners() {
     // (MatCode가 없는 카테고리라 Operation Type/Valve Type/Mat1/Mat2 등 자체 필드를 직접 사용)
     function _buildValveSpareExportRows(cfg) {
         return _filterValveSpareRows(cfg).map(r => {
-            const pkgStatus    = (_plUpdatesCache[r.plNo] || {}).status || '-';
-            const pkgIssueDate = (_plUpdatesCache[r.plNo] || {}).issue_date || '';
+            const st = _recvStatusInfo(r.plNo);
             return {
                 'PKG':     r.docNo || '-',
                 'PKG NO':  r.plNo  || '-',
@@ -4877,12 +4869,13 @@ function attachEventListeners() {
                 'Conn. Type': window.connType(r.matCode, r.desc),
                 'Unit':    r.unit || 'EA',
                 'Qty':     r.qty || 0,
-                'Status':  pkgIssueDate || pkgStatus,
+                'Status':  st.label,
+                'Date':    st.date,
             };
         });
     }
 
-    function _exportTagRecvRows(rows, sheetName, filenamePrefix, widths = [10, 18, 12, 22, 14, 30, 10, 10, 8, 8, 11, 8, 10, 14]) {
+    function _exportTagRecvRows(rows, sheetName, filenamePrefix, widths = [10, 18, 12, 22, 14, 30, 10, 10, 8, 8, 11, 8, 10, 14, 12]) {
         const ws = XLSX.utils.json_to_sheet(rows);
         ws['!cols'] = widths.map(w => ({ wch: w }));
         const wb = XLSX.utils.book_new();
@@ -4912,7 +4905,7 @@ function attachEventListeners() {
             const rows = _buildValveSpareExportRows({ ...ACCESSORY_CFG, tagCell: r => r.tag }).map(({ 'TAG NO': tag, 'Operation Type': _op, PKG, 'PKG NO': pkgNo, ...rest }) =>
                 ({ PKG, 'PKG NO': pkgNo, 'Parent Tag': tag, ...rest }));
             _exportTagRecvRows(rows, 'Accessory', `${_accCategory()}_Accessory_Receiving`,
-                [14, 28, 22, 22, 60, 10, 22, 20, 12, 11, 7, 7, 12]);
+                [14, 28, 22, 22, 60, 10, 22, 20, 12, 11, 7, 7, 12, 12]);
         });
     }
 
@@ -4960,6 +4953,22 @@ window.setShippingKpiFilter = function(type) {
 
 // status가 Preparing/Shipping이면 아직 현장 미도착 → Receiving 집계 제외.
 // pl_updates에 상태가 아예 없는 PKG(추적 누락)는 실제로는 대부분 On-Site라 입고완료로 간주(2026-07-06, 사용자 확인).
+// Receiving 표의 Status/Date 열 — Status는 Issued/On-Site 등 상태, Date는 그 상태의 일자(Issued Date=초록, On-Site Date=주황으로 구분)
+const _RECV_DATE_COLOR = { issued: '#1c7a4a', onSite: '#d97706' };
+function _recvStatusInfo(plNo) {
+    const u = _plUpdatesCache[plNo] || {};
+    const issued = u.issue_date || '', status = u.status || '';
+    return {
+        label: issued ? 'Issued' : status || '—',
+        color: issued || status === 'On-Site' ? '#1c7a4a' : status === 'Shipping' ? '#1565c0' : status === 'Preparing' ? '#888' : '#bbb',
+        date: issued || (status === 'On-Site' ? u.on_site || '' : ''),
+        dateColor: issued ? _RECV_DATE_COLOR.issued : _RECV_DATE_COLOR.onSite,
+        onSite: status === 'On-Site' || !!issued,
+    };
+}
+const _recvStatusCells = st => `<td style="text-align:center;white-space:nowrap;font-weight:600;color:${st.color};">${st.label}</td>
+            <td style="text-align:center;white-space:nowrap;font-weight:600;color:${st.dateColor};">${st.date}</td>`;
+
 function isReceivingActive(plNo) {
     const status = (_plUpdatesCache[plNo] || {}).status || '';
     return status !== 'Preparing' && status !== 'Shipping';
@@ -5728,12 +5737,10 @@ function renderSpoolReceiving() {
         : '';
 
     tbody.innerHTML = page.length === 0
-        ? `<tr><td colspan="11" style="text-align:center;color:#999;padding:40px;">No data</td></tr>`
+        ? `<tr><td colspan="12" style="text-align:center;color:#999;padding:40px;">No data</td></tr>`
         : page.map(r => {
             const pkgShort = _srPkgShort(r);
-            const upd          = _plUpdatesCache[r.pkg_no] || {};
-            const statusColor  = upd.issue_date ? '#1c7a4a' : upd.status === 'On-Site' ? '#1c7a4a' : upd.status === 'Shipping' ? '#1565c0' : upd.status === 'Preparing' ? '#888' : '#bbb';
-            const statusText   = upd.issue_date ? `Issued ${upd.issue_date}` : (upd.status || '—');
+            const st = _recvStatusInfo(r.pkg_no);
             return `<tr>
             <td style="font-size:12px;font-weight:600;white-space:nowrap;">${pkgShort}</td>
             <td style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.pkg_no || ''}">${r.pkg_no || ''}</td>
@@ -5745,7 +5752,8 @@ function renderSpoolReceiving() {
             <td>${window.connType(null, r.description)}</td>
             <td style="color:#888;">${r.unit || 'EA'}</td>
             <td>${r.qty ?? 1}</td>
-            <td style="font-size:11px;font-weight:600;white-space:nowrap;color:${statusColor};">${statusText}</td>
+            <td style="font-size:11px;font-weight:600;white-space:nowrap;color:${st.color};">${st.label}</td>
+            <td style="font-size:11px;font-weight:600;white-space:nowrap;color:${st.dateColor};">${st.date}</td>
         </tr>`;
         }).join('');
 
@@ -5778,11 +5786,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     'Conn. Type':  window.connType(null, r.description),
                     'Unit':        r.unit        || 'EA',
                     'Qty':         r.qty ?? 1,
-                    'Status':      upd.issue_date ? `Issued ${upd.issue_date}` : (upd.status || '-'),
+                    'Status':      _recvStatusInfo(r.pkg_no).label,
+                    'Date':        _recvStatusInfo(r.pkg_no).date,
                 };
             });
             const ws = XLSX.utils.json_to_sheet(rows);
-            ws['!cols'] = [22, 8, 40, 20, 14, 14, 11, 8, 8, 16].map(w => ({ wch: w }));
+            ws['!cols'] = [22, 8, 40, 20, 14, 14, 11, 8, 8, 16, 12].map(w => ({ wch: w }));
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Spool Receiving');
             const today = new Date().toISOString().split('T')[0];

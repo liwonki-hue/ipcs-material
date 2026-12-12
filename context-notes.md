@@ -211,3 +211,7 @@
 - Material Status Status 필터가 열의 대표 상태(In Stock > Ongoing > Installed 우선)와만 비교해, 재고가 남은 행은 Ongoing/Installed로 걸러도 0건이 나옴(Piping Ongoing 0건인데 KPI는 29,982). 해당 수량이 있는 행을 거르도록 변경(Not Received·Check는 기존대로). Status 열 표시는 그대로.
 - Speciality Receiving Size: 필터 옵션은 라인 사이즈, 열은 '-', 거르는 값은 또 다름 → Description 3번째 항목(`_specialitySize`)으로 통일.
 - 나머지 탭은 선택값과 결과 일치 확인. 선택만으로는 갱신되지 않고 Search를 눌러야 하는 것은 기존 설계(Report 탭은 즉시 반영).
+
+## 2026-12-12 Receiving Status/Date 분리
+- Status는 Issued(issue_date 있음)/On-Site 등 상태명만, Date는 그 상태의 일자(Issued Date 초록 #1c7a4a, On-Site Date 주황 #d97706). `_recvStatusInfo(plNo)` 한 곳에서 계산해 Bulk·Valve·Speciality·Spare·Accessory·Spool 렌더러와 Excel이 공용.
+- 대상 제외: Support Receiving(Status 열 없음), Support BULK(이미 Issue Date 열 있음).

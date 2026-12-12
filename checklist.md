@@ -143,3 +143,7 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] Status 필터(Ongoing/Installed/In Stock) 수량 기준으로 수정
 - [x] Speciality Receiving Size 필터와 열 표시 통일
 - [ ] push (finish 대기)
+
+## 2026-12-12 Receiving Status/Date 분리
+- [x] Receiving 8개 표와 Excel에 Date 열 추가(Issued=초록, On-Site=주황)
+- [ ] push (finish 대기)
