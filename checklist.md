@@ -147,3 +147,6 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 ## 2026-12-12 Receiving Status/Date 분리
 - [x] Receiving 8개 표와 Excel에 Date 열 추가(Issued=초록, On-Site=주황)
 - [x] commit, push
+
+- [x] BOM Pipe 제외 전 수량 정수화 (011caf4)
+- [x] 전 표 열 폭 균형 배분 (80a8a74)

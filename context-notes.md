@@ -219,3 +219,7 @@
 ## 2026-12-12 최적화+finish
 - 사이드바 전 화면·서브탭 33개 + Excel 전수: JS 오류 0, 실패 요청 0, 로딩 고착 0. 시작 3.7~4.0초/Supabase 20건, app.js gzip 373KB.
 - 정적 점검: 미사용 함수·디버그 코드·중복 ID·누락 ID 없음.
+
+## 2026-12-12 정수 수량 + 열 폭 균형
+- BOM Pipe 탭만 수량 소수 2자리 유지, 그 외 화면·Excel·Print 수량은 정수(`_bomQtyText`/`_bomQtyNum`). Substitution 입력칸도 정수(1 미만 수량은 0으로 보일 수 있음).
+- 표 열 폭: 자동 배분이 긴 열에 몰려 `_balanceTable()`로 남는 폭을 전 열에 균등 분배. 페이지에 CSS zoom이 있어 getBoundingClientRect 대신 offsetWidth 사용 필수.
