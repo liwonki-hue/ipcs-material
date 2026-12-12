@@ -232,4 +232,4 @@
 
 ## 2026-12-12 Valve ISO 검토 파일 2차 반영
 - Approval=Y 1,528행 중 187행 갱신(덮어쓰기 84 + 빈칸 103), Valve ISO 채움 2,206/2,963. `B1-MOV-34014`는 BOM에 Tag 없어 제외. Speciality는 승인 0건.
-- line_no는 미변경(파일과 488행 상이, 사용자 확인 대기). 백업 `scratch/BACKUP_bom_valve_spec_before_iso_20261212.xlsx`, 스크립트 `scratch/apply_valve_iso_review_20261212.py`.
+- 이어서 line_no 488행도 파일 값으로 갱신(사용자 지시; 관 사이즈 변경 150, 라인 번호 변경 258, 빈칸 37). 원래 line_no는 백업에 있음. 백업 `scratch/BACKUP_bom_valve_spec_before_iso_20261212.xlsx`, 스크립트 `scratch/apply_valve_iso_review_20261212.py`.
