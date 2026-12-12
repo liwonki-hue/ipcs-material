@@ -162,3 +162,5 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] Material Status Valve·Speciality·Support에 System/ISO Drawing/Tag 필터 추가
 
 - [x] Material Status Tag 탭: Tag 필터를 Item 앞으로, Line No 필터 추가
+
+- [x] Valve·Speciality·Support System을 Drawing DB 기준으로 정리(447행)

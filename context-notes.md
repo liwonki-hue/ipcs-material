@@ -242,3 +242,9 @@
 
 ## 2026-12-12 Tag 필터 위치, Line No 필터
 - Tag는 Item 앞, Line No는 ISO Drawing 뒤. Support BOM에는 Line No가 없어 같은 ISO의 Pipe BOM Line No를 사용(없으면 Line No 선택 목록에서 빠짐).
+
+## 2026-12-12 System을 Drawing DB 기준으로 정리 (Valve·Speciality·Support)
+- 매칭 순서: ISO → ISO 시트접미어(`{ISO}-n`) → Line No, 후보 System이 하나일 때만 채택. 값이 다르면 Drawing DB 값으로 덮어씀.
+- 447행 갱신(Valve 빈칸 431 + FGH→FW 4, Support ATM→HP 12). Speciality는 변경 없음.
+- 못 찾은 행은 기존 값 유지. Valve 742행은 System 공란(ISO 공란·Line No로도 불가, 그중 281행은 Line No도 없음).
+- 백업 `scratch/BACKUP_system_before_20261212_224943.xlsx`, 스크립트 `scratch/system_match_20261212.py`.
