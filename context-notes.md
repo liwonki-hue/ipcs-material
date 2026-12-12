@@ -226,3 +226,6 @@
 
 ## 2026-12-12 Material Status Status 필터 삭제
 - 한 행에 설치·시공 중·재고가 함께 있어 상태 구분이 의미 없다는 사용자 판단. Status 열은 유지, Receiving/Shipping의 Status(출하 상태) 필터는 별개라 유지.
+
+## 2026-12-12 Material Status 틀 고정
+- KPI·필터·표 제목·머리글 고정, 표 본문만 스크롤(CSS flex). 창 높이가 낮으면 표 영역 최소 320px를 유지하고 페이지가 스크롤됨.

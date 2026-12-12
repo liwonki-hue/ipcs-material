@@ -332,3 +332,12 @@ ul { list-style: none; }
 /* Shipping 요약 카드: 폭이 모자라면 잘리지 않고 다음 줄로 */
 #shippingCards { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important; gap: 10px !important; }
 #shippingCards .shipping-kpi-card { padding: 12px 6px !important; min-width: 0; }
+
+/* Material Status 틀 고정 — KPI·필터·표 제목은 그대로 두고 표 안에서만 스크롤(머리글 고정) */
+#material_status.view-section.active { display: flex; flex-direction: column; padding-bottom: 14px; }
+#material_status #msPanelStock { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#material_status #msPanelStock > * { flex-shrink: 0; }
+#material_status #stockValvePanel, #material_status #stockSpecialityPanel, #material_status #stockSupportPanel { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#material_status #msPanelStock .data-panel { display: flex; flex-direction: column; flex: 1 0 320px; min-height: 320px; margin-bottom: 0; height: 0; }
+#material_status #msPanelStock .data-panel > .table-responsive { flex: 1; min-height: 0; overflow: auto; }
+#material_status #msPanelStock .data-table thead th { position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1px 0 #0A2540; }

@@ -152,3 +152,5 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] 전 표 열 폭 균형 배분 (80a8a74)
 
 - [x] Material Status 4개 패널 Status 필터 삭제
+
+- [x] Material Status 6개 화면 틀 고정
