@@ -1576,9 +1576,24 @@ async function _loadValveSpecStockRows(cat) {
     });
 }
 
+// support_bom에는 Line No가 없어 같은 ISO의 Pipe BOM Line No를 사용
+let _isoLineCache = null;
+async function loadIsoLineMap() {
+    if (_isoLineCache) return _isoLineCache;
+    const map = {}, step = 10000;
+    for (let from = 0; ; from += step) {
+        const { data, error } = await supabaseClient.from('bom').select('iso_dwg_no, line_no')
+            .eq('category', 'Pipe').order('iso_dwg_no').order('line_no').range(from, from + step - 1);
+        if (error) { console.error('loadIsoLineMap 조회 실패:', error); return map; }  // 실패 시 캐싱하지 않음
+        data.forEach(r => { if (r.iso_dwg_no && r.line_no) map[r.iso_dwg_no] ||= r.line_no; });
+        if (data.length < step) break;
+    }
+    return (_isoLineCache = map);
+}
+
 // BOM↔입고 매칭은 support_tag::part_no, Tag 없는 Bulk 구조재 제외. 같은 Tag+Part가 BOM에 여러 행이면 수량 합산(표시 정보는 첫 행)
 async function _loadSupportStockRows() {
-    const [bomRows, recvRows] = await Promise.all([loadSupportBomTagRows(), loadSupportReceivingRows()]);
+    const [bomRows, recvRows, isoLine] = await Promise.all([loadSupportBomTagRows(), loadSupportReceivingRows(), loadIsoLineMap()]);
     const recvByKey = {};
     recvRows.forEach(r => {
         const k = `${r.support_tag}::${r.part_no}`;
@@ -1590,7 +1605,7 @@ async function _loadSupportStockRows() {
         const cur = agg.get(k);
         if (cur) { cur.bom += parseFloat(b.qty) || 0; return; }
         agg.set(k, {
-            tag: b.support_tag, partNo: b.part_no || '-', system: b.system || '-', iso: b.iso_dwg_no, type: b.type || '-',
+            tag: b.support_tag, partNo: b.part_no || '-', system: b.system || '-', iso: b.iso_dwg_no, line: isoLine[b.iso_dwg_no] || '-', type: b.type || '-',
             item: b.item || '-', matl: b.matl || '-', size: b.size_or_type || '-', conn: window.connType(null, b.size_or_type),
             bom: parseFloat(b.qty) || 0, recv: recvByKey[k] || [],
             text: [b.support_tag, b.iso_dwg_no, b.item].map(v => v || '').join(' ').toUpperCase(),
@@ -1632,11 +1647,11 @@ const _valveSpecExport = r => ({
 
 const TAG_STOCK_TABS = {
     valve:      { key: 'stockValve',      cols: 18, file: 'Valve',      load: () => _loadValveSpecStockRows('Valve'),
-                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'tag'], cascade: ['system', 'iso', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
+                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'line', 'tag'], cascade: ['system', 'iso', 'line', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
     speciality: { key: 'stockSpeciality', cols: 18, file: 'Speciality', load: () => _loadValveSpecStockRows('Speciality'),
-                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'tag'], cascade: ['system', 'iso', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
+                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'line', 'tag'], cascade: ['system', 'iso', 'line', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
     support:    { key: 'stockSupport',    cols: 17, file: 'Support',    load: _loadSupportStockRows,
-                  filters: ['item', 'matl', 'size', 'system', 'iso', 'tag'], cascade: ['system', 'iso', 'tag'],
+                  filters: ['item', 'matl', 'size', 'system', 'iso', 'line', 'tag'], cascade: ['system', 'iso', 'line', 'tag'],
                   rowHtml: r => `<tr>
             <td style="text-align:center;font-weight:600;">${esc(r.tag)}</td>
             <td style="text-align:center;">${esc(r.partNo)}</td>
@@ -1657,7 +1672,7 @@ const TAG_STOCK_TABS = {
 // 필드 → [요소 id 조각, All 옵션 문구]  (예: stockValve + Matl + Filter)
 const TAG_FILTER_META = {
     item: ['Item', 'All Items'], matl: ['Matl', 'All Materials'], size: ['Size', 'All Sizes'],
-    rating: ['Rating', 'All Ratings'], system: ['System', 'All Systems'], conn: ['Conn', 'All Conn. Types'], iso: ['Iso', 'All ISO Drawings'], tag: ['Tag', 'All Tags'],
+    rating: ['Rating', 'All Ratings'], system: ['System', 'All Systems'], conn: ['Conn', 'All Conn. Types'], iso: ['Iso', 'All ISO Drawings'], line: ['Line', 'All Lines'], tag: ['Tag', 'All Tags'],
 };
 
 // 필터 드롭다운 옵션은 첫 로드 성공 후 1회 채움(실패 시 다음 진입에서 재시도)
@@ -1679,7 +1694,7 @@ function _fillTagStockFilters(tab, rows) {
     _tagStockFilled[tab] = true;
 }
 
-// 앞 필터(System → ISO Drawing)를 고르면 뒤 필터의 목록을 그 범위로 좁힘
+// 앞 필터(System → ISO Drawing → Line No)를 고르면 뒤 필터의 목록을 그 범위로 좁힘
 function _bindTagCascade(tab, rows) {
     const { key, cascade = [] } = TAG_STOCK_TABS[tab];
     const el = f => document.getElementById(key + TAG_FILTER_META[f][0] + 'Filter');

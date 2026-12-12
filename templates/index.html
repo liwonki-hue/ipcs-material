@@ -1652,6 +1652,10 @@
                                  <select id="stockValvePkgFilter" class="form-control"><option value="All">All PKGs</option></select>
                              </div>
                              <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Tag</label>
+                                 <select id="stockValveTagFilter" class="form-control"><option value="All">All Tags</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
                                  <label>Item</label>
                                  <select id="stockValveItemFilter" class="form-control"><option value="All">All Items</option></select>
                              </div>
@@ -1684,8 +1688,8 @@
                                  <select id="stockValveIsoFilter" class="form-control"><option value="All">All ISO Drawings</option></select>
                              </div>
                              <div class="form-group" style="flex: 1; min-width: 110px;">
-                                 <label>Tag</label>
-                                 <select id="stockValveTagFilter" class="form-control"><option value="All">All Tags</option></select>
+                                 <label>Line No</label>
+                                 <select id="stockValveLineFilter" class="form-control"><option value="All">All Lines</option></select>
                              </div>
                              <div style="padding-bottom: 1px;">
                                  <button class="btn btn-primary" id="btnStockValveSearch" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:8px;">
@@ -1753,6 +1757,10 @@
                                  <select id="stockSpecialityPkgFilter" class="form-control"><option value="All">All PKGs</option></select>
                              </div>
                              <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Tag</label>
+                                 <select id="stockSpecialityTagFilter" class="form-control"><option value="All">All Tags</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
                                  <label>Item</label>
                                  <select id="stockSpecialityItemFilter" class="form-control"><option value="All">All Items</option></select>
                              </div>
@@ -1785,8 +1793,8 @@
                                  <select id="stockSpecialityIsoFilter" class="form-control"><option value="All">All ISO Drawings</option></select>
                              </div>
                              <div class="form-group" style="flex: 1; min-width: 110px;">
-                                 <label>Tag</label>
-                                 <select id="stockSpecialityTagFilter" class="form-control"><option value="All">All Tags</option></select>
+                                 <label>Line No</label>
+                                 <select id="stockSpecialityLineFilter" class="form-control"><option value="All">All Lines</option></select>
                              </div>
                              <div style="padding-bottom: 1px;">
                                  <button class="btn btn-primary" id="btnStockSpecialitySearch" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:8px;">
@@ -1854,6 +1862,10 @@
                                  <select id="stockSupportPkgFilter" class="form-control"><option value="All">All PKGs</option></select>
                              </div>
                              <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Tag</label>
+                                 <select id="stockSupportTagFilter" class="form-control"><option value="All">All Tags</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
                                  <label>Item</label>
                                  <select id="stockSupportItemFilter" class="form-control"><option value="All">All Items</option></select>
                              </div>
@@ -1878,8 +1890,8 @@
                                  <select id="stockSupportIsoFilter" class="form-control"><option value="All">All ISO Drawings</option></select>
                              </div>
                              <div class="form-group" style="flex: 1; min-width: 110px;">
-                                 <label>Tag</label>
-                                 <select id="stockSupportTagFilter" class="form-control"><option value="All">All Tags</option></select>
+                                 <label>Line No</label>
+                                 <select id="stockSupportLineFilter" class="form-control"><option value="All">All Lines</option></select>
                              </div>
                              <div style="padding-bottom: 1px;">
                                  <button class="btn btn-primary" id="btnStockSupportSearch" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:8px;">
@@ -2547,7 +2559,7 @@
 
     <!-- Scripts -->
     <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261211c"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261212e"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261212g"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

@@ -239,3 +239,6 @@
 
 ## 2026-12-12 Material Status Tag 탭 필터 추가
 - Valve·Speciality·Support 필터 줄 맨 뒤에 System·ISO Drawing·Tag 드롭다운(앞 값을 고르면 뒤 목록이 좁혀짐). Support의 기존 System 필터는 뒤로 옮김.
+
+## 2026-12-12 Tag 필터 위치, Line No 필터
+- Tag는 Item 앞, Line No는 ISO Drawing 뒤. Support BOM에는 Line No가 없어 같은 ISO의 Pipe BOM Line No를 사용(없으면 Line No 선택 목록에서 빠짐).
