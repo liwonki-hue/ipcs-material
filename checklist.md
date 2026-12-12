@@ -154,3 +154,5 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] Material Status 4개 패널 Status 필터 삭제
 
 - [x] Material Status 6개 화면 틀 고정
+
+- [x] Valve ISO 검토 파일 2차 반영(187행)

@@ -229,3 +229,7 @@
 
 ## 2026-12-12 Material Status 틀 고정
 - KPI·필터·표 제목·머리글 고정, 표 본문만 스크롤(CSS flex). 창 높이가 낮으면 표 영역 최소 320px를 유지하고 페이지가 스크롤됨.
+
+## 2026-12-12 Valve ISO 검토 파일 2차 반영
+- Approval=Y 1,528행 중 187행 갱신(덮어쓰기 84 + 빈칸 103), Valve ISO 채움 2,206/2,963. `B1-MOV-34014`는 BOM에 Tag 없어 제외. Speciality는 승인 0건.
+- line_no는 미변경(파일과 488행 상이, 사용자 확인 대기). 백업 `scratch/BACKUP_bom_valve_spec_before_iso_20261212.xlsx`, 스크립트 `scratch/apply_valve_iso_review_20261212.py`.
