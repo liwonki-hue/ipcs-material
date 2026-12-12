@@ -1699,9 +1699,13 @@ function _filterTagStockRows(tab, rows, isoStatus, ignoreFilters) {
     return out;
 }
 
-// Status 필터 — Status 열에 표시되는 값 기준('-'는 Not Received)
+// Status 필터 — 'Not Received'는 Status 열의 '-', Check는 열 값 기준
+// In Stock/Ongoing/Installed는 재고가 남은 행도 시공·설치 수량이 있으면 포함(열에는 대표 상태 1개만 표시되므로 열 값과 다를 수 있음)
 function _passStatusFilter(f, r, checkNoRecv) {
-    return f === 'All' || _stockStatus(r, checkNoRecv).label === (f === 'Not Received' ? '-' : f);
+    if (f === 'All') return true;
+    const has = { 'In Stock': r.stock, 'Ongoing': r.ong, 'Installed': r.inst }[f];
+    if (has !== undefined) return Math.round(has) > 0;
+    return _stockStatus(r, checkNoRecv).label === (f === 'Not Received' ? '-' : f);
 }
 
 // Shortage/Surplus 필터 — 화면에 값이 표시되는(반올림 후 1 이상) 행만 해당
@@ -2827,7 +2831,7 @@ function initFilterOptions() {
     }
     const splSizeEl = document.getElementById('splSizeFilter');
     if (splSizeEl) {
-        const sizes = [...new Set(recByCat.Speciality.map(_tagSize).filter(v => v && v !== '-'))]
+        const sizes = [...new Set(recByCat.Speciality.map(_specialitySize).filter(v => v && v !== '-'))]
             .sort((a, b) => parseFloat(a) - parseFloat(b));
         splSizeEl.innerHTML = '<option value="All">All Sizes</option>'
             + sizes.map(s => `<option value="${s.replace(/"/g,'&quot;')}">${s}</option>`).join('');
@@ -3743,7 +3747,8 @@ async function _computeRecvCoreData(cfg) {
         const itemFromMat  = (r.plNo || '').toUpperCase().includes('BYPS') ? 'BYPASS VALVE' : _rawItem;
         const matchItemF   = itemF === 'All' || itemFromMat === itemF || (itemFromMat === '-' && window.extractItemFromDesc(r.desc) === itemF);
         const _msz = window.extractSizeFromMatCode(effMat);
-        const matchSizeF = sizeF === 'All' || (_msz && _msz !== '-' ? _msz === sizeF
+        const matchSizeF = sizeF === 'All' || (r.category === 'Speciality' ? _specialitySize(r) === sizeF
+            : _msz && _msz !== '-' ? _msz === sizeF
             : window.extractSizeFromLineNo(db.bomTagMap[(r.tag||'').toUpperCase()]?.lineNo) === sizeF);
         const pkgSt        = (_plUpdatesCache[r.plNo] || {}).status || '';
         const pkgIssueDateF = (_plUpdatesCache[r.plNo] || {}).issue_date || '';
@@ -3769,6 +3774,13 @@ async function _computeRecvCoreData(cfg) {
 const _recvConn = (matCode, desc, bomDesc) => window.connType(matCode, desc) || window.connType(null, bomDesc);
 
 // 행 1개에 대한 표시용 파생값 계산 (렌더/Export 공용, 필드 계산 단일 소스)
+// Speciality는 MatCode가 없고 Description이 "{ITEM}, {MAT2}, {SIZE}, {RATING}, {END TYPE}" 형식 — 사이즈는 3번째 항목
+function _specialitySize(r) {
+    const ti = db.bomTagMap[(r.tag || '').toUpperCase()];
+    const sz = window.parseSpecialityDesc(ti?.fullDescription || r.desc).size;
+    return /^(\d[\d\/\-. ]*"|DN\s*\d+)$/i.test(sz) ? sz : '-';
+}
+
 function _buildRecvRowFields(r, { masterMap, mat12Map, splitMat }) {
     const tagInfo    = db.bomTagMap[(r.tag || '').toUpperCase()];
     const effMat     = r.matCode || (tagInfo ? tagInfo.matCode : '');
@@ -3783,6 +3795,7 @@ function _buildRecvRowFields(r, { masterMap, mat12Map, splitMat }) {
         : window.extractSizeFromMatCode(effMat);
     const size = (_sizeFromMat && _sizeFromMat !== '-')
         ? _sizeFromMat
+        : r.category === 'Speciality' && _specialitySize(r) !== '-' ? _specialitySize(r)
         : ((bomFullDesc || r.desc).match(/(\d+(?:\.\d+)?"\s*[Xx×]\s*\d+(?:\.\d+)?"|DN\s*\d+)/i) || [])[0] || '-';
     const _mcItemR  = window.extractItemFromMatCode(effMat);
     // Pipe는 MatCode 접두어(PIS/PIW)가 SMLS/WELDED 구분 없이 'PIPE'로 뭉뚱그려지는데,

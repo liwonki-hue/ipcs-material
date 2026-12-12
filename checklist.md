@@ -137,3 +137,9 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] 선택값별 목록 일치, 1920px 1줄 확인
 - [x] SWRF Flange가 WNRF로 보이던 표기 수정
 - [x] commit, push
+
+## 2026-12-12 필터 미반영 점검
+- [x] 전 탭 필터 선택값별 결과 점검(Material Status·Receiving·BOM·Report·Shipping)
+- [x] Status 필터(Ongoing/Installed/In Stock) 수량 기준으로 수정
+- [x] Speciality Receiving Size 필터와 열 표시 통일
+- [ ] push (finish 대기)

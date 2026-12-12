@@ -206,3 +206,8 @@
 - Receiving Fitting의 "Type" 열은 Conn. Type과 겹쳐 삭제(화면·Excel, 사용자 요청). Speciality Receiving의 Type 열은 유지.
 - finish 점검에서 BOM·Vendor Excel의 Conn. Type 누락을 발견해 추가. 나머지 품목 Export는 모두 포함 확인(Shipping·Ready ISO·MatCode Master 제외).
 - Speciality Receiving의 "Type" 열도 삭제(사용자 요청, Conn. Type으로 통일). 쓰는 화면이 없어진 hideType/flangeType 코드 제거.
+
+## 2026-12-12 필터 미반영 점검
+- Material Status Status 필터가 열의 대표 상태(In Stock > Ongoing > Installed 우선)와만 비교해, 재고가 남은 행은 Ongoing/Installed로 걸러도 0건이 나옴(Piping Ongoing 0건인데 KPI는 29,982). 해당 수량이 있는 행을 거르도록 변경(Not Received·Check는 기존대로). Status 열 표시는 그대로.
+- Speciality Receiving Size: 필터 옵션은 라인 사이즈, 열은 '-', 거르는 값은 또 다름 → Description 3번째 항목(`_specialitySize`)으로 통일.
+- 나머지 탭은 선택값과 결과 일치 확인. 선택만으로는 갱신되지 않고 Search를 눌러야 하는 것은 기존 설계(Report 탭은 즉시 반영).
