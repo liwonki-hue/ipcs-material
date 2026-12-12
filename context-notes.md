@@ -215,3 +215,7 @@
 ## 2026-12-12 Receiving Status/Date 분리
 - Status는 Issued(issue_date 있음)/On-Site 등 상태명만, Date는 그 상태의 일자(Issued Date 초록 #1c7a4a, On-Site Date 파랑 #1976d2(사용자가 주황→파랑으로 변경 요청)). `_recvStatusInfo(plNo)` 한 곳에서 계산해 Bulk·Valve·Speciality·Spare·Accessory·Spool 렌더러와 Excel이 공용.
 - 대상 제외: Support Receiving(Status 열 없음), Support BULK(이미 Issue Date 열 있음).
+
+## 2026-12-12 최적화+finish
+- 사이드바 전 화면·서브탭 33개 + Excel 전수: JS 오류 0, 실패 요청 0, 로딩 고착 0. 시작 3.7~4.0초/Supabase 20건, app.js gzip 373KB.
+- 정적 점검: 미사용 함수·디버그 코드·중복 ID·누락 ID 없음.
