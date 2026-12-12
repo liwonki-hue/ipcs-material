@@ -1322,6 +1322,9 @@ function _buildStockRows(forcedCats, ignoreFilters) {
 
 // Material Status 공용: 수량은 정수 표시, Shortage(빨강)/Surplus(파랑)는 해당될 때만 값 표시
 const _qty = n => Math.round(n || 0).toLocaleString();
+// BOM Design Qty — Pipe(길이 M)만 소수 유지, 나머지는 정수
+const _bomQtyText = b => b.category === 'Pipe' ? parseFloat(b.qty || 0).toFixed(2) : _qty(parseFloat(b.qty || 0));
+const _bomQtyNum = b => b.category === 'Pipe' ? parseFloat(b.qty || 0) : Math.round(parseFloat(b.qty || 0));
 // Material Status 공용 Status: 재고 남음=In Stock / 재고 0이고 시공 중=Ongoing / 재고 0이고 설치 완료=Installed / 미입고='-'
 // checkNoRecv: 설치 수량이 실제 Joint Master 실적인 Piping/Fitting/Others만 — 입고 0인데 설치·시공 실적 있음=Check(데이터 모순)
 // (Valve/Speciality/Support의 설치 수량은 ISO 용접 상태로 추정한 값이라 미입고여도 모순이 아님)
@@ -2408,7 +2411,7 @@ window.openPackingListModal = function(pkgNo, packing) {
                 <td style="padding:5px;text-align:center;">${r.system || '—'}</td>
                 <td style="padding:5px;">${r.description || '—'}</td>
                 <td style="padding:5px;text-align:center;">${r.unit || 'EA'}</td>
-                <td style="padding:5px;text-align:center;font-weight:600;">${r.qty ?? '—'}</td>
+                <td style="padding:5px;text-align:center;font-weight:600;">${r.qty == null ? '—' : Math.round(r.qty)}</td>
             </tr>`).join('')}</tbody>
         </table>`;
     } else {
@@ -2437,7 +2440,7 @@ window.openPackingListModal = function(pkgNo, packing) {
                 <td style="padding:5px;text-align:center;">${matl}</td>
                 <td style="padding:5px;text-align:center;">${size}</td>
                 <td style="padding:5px;text-align:center;">${r.unit || '—'}</td>
-                <td style="padding:5px;text-align:center;font-weight:600;">${r.qty ?? '—'}</td>
+                <td style="padding:5px;text-align:center;font-weight:600;">${r.qty == null ? '—' : Math.round(r.qty)}</td>
             </tr>`;}).join('')}</tbody>
         </table>`;
     }
@@ -3042,7 +3045,7 @@ async function renderBomTable() {
             <td style="text-align:center;white-space:nowrap;">${window.connType(b.mat_code, b.full_description)}</td>
             <td title="${desc}">${desc.length > 55 ? desc.substring(0, 52) + '...' : desc}</td>
             <td style="text-align:center;white-space:nowrap;">${b.uom || 'EA'}</td>
-            <td style="text-align:center;white-space:nowrap;">${parseFloat(b.qty || 0).toFixed(2)}</td>
+            <td style="text-align:center;white-space:nowrap;">${_bomQtyText(b)}</td>
         </tr>`;
     }).join('');
 
@@ -3314,7 +3317,7 @@ async function initVendorFilters() {
                             'Conn. Type':  window.connType(b.mat_code, b.full_description),
                             'Description': b.full_description || '-',
                             'Unit':        b.uom || 'EA',
-                            'Design Qty':  parseFloat(b.qty || 0)
+                            'Design Qty':  Math.round(parseFloat(b.qty || 0))
                         };
                     });
                     const ws = XLSX.utils.json_to_sheet(rows);
@@ -3407,7 +3410,7 @@ async function renderVendorTable() {
             <td style="text-align:center;white-space:nowrap;">${window.connType(b.mat_code, b.full_description)}</td>
             <td title="${desc}">${desc}</td>
             <td style="text-align:center;white-space:nowrap;">${b.uom || 'EA'}</td>
-            <td style="text-align:center;white-space:nowrap;">${parseFloat(b.qty || 0).toFixed(2)}</td>
+            <td style="text-align:center;white-space:nowrap;">${_qty(parseFloat(b.qty || 0))}</td>
         </tr>`;
     }).join('') || '<tr><td colspan="14" style="text-align:center;color:#888;">No vendor items found.</td></tr>';
 
@@ -3453,7 +3456,7 @@ async function initBomSpoolFilters() {
                         'Rating':      b.rating || '-',
                         'Conn. Type':  window.connType(null, b.description),
                         'Unit':        b.uom || 'EA',
-                        'Design Qty':  parseFloat(b.qty || 0)
+                        'Design Qty':  Math.round(parseFloat(b.qty || 0))
                     }));
                     const ws = XLSX.utils.json_to_sheet(excelRows);
                     ws['!cols'] = [22, 10, 8, 24, 24, 26, 8, 14, 14, 10, 11, 8, 12].map(w => ({ wch: w }));
@@ -3522,7 +3525,7 @@ async function renderBomSpoolTable() {
         <td style="text-align:center;white-space:nowrap;">${b.rating || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${window.connType(null, b.description)}</td>
         <td style="text-align:center;white-space:nowrap;">${b.uom || 'EA'}</td>
-        <td style="text-align:center;white-space:nowrap;">${parseFloat(b.qty || 0).toFixed(2)}</td>
+        <td style="text-align:center;white-space:nowrap;">${_qty(parseFloat(b.qty || 0))}</td>
     </tr>`).join('') || '<tr><td colspan="13" style="text-align:center;color:#888;">No Spool BOM items found.</td></tr>';
 
     const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
@@ -3588,7 +3591,7 @@ async function initBomSupportFilters() {
                         'Matl':            b.matl || '-',
                         'Size / Type':     b.size_or_type || '-',
                         'Conn. Type':      window.connType(null, b.size_or_type),
-                        'Qty':             parseFloat(b.qty || 0),
+                        'Qty':             Math.round(parseFloat(b.qty || 0)),
                         'Package No':      b.package_no || '-'
                     }));
                     const ws = XLSX.utils.json_to_sheet(excelRows);
@@ -3699,7 +3702,7 @@ async function renderBomSupportTable() {
         <td style="text-align:center;white-space:nowrap;">${b.matl || '-'}</td>
         <td style="text-align:center;white-space:nowrap;" title="${b.size_or_type || ''}">${b.size_or_type || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${window.connType(null, b.size_or_type)}</td>
-        <td style="text-align:center;white-space:nowrap;">${parseFloat(b.qty || 0).toFixed(0)}</td>
+        <td style="text-align:center;white-space:nowrap;">${_qty(parseFloat(b.qty || 0))}</td>
         <td style="text-align:center;white-space:nowrap;">${b.package_no || '-'}</td>
     </tr>`).join('') || '<tr><td colspan="11" style="text-align:center;color:#888;">No Support BOM items found.</td></tr>';
 
@@ -3881,7 +3884,7 @@ async function _exportRecvCoreRows(cfg) {
         row['Rating'] = f.rating;
         row['Conn. Type'] = f.conn;
         row['Unit']   = r.unit || 'EA';
-        row['Qty']    = r.qty || 0;
+        row['Qty']    = Math.round(r.qty || 0);
         row['Status'] = f.st.label;
         row['Date']   = f.st.date;
         return row;
@@ -4394,7 +4397,7 @@ async function renderSupportReceivingTable() {
             <td style="text-align:center;white-space:nowrap;">${r.matl || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${r.size_or_type || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${window.connType(null, r.size_or_type)}</td>
-            <td style="text-align:center;white-space:nowrap;">${r.qty ?? '-'}</td>
+            <td style="text-align:center;white-space:nowrap;">${r.qty == null ? '-' : Math.round(r.qty)}</td>
             <td style="text-align:center;white-space:nowrap;">${r.delivery_date || '-'}</td>
         </tr>`;
         }).join('');
@@ -4692,7 +4695,7 @@ function attachEventListeners() {
                         'Conn. Type':  window.connType(b.mat_code, b.full_description),
                         'Description': b.full_description || '-',
                         'Unit':        b.uom || 'EA',
-                        'Design Qty':  parseFloat(b.qty || 0)
+                        'Design Qty':  _bomQtyNum(b)
                     };
                 });
 
@@ -4802,7 +4805,7 @@ function attachEventListeners() {
                     'MATL':          r.matl          || '-',
                     'SIZE OR TYPE':  r.size_or_type  || '-',
                     'CONN. TYPE':    window.connType(null, r.size_or_type),
-                    "Q'TY":          r.qty           || 0,
+                    "Q'TY":          Math.round(r.qty || 0),
                     'DELIVERY DATE': r.delivery_date || '-',
                 }));
                 const ws = XLSX.utils.json_to_sheet(rows);
@@ -4868,7 +4871,7 @@ function attachEventListeners() {
                 'Rating':  r.rating || '-',
                 'Conn. Type': window.connType(r.matCode, r.desc),
                 'Unit':    r.unit || 'EA',
-                'Qty':     r.qty || 0,
+                'Qty':     Math.round(r.qty || 0),
                 'Status':  st.label,
                 'Date':    st.date,
             };
@@ -5430,7 +5433,7 @@ function _shippingExportRows() {
         'Category':     r.category || '-',
         'Item':         r.item || '-',
         'Description':  r.description,
-        "Q'ty":         r.qty,
+        "Q'ty":         Math.round(r.qty || 0),
         'Unit':         r.unit || '',
         'Status':       r.status || '',
         'On-Site Date': r.on_site || '',
@@ -5751,7 +5754,7 @@ function renderSpoolReceiving() {
             <td>${r.size || ''}</td>
             <td>${window.connType(null, r.description)}</td>
             <td style="color:#888;">${r.unit || 'EA'}</td>
-            <td>${r.qty ?? 1}</td>
+            <td>${Math.round(r.qty ?? 1)}</td>
             <td style="font-size:11px;font-weight:600;white-space:nowrap;color:${st.color};">${st.label}</td>
             <td style="font-size:11px;font-weight:600;white-space:nowrap;color:${st.dateColor};">${st.date}</td>
         </tr>`;
@@ -5785,7 +5788,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     'Size':        r.size        || '-',
                     'Conn. Type':  window.connType(null, r.description),
                     'Unit':        r.unit        || 'EA',
-                    'Qty':         r.qty ?? 1,
+                    'Qty':         Math.round(r.qty ?? 1),
                     'Status':      _recvStatusInfo(r.pkg_no).label,
                     'Date':        _recvStatusInfo(r.pkg_no).date,
                 };
@@ -6305,7 +6308,7 @@ function _initRptIsoTab() {
         const el = document.getElementById(id);
         el?.addEventListener(id === 'rptIsoSearch' ? 'input' : 'change', () => { if (_rptIsoRows) renderRptIsoTable(); });
     });
-    const flat = () => _rptIsoFiltered().flatMap(e => e.view.map(s => [e.system, e.iso, e.status, s.cat, s.item + (s.tag ? ` (${s.tag})` : ''), s.material, s.size, s.rating, s.conn || '', Math.round(s.need * 100) / 100, Math.round(s.qty * 100) / 100, s.unit]));
+    const flat = () => _rptIsoFiltered().flatMap(e => e.view.map(s => [e.system, e.iso, e.status, s.cat, s.item + (s.tag ? ` (${s.tag})` : ''), s.material, s.size, s.rating, s.conn || '', Math.round(s.need), Math.round(s.qty), s.unit]));
     document.getElementById('btnRptIsoPrint')?.addEventListener('click', () => {
         _printRows('Short ISO Drawings', `${_rptIsoFiltered().length} ISO Drawings`, ['System', 'ISO Drawing', 'ISO Status', 'Category', 'Item', 'Material', 'Size', 'Rating', 'Conn. Type', 'Required', 'Short', 'Unit'], flat());
     });
@@ -6418,7 +6421,7 @@ function _subLabel(code, masterMap) {
         conn: window.connType(code, db.bomDesc[code]),
     };
 }
-const _subNum = n => (Math.round((n || 0) * 100) / 100).toLocaleString();
+const _subNum = n => Math.round(n || 0).toLocaleString();
 
 let _subInited = false;
 // 화면 필터가 적용된 후보 전체(화면 표는 300건까지만 그리므로 Export/Print는 이 목록을 사용)
@@ -6459,8 +6462,8 @@ async function renderSubstitution() {
     document.getElementById('subCandCount').textContent = `(${cands.length.toLocaleString()} candidates)`;
     _subLastCands = cands.map(c => {
         const a = _subLabel(c.shortCode, masterMap), b = _subLabel(c.subCode, masterMap);
-        return [c.category, a.item, a.matl, a.size, a.rating, a.conn, Math.round(c.need * 100) / 100, c.unit,
-                b.item === a.item ? b.matl : `${b.item} / ${b.matl}`, b.rating, Math.round(c.avail * 100) / 100, c.basis, Math.round(c.qty * 100) / 100];
+        return [c.category, a.item, a.matl, a.size, a.rating, a.conn, Math.round(c.need), c.unit,
+                b.item === a.item ? b.matl : `${b.item} / ${b.matl}`, b.rating, Math.round(c.avail), c.basis, Math.round(c.qty)];
     });
     candBody.innerHTML = cands.slice(0, 300).map(c => {
         const a = _subLabel(c.shortCode, masterMap), b = _subLabel(c.subCode, masterMap);
@@ -6470,7 +6473,7 @@ async function renderSubstitution() {
             <td title="${esc(c.subCode)}">${esc(b.item === a.item ? b.matl : `${b.item} / ${b.matl}`)}</td><td style="text-align:center;">${esc(b.rating)}</td>
             <td style="text-align:center;color:#1976d2;font-weight:700;">${_subNum(c.avail)}</td>
             <td style="font-size:11px;">${esc(c.basis)}</td>
-            <td><input type="number" class="form-control sub-qty" min="0" step="any" value="${Math.round(c.qty * 100) / 100}" style="width:80px;height:28px;font-size:12px;"></td>
+            <td><input type="number" class="form-control sub-qty" min="0" step="1" value="${Math.round(c.qty)}" style="width:80px;height:28px;font-size:12px;"></td>
             <td><button class="btn btn-primary sub-propose" style="font-size:11px;padding:2px 10px;height:28px;">Propose</button></td>
         </tr>`;
     }).join('') || '<tr><td colspan="12" style="text-align:center;color:#666;padding:16px;">No substitution candidates.</td></tr>';
