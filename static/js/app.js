@@ -4954,7 +4954,7 @@ window.setShippingKpiFilter = function(type) {
 // status가 Preparing/Shipping이면 아직 현장 미도착 → Receiving 집계 제외.
 // pl_updates에 상태가 아예 없는 PKG(추적 누락)는 실제로는 대부분 On-Site라 입고완료로 간주(2026-07-06, 사용자 확인).
 // Receiving 표의 Status/Date 열 — Status는 Issued/On-Site 등 상태, Date는 그 상태의 일자(Issued Date=초록, On-Site Date=주황으로 구분)
-const _RECV_DATE_COLOR = { issued: '#1c7a4a', onSite: '#d97706' };
+const _RECV_DATE_COLOR = { issued: '#1c7a4a', onSite: '#1976d2' };
 function _recvStatusInfo(plNo) {
     const u = _plUpdatesCache[plNo] || {};
     const issued = u.issue_date || '', status = u.status || '';

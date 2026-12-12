@@ -213,5 +213,5 @@
 - 나머지 탭은 선택값과 결과 일치 확인. 선택만으로는 갱신되지 않고 Search를 눌러야 하는 것은 기존 설계(Report 탭은 즉시 반영).
 
 ## 2026-12-12 Receiving Status/Date 분리
-- Status는 Issued(issue_date 있음)/On-Site 등 상태명만, Date는 그 상태의 일자(Issued Date 초록 #1c7a4a, On-Site Date 주황 #d97706). `_recvStatusInfo(plNo)` 한 곳에서 계산해 Bulk·Valve·Speciality·Spare·Accessory·Spool 렌더러와 Excel이 공용.
+- Status는 Issued(issue_date 있음)/On-Site 등 상태명만, Date는 그 상태의 일자(Issued Date 초록 #1c7a4a, On-Site Date 파랑 #1976d2(사용자가 주황→파랑으로 변경 요청)). `_recvStatusInfo(plNo)` 한 곳에서 계산해 Bulk·Valve·Speciality·Spare·Accessory·Spool 렌더러와 Excel이 공용.
 - 대상 제외: Support Receiving(Status 열 없음), Support BULK(이미 Issue Date 열 있음).
