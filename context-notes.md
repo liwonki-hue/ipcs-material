@@ -256,3 +256,7 @@
 - 백업 `scratch/BACKUP_bom_pipe_fitting_before_20261217_*.xlsx`, 차이 리포트 `scratch/BOM_20261217_DIFF_REPORT.xlsx`, 스크립트 `scratch/bom_20261217_*.py`.
 - **PGU-DE-0631**: Detail PL 81행→receiving 81행(Fitting 47/Others 25/Pipe 9). Pipe는 EA×6=M(순중량÷본수÷6로 사이즈 검증 완료). tag='BULK'. STB 5/8" 130L(원문 x 누락)은 `STB-A193-B7-HDG-5/8"x130`으로 수동 지정. `scratch/pl0631_register.py`.
 - **Support BOM**: 새 Supply List는 기존 대비 +885행/−28행(0615·0626 신규 패키지, STEAM BLOWING 316행 포함). 보정값 우선순위 = Drawing DB(support_latest) > 기존 DB Tag별 값 > 파일 값, `SB/LB/STEAM BLOWING BULK-N` 태그는 support_tag NULL(Bulk). 되살아난 VOID ISO 254행은 규칙대로 재삭제. STEAM BLOWING 296행은 Drawing DB에 없어 System/ISO 공란. 백업 `scratch/BACKUP_support_bom_before_20261217_*.xlsx`, `scratch/BACKUP_support_bom_void_iso_*.xlsx`.
+
+## 2026-12-17 0554-PIP-001 스터드 볼트 길이
+- CIPL 원문은 `x 1000L`(현장 절단용 자재)이나, 사용자 지시로 receiving·Description 모두 최초 등록값 `x100`으로 유지. 자재 불출 시 별도 지시 예정.
+- 한때 x1000으로 바꿨다가 전부 원복함(백업 `scratch/BACKUP_receiving_0554_*`). x1000 마스터 코드는 삭제.
