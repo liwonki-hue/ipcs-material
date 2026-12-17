@@ -248,3 +248,11 @@
 - 447행 갱신(Valve 빈칸 431 + FGH→FW 4, Support ATM→HP 12). Speciality는 변경 없음.
 - 못 찾은 행은 기존 값 유지. Valve 742행은 System 공란(ISO 공란·Line No로도 불가, 그중 281행은 Line No도 없음).
 - 백업 `scratch/BACKUP_system_before_20261212_224943.xlsx`, 스크립트 `scratch/system_match_20261212.py`.
+
+## 2026-12-17 BOM·PL·Support 일괄 등록
+- **BOM**: `Piping&Fitting` 시트만 사용(Bolt&Gasket 시트는 헤더뿐이라 Others/Valve/Speciality는 미변경). 설명은 `ITEM, MATL1, SIZE, THICK, END TYPE` 조합이 기존 `full_description`과 동일 포맷. 규칙: LB의 HP/LP 제외·SB는 포함, `PIPE NIPPLE→NIPPLE`, mat2 W 접미사 제거(`WPBW→WPB` 등), UOM MM→M(÷1000), ISO `(nOF m)→-n`, 시스템 풀네임→약어.
+- 제외: GLOBE 3행·NOZZLE 2행(Valve/Speciality 관리), VOID 도면 8장 16행, Drawing DB·Joint Master 모두에 없는 IG-036 8장 66행(사용자 확인 대기, `(TEMP)` 4장은 기존 DB에 있어 유지). ISO 공란 27행은 기존과 동일하게 공란 유지.
+- 신규 MatCode(규칙 도출): CAP-CS05-D005-C3K-SW, CPF-S16L-D020-C3K-SW, FLN-CS05-D020-C600-RF, FLN-S16L-D010-C300-RF, FLB-CS05-D060-C300-RF, SWC-S16L-D010D005-S40S-SW, TEE-S16L-D010-C3K-SW, TER-S16L-D020D010-C3K-SW. 원본 MATL1이 빈 CAP 1행은 alias 기준 CS05로 보완.
+- 백업 `scratch/BACKUP_bom_pipe_fitting_before_20261217_*.xlsx`, 차이 리포트 `scratch/BOM_20261217_DIFF_REPORT.xlsx`, 스크립트 `scratch/bom_20261217_*.py`.
+- **PGU-DE-0631**: Detail PL 81행→receiving 81행(Fitting 47/Others 25/Pipe 9). Pipe는 EA×6=M(순중량÷본수÷6로 사이즈 검증 완료). tag='BULK'. STB 5/8" 130L(원문 x 누락)은 `STB-A193-B7-HDG-5/8"x130`으로 수동 지정. `scratch/pl0631_register.py`.
+- **Support BOM**: 새 Supply List는 기존 대비 +885행/−28행(0615·0626 신규 패키지, STEAM BLOWING 316행 포함). 보정값 우선순위 = Drawing DB(support_latest) > 기존 DB Tag별 값 > 파일 값, `SB/LB/STEAM BLOWING BULK-N` 태그는 support_tag NULL(Bulk). 되살아난 VOID ISO 254행은 규칙대로 재삭제. STEAM BLOWING 296행은 Drawing DB에 없어 System/ISO 공란. 백업 `scratch/BACKUP_support_bom_before_20261217_*.xlsx`, `scratch/BACKUP_support_bom_void_iso_*.xlsx`.

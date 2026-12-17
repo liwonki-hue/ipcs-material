@@ -164,3 +164,9 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] Material Status Tag 탭: Tag 필터를 Item 앞으로, Line No 필터 추가
 
 - [x] Valve·Speciality·Support System을 Drawing DB 기준으로 정리(447행)
+
+- [x] 2026-12-17 LB/SB BOM(261210) Pipe/Fitting 전체 교체(43,764→43,837행), 신규 MatCode 8건 추가
+- [x] 2026-12-17 PGU-DE-0631 Packing List(SBP-001~007, 81행) receiving 등록, GSKT 4" CL600 마스터 추가
+- [x] 2026-12-17 Support BOM(Supply List 20261215) 전체 교체(16,206행), VOID ISO 254행 재삭제
+- [ ] Support 미등록 Packing List 등록(0523-SUR-016~019, 0615-SUR-001~010, 0626-SUR-001~005) — PL 파일 수령 후
+- [ ] Others(GSKT/STB) BOM 갱신 — 신규 BOM의 Bolt&Gasket 시트가 비어 있어 이번에 미변경, 설계팀 재송부 확인
