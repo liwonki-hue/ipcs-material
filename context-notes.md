@@ -266,3 +266,5 @@
 - Shortage 목록은 앱 Report 화면 값(Playwright로 추출)을 DB 직접 계산과 대조해 사용. Support 부족 6,614 Tag 중 상당수는 BOM 선언 Tag의 미입고라 구매 필요와 구분 필요.
 - 취합본 PDF는 0602 행이 같은 페이지에 2번 반복(수량 2배)돼 있음 — 중복 행 제거 후엔 입고와 일치. 0631은 PDF의 F316 일부(CAP 8·ELBOW45D 6)가 CIPL에서는 F316L로 입고됨.
 - scratch는 사용자 지시로 정리(롤백용 BACKUP 5개와 검토 xlsx만 유지).
+
+- (2026-12-17) PGU-DE-0443-BOP-FDR-206 ELBOW LR 45D 4EA: 입고에 DN350 STD로 잘못 적혀 있던 것을 사용자 확인으로 DN250 S-40(EL4L-CS05-D100-S40-BW)으로 정정(id 261, 백업 scratch/BACKUP_receiving_0443_el45_*). 취합본 PDF 비교 리포트에서는 0461(시험 파이프 vs 시험편·용접봉)을 사용자 요청으로 제외.
