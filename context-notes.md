@@ -74,9 +74,9 @@
 - Issued(PKG Issue Date) ê¸°ë°˜ ê³„ì‚°ì€ ì´ í‘œì—ì„œ ì œê±°. `isPkgIssued`ëŠ” PKG ëª©ë¡ í‘œì‹œÂ·Support íƒ­ì—ì„œ ê³„ì† ì‚¬ìš©.
 - ìºì‹œ v=20261209s.
 
-- MIV(Material Issue Voucher) ±â´É »èÁ¦(2026-12-06, »ç¿ëÀÚ °áÁ¤ "ÀÇ¹Ì ¾øÀ½"): Record MIV ¹öÆ°¡¤¸ğ´Ş¡¤MIV Qty ¿­¡¤°ü·Ã JS Á¦°Å. DBÀÇ issuance Å×ÀÌºí(tag/miv_no ÄÃ·³ Æ÷ÇÔ)Àº ±×´ë·Î µÒ. Ä³½Ã v=20261209t.
+- MIV(Material Issue Voucher) ê¸°ëŠ¥ ì‚­ì œ(2026-12-06, ì‚¬ìš©ì ê²°ì • "ì˜ë¯¸ ì—†ìŒ"): Record MIV ë²„íŠ¼Â·ëª¨ë‹¬Â·MIV Qty ì—´Â·ê´€ë ¨ JS ì œê±°. DBì˜ issuance í…Œì´ë¸”(tag/miv_no ì»¬ëŸ¼ í¬í•¨)ì€ ê·¸ëŒ€ë¡œ ë‘ . ìºì‹œ v=20261209t.
 
-- Material Finding Support ÅÇ(2026-12-06): Tag::Part 1:1 ¸ÅÄªÀÌ¶ó FIFO ¹èºĞ ¾øÀ½. Check »óÅÂ´Â Joint Master ½ÇÀûÀÌ ÀÖ´Â Pipe/Fitting/Others¸¸ »ç¿ë ? Support¡¤Valve/Speciality(ISO »óÅÂ ÃßÁ¤)´Â Check ¾øÀÌ ISO »óÅÂ Ç¥½Ã(Material Status¿Í °°Àº ±ÔÄ¢, ¾È ±×·¯¸é ¹ÌÀÔ°í Support ÀüºÎ Check ¿ÀÅ½). Export/Print´Â È­¸é Ç¥ ±×´ë·Î(DOM) »ç¿ë. Ä³½Ã v=20261209u.
+- Material Finding Support íƒ­(2026-12-06): Tag::Part 1:1 ë§¤ì¹­ì´ë¼ FIFO ë°°ë¶„ ì—†ìŒ. Check ìƒíƒœëŠ” Joint Master ì‹¤ì ì´ ìˆëŠ” Pipe/Fitting/Othersë§Œ ì‚¬ìš© ? SupportÂ·Valve/Speciality(ISO ìƒíƒœ ì¶”ì •)ëŠ” Check ì—†ì´ ISO ìƒíƒœ í‘œì‹œ(Material Statusì™€ ê°™ì€ ê·œì¹™, ì•ˆ ê·¸ëŸ¬ë©´ ë¯¸ì…ê³  Support ì „ë¶€ Check ì˜¤íƒ). Export/PrintëŠ” í™”ë©´ í‘œ ê·¸ëŒ€ë¡œ(DOM) ì‚¬ìš©. ìºì‹œ v=20261209u.
 
 - DB `issuance` í…Œì´ë¸” ì‚­ì œ(2026-12-06, ì‚¬ìš©ì ê²°ì •, 0í–‰Â·ì½”ë“œ ì°¸ì¡° ì—†ìŒ). `v_project_summary` ë·°ê°€ ì°¸ì¡°í•´ CASCADE ëŒ€ì‹  ë·°ë¥¼ ì¬ì •ì˜(global_issued_qty=0 ê³ ì •, ì•± ë¯¸ì‚¬ìš© ë·°). êµ¬ì¡° ë°±ì—… `scratch/BACKUP_issuance_schema_20261206.txt`.
 
