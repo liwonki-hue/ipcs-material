@@ -14,6 +14,7 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 - `receiving.id`는 auto-increment가 아님 → `max(id)+1`부터 수동 채번.
 - 등록 후 Shipping 화면에 패키지가 보이는지 확인(상태 입력은 사용자).
 
+- **Steam Blowing 판정(2026-12-18)**: ipcs-drawing ISO 도면 중 System=`SB`가 Steam Blowing 도면이다. **SB 도면 BOM에 없는 배관·피팅은 영구자재로 등록**한다(도면 BOM은 `scratch/sb_compare.py`).
 - **임시자재 Remark(2026-12-18)**: **Steam Blowing은 전부 CS이므로 SS(304/316/SUS) 자재는 Permanent로 두고 표시하지 않는다**(배관·Valve·Support·BOM 공통). Steam Blowing 자재는 `receiving.remark`·`support_receiving.remark`에 `Steam Blowing` 입력. 식별 근거 — Support: Supply List `SYSTEM=STEAM BLOWING` Tag와 `STEAM BLOWING BULK-n`, Valve: PL Tag `ST-BLOWING`, 배관: `PGU-DE-0630` 패키지는 **SS 자재를 제외한** 전량(사용자 확인, SS는 영구자재). 다른 배관 PL은 표시가 없으면 사용자 확인.
   - receiving의 임시자재는 `purpose='Temporary'`도 함께 입력(영구자재 집계에서 제외). `support_bom.remark`도 표시(Supply List와 대조, `scratch/steam_blowing_bom_mark.py`) — **Support BOM을 교체하면 다시 적용**. 집계는 Material Status의 Steam Blowing 탭. **Shortage/Surplus에는 넣지 않고 Steam Blowing 탭에서만 관리**(Report, Support Bulk 탭, 대시보드 `v_support_kpi`는 `remark IS NULL`만 집계).
 
