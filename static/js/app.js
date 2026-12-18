@@ -1597,18 +1597,31 @@ async function _loadSteamStockRows() {
         fetchMarked('support_receiving', 'support_tag, item, matl, size_or_type, qty, package_no'),
     ]);
     const map = new Map();
-    const row = (cat, tag, item, matl, size) => {
+    const row = (cat, tag, item, matl, size, conn) => {
         const k = [cat, tag, item, matl, size].join('|');
-        if (!map.has(k)) map.set(k, { cat, tag, item, matl, size, conn: window.connType(null, size), iso: null, bom: 0, recv: [],
+        if (!map.has(k)) map.set(k, { cat, tag, item, matl, size, conn: conn || window.connType(null, size), iso: null, bom: 0, recv: [],
             text: `${tag} ${item} ${matl} ${size}`.toUpperCase() });
         return map.get(k);
     };
     const support = r => row('Support', r.support_tag || '-', r.item || '-', r.matl || '-', r.size_or_type || '-');
     bomRows.forEach(r => { support(r).bom += parseFloat(r.qty) || 0; });
     recvRows.forEach(r => support(r).recv.push(_tagRecvEntry(r.package_no, parseFloat(r.qty) || 0)));
+    // MatCode가 있는 배관·피팅은 Piping 화면과 같은 규칙으로 Item/Matl/Size 유도(Rating은 Size에 붙임)
+    const masterMap = {};
+    db.matCodeMaster.forEach(m => { masterMap[m.matCode] = m; });
     db.receiving.filter(r => r.remark === STEAM_REMARK && isReceivingActive(r.plNo)).forEach(r => {
-        const item = r.category === 'Valve' ? _valveItemLabel(window.extractItemFromDesc(r.desc)) : r.desc;
-        row(r.category, r.category === 'Valve' ? r.tag : '-', item, r.mat1, r.size).recv.push({ doc: r.docNo, pkg: r.plNo, qty: r.qty });
+        let item = r.category === 'Valve' ? _valveItemLabel(window.extractItemFromDesc(r.desc)) : r.desc;
+        let matl = r.mat1, size = r.size;
+        const mat = (r.matCode || '').trim().toUpperCase();
+        if (r.category !== 'Valve' && mat && mat !== 'NONE') {
+            const m = masterMap[mat] || {}, { mat1, mat2 } = _stockMat12(mat, masterMap);
+            const rating = getRatingForMatCode(mat, masterMap);
+            item = m.itemDesc || r.desc;
+            matl = mat2 && mat2 !== '-' ? mat2 : mat1;
+            size = [window.getEffectiveSize(mat, db.bomDesc[mat] || r.desc || '-', m.size1), rating].filter(v => v && v !== '-').join(' ');
+        }
+        row(r.category, r.category === 'Valve' ? r.tag : '-', item || '-', matl || '-', size || '-',
+            r.category !== 'Valve' && window.connType(mat, db.bomDesc[mat] || r.desc)).recv.push({ doc: r.docNo, pkg: r.plNo, qty: r.qty });
     });
     return (_steamRowsCache = [...map.values()].sort((a, b) => a.cat.localeCompare(b.cat) || a.item.localeCompare(b.item) ||
         a.size.localeCompare(b.size, undefined, { numeric: true }) || a.tag.localeCompare(b.tag)));
