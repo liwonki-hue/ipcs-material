@@ -409,6 +409,8 @@ async function fetchWithRetry(queryFactory, label, maxAttempts = 3) {
         data = res.data; error = res.error; count = res.count;
         if (!error) break; // head:true 쿼리는 data가 항상 null이므로 error 유무로 성공 판정
         console.warn(`${label} retry (attempt ${attempt + 1}):`, error.message);
+        // 곧바로 다시 보내면 느려진 DB에 같은 조회가 겹쳐 또 시간 초과됨 — 1초, 3초 쉬고 재시도
+        if (attempt + 1 < maxAttempts) await new Promise(r => setTimeout(r, 1000 + 2000 * attempt));
     }
     if (error) console.error(`${label} gave up after ${maxAttempts} attempts:`, error);
     return { data, error, count };
