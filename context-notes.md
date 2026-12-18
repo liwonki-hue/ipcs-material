@@ -284,3 +284,4 @@
 - (2026-12-18) SB ISO 64장 BOM과 0630 대조(scratch/SB_ISO_BOM_vs_PL0630_20261218.xlsx). 사용자 지시로 BOM에 없는 FLN 10" CL150 FF 6, FLB 6" CL300 3, Pipe 6" S-120 24M을 영구자재로 복귀. 0630 Steam Blowing: Fitting 51행/423, Pipe 28행/1,110 M, Target Plate 1.
 - (2026-12-18) Valve/Speciality ISO 검증 파일 반영: Approval=Y만, Valve 725행·Speciality 137행 bom.iso_dwg_no 갱신. B1-SG-32008(시트번호 없음) 제외. 백업 scratch/BACKUP_bom_valve_iso_20261218.xlsx. 파일 Line No가 도면과 맞고 BOM line_no가 다른 775건은 미반영(사용자 확인 대기).
 - (2026-12-18) 사용자 지시로 검증 파일의 Line No도 bom.line_no에 반영(Approval=Y, scratch/apply_valve_line_review_20261218.py).
+- (2026-12-18) Valve/Speciality Approval=Y 행의 bom.system을 ipcs-drawing 도면 System으로 수정(Valve 300, Speciality 16). 백업 scratch/BACKUP_bom_system_*_20261218.csv. 대조본 Excel System 열도 갱신.
