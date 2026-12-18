@@ -282,3 +282,4 @@
 - (2026-12-18) 사용자 정정: 0630의 SS 자재는 Permanent. RDC-SS04-D060D025-S10S-BW 4EA, PIW-S04L-D060-S10S-BE 12M 표시 해제(Steam Blowing은 Fitting 53행/432, Pipe 29행/1,134 M).
 - (2026-12-18) Steam Blowing은 모두 CS(사용자). Support의 SUS PLATE(A240 304) 표시 해제: BOM 3행/3, 입고 2행/2. Steam Blowing Support는 BOM 313행/1,577, 입고 304행/1,318. v_support_kpi 27,821/26,582. scratch/steam_support_ss.py.
 - (2026-12-18) SB ISO 64장 BOM과 0630 대조(scratch/SB_ISO_BOM_vs_PL0630_20261218.xlsx). 사용자 지시로 BOM에 없는 FLN 10" CL150 FF 6, FLB 6" CL300 3, Pipe 6" S-120 24M을 영구자재로 복귀. 0630 Steam Blowing: Fitting 51행/423, Pipe 28행/1,110 M, Target Plate 1.
+- (2026-12-18) Valve/Speciality ISO 검증 파일 반영: Approval=Y만, Valve 725행·Speciality 137행 bom.iso_dwg_no 갱신. B1-SG-32008(시트번호 없음) 제외. 백업 scratch/BACKUP_bom_valve_iso_20261218.xlsx. 파일 Line No가 도면과 맞고 BOM line_no가 다른 775건은 미반영(사용자 확인 대기).

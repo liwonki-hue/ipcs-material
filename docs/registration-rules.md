@@ -55,7 +55,7 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
   - ipcs-drawing에서 최신 Rev가 **VOID인 도면은 삭제된 도면 → BOM에서 제외**.
   - ISO 이름은 시트번호(`-1`, `-2`…)까지 정확히 일치해야 함. 시트번호가 빠진 경우 해당 ISO의 시트가 1장뿐이면 그 시트로 확정, 여러 장이면 도면 OCR(Tag 정확일치)로 확정 — 라인번호만으로 추정 금지.
   - 두 곳 모두에 없는 ISO(예: `(TEMP)`)는 등록 전 목록으로 사용자 확인.
-- **교체 시 이전 BOM에서 보정한 값 재적용**: Valve/Speciality Tag→ISO(도면 OCR 매칭 결과 `match_result.json`), Speciality 시트번호 보정. 새 BOM 원본이 같은 오류를 갖고 있으면 그대로 다시 들어오므로 등록 스크립트에서 다시 적용.
+- **교체 시 이전 BOM에서 보정한 값 재적용**: Valve/Speciality Tag→ISO(도면 OCR 매칭 결과 `match_result.json`), Speciality 시트번호 보정. **검증 완료본 `Raw File/Valve/VALVE_SPECIALITY_ISO_REVIEW_20261205.xlsx`의 Approval=Y 행을 `scratch/apply_valve_iso_review_20261218.py`로 반영**한다(가장 우선). 새 BOM 원본이 같은 오류를 갖고 있으면 그대로 다시 들어오므로 등록 스크립트에서 다시 적용.
 - MatCode: Pipe/Fitting/Others는 `tools/matcode_gate.py`의 `Gate.review()`로 설명과 대조, Valve/Speciality는 NULL.
 - mat1/mat2: mat1=재질등급(Pipe/Fitting: CS/SS/ALLOY, Others: S/S(304)/S/S(316)/HDG/ALLOY), mat2=실규격.
 - **mat2의 용접(W) 접미사는 제거(2026-12-09)**: W는 Welding Type이지 재질 접미사가 아님 → `TP304W→TP304`, `WP304W→WP304`, `TP304LW→TP304L`, `WPBW→WPB`. 등록 시 mat2에 W를 붙이지 않는다(스크립트 `scratch/normalize_mat2_w_suffix_20261209.py`). CS(`WPBW→WPB`)도 동일하며, `bom.full_description`과 `matcode_master.matl_desc`도 같은 기준으로 W 없이 저장한다(`scratch/normalize_desc_w_suffix_20261209.py`). receiving 설명은 공급사 원문이라 그대로 둔다.
