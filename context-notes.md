@@ -286,3 +286,8 @@
 - (2026-12-18) 사용자 지시로 검증 파일의 Line No도 bom.line_no에 반영(Approval=Y, scratch/apply_valve_line_review_20261218.py).
 - (2026-12-18) Valve/Speciality Approval=Y 행의 bom.system을 ipcs-drawing 도면 System으로 수정(Valve 300, Speciality 16). 백업 scratch/BACKUP_bom_system_*_20261218.csv. 대조본 Excel System 열도 갱신.
 - (2026-12-18) 최적화: Steam Blowing 로더가 첫 로딩(_syncReady) 후 조회하고 재동기화 때 캐시를 비우도록 수정(로딩 중에 탭을 열면 시간 초과·입고 누락). 확인: 사이드바 22개 JS 오류 0, Export 9곳, 첫 로딩 6.7초·Supabase 19건·콘솔 오류 0. v=20261218g
+
+## 2026-12-18 로딩 속도 재검증
+- 원인 측정: 요청이 Cloudflare FRA 경유 → DB는 ap-southeast-2(시드니). DB 직접 왕복 0.37초, 1행 REST 조회·auth health도 0.5~1.7초, DB 실행은 30~60ms. 지연의 대부분은 코드가 아니라 네트워크 구간.
+- 수정: 결과를 아무 데서도 읽지 않던 bom_iso_list 시작 조회 제거(7→6건), Valve BOM 페이지 2000→5000, Support 필터 목록 2곳 구간 병렬 조회.
+- 보류: 대시보드 선조회는 2026-12-10에 시험 후 기각(재시도 금지). DB 리전 이전은 사용자 결정 사항.

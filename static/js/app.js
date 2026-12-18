@@ -15,7 +15,6 @@ try {
 let db = {
     matCodeMaster: [],
     bom: [],           // bom_agg: aggregated by matCode+category+system
-    bomIsoList: [],    // bom_iso_list: distinct system+iso_dwg_no pairs for dropdowns
     bomDesc: {},       // bom_desc view: matCode → full_description (BOM 설계 원문)
     bomTagMap: {},     // bom_detail: tag → {matCode, fullDescription, lineNo, iso_dwg_no} (NULL matCode 입고 레코드 매칭용)
     specialityItems: [], // Speciality category distinct items (mat_code NULL → desc 기반)
@@ -456,10 +455,9 @@ async function syncFromSupabase() {
     
     showLoading(true);
     try {
-        const [matMasterRaw, bomRaw, bomIsoRaw, recvRaw, bomDescRaw, bomTagRaw] = await Promise.all([
+        const [matMasterRaw, bomRaw, recvRaw, bomDescRaw, bomTagRaw] = await Promise.all([
             fetchAllRows('matcode_master'),
             fetchWithRetry(() => supabaseClient.from('bom_agg').select('*').limit(10000), 'bom_agg').then(r => r.data || []),
-            fetchWithRetry(() => supabaseClient.from('bom_iso_list').select('*').limit(10000), 'bom_iso_list').then(r => r.data || []),
             fetchAllRows('receiving'),
             fetchWithRetry(() => supabaseClient.from('bom_desc').select('mat_code,full_description').limit(10000), 'bom_desc').then(r => r.data || []),
             fetchWithRetry(() => supabaseClient.from('bom_detail').select('tag,category,mat_code,full_description,line_no,iso_dwg_no,mat1,mat2').not('tag', 'is', null).limit(10000), 'bom_detail(tag map)').then(r => r.data || []),
@@ -507,10 +505,6 @@ async function syncFromSupabase() {
             bomTagRaw.filter(b => b.category === 'Speciality')
                 .map(b => window.extractItemFromDesc(b.full_description)).filter(v => v && v !== '-')
         )].sort();
-        db.bomIsoList = bomIsoRaw.map(r => ({
-            system: r.system || '-',
-            iso: r.iso || '-'
-        })).filter(r => r.iso !== '-');
         
         if (recvRaw.length > 0) {
             db.receiving = recvRaw.map(_mapReceivingRow).filter(r => r.qty > 0);
@@ -1525,7 +1519,7 @@ async function loadTagStockBom(category) {
     if (_tagStockBomCache[category]) return _tagStockBomCache[category];
     let all = [];
     let from = 0;
-    const step = 2000;
+    const step = 5000;
     let ok = true;
     while (true) {
         const { data, error } = await supabaseClient.from('bom_detail')
@@ -2742,20 +2736,8 @@ function initFilterOptions() {
         }
 
         try {
-            // support_receiving은 14,000행 안팎이라 PostgREST 서버 기본 row cap(10,000)에 걸림
-            // -> range로 청크 분할 조회(단일 .limit()으로는 cap을 못 넘음, 2026-08-22 support_bom에서 동일 버그 발견)
-            let data = [], from = 0;
-            const CHUNK = 5000;
-            while (true) {
-                const { data: chunk, error: chunkErr } = await supabaseClient.from('support_receiving')
-                    .select('pkg,package_no,system,iso_dwg_no,support_tag')
-                    .not('system', 'is', null)
-                    .range(from, from + CHUNK - 1);
-                if (chunkErr) throw chunkErr;
-                data = data.concat(chunk || []);
-                if (!chunk || chunk.length < CHUNK) break;
-                from += CHUNK;
-            }
+            const data = (await _fetchTableParallel('support_receiving', 'pkg,package_no,system,iso_dwg_no,support_tag'))
+                .filter(r => r.system != null);
 
             window._srecAllRows = data;
 
@@ -3664,18 +3646,10 @@ async function initBomSupportFilters() {
     }
     if (_bomSupportFiltersInited) return;
 
-    // support_bom은 14,000+행이라 PostgREST 서버 기본 row cap(10,000)에 걸림 -> range로 청크 분할 조회
-    let data = [], error = null, from = 0;
-    const CHUNK = 5000;
-    while (true) {
-        const { data: chunk, error: chunkErr } = await supabaseClient.from('support_bom')
-            .select('system, iso_dwg_no, package_no, support_tag').not('support_tag', 'is', null).range(from, from + CHUNK - 1);
-        if (chunkErr) { error = chunkErr; break; }
-        data = data.concat(chunk || []);
-        if (!chunk || chunk.length < CHUNK) break;
-        from += CHUNK;
-    }
-    if (error) { console.error('initBomSupportFilters support_bom 조회 실패:', error); return; }
+    let data;
+    try {
+        data = (await _fetchTableParallel('support_bom', 'system, iso_dwg_no, package_no, support_tag')).filter(r => r.support_tag != null);
+    } catch (error) { console.error('initBomSupportFilters support_bom 조회 실패:', error); return; }
     _bomSupportFiltersInited = true;
     _bomSupportFilterRows = data;
 
