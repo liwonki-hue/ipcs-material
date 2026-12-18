@@ -274,3 +274,4 @@
 - 0615 Support 545행/6,697EA, 0626 52행/2,055EA(support_receiving + support_packing_list 15행). `1"-ST-B2-34/453-FB1-G-211`은 BOM에 없음(BOM은 GB1-G-211).
 - 0630 LB 85행/628EA(Pipe 30행은 ×6 M 환산). S-60은 BOM 코드(STD/S-40)로 등록(사용자 결정). matcode_master 신규 13건.
 - 쓰기 전 xlsx 백업은 만들지 않음(신규 INSERT만). 롤백 = doc_no/pkg 기준 삭제 + 신규 마스터 13건.
+- (같은 날 변경) 0630 S-60 30행/716(파이프 M 포함)을 S60 코드로 전환. 백업 `scratch/BACKUP_receiving_0630_before_s60_20261218.xlsx`, `scratch/pl0630_s60_recode.py`.
