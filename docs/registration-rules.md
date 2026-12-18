@@ -15,7 +15,7 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 - 등록 후 Shipping 화면에 패키지가 보이는지 확인(상태 입력은 사용자).
 
 - **임시자재 Remark(2026-12-18)**: Steam Blowing 자재는 `receiving.remark`·`support_receiving.remark`에 `Steam Blowing` 입력. 식별 근거 — Support: Supply List `SYSTEM=STEAM BLOWING` Tag와 `STEAM BLOWING BULK-n`, Valve: PL Tag `ST-BLOWING`, 배관: `TARGET PLATE PACKAGE` 등 PL에 명시된 품목(표시가 없으면 사용자 확인).
-  - receiving의 임시자재는 `purpose='Temporary'`도 함께 입력(영구자재 집계에서 제외). `support_bom.remark`도 표시(Supply List와 대조, `scratch/steam_blowing_bom_mark.py`) — **Support BOM을 교체하면 다시 적용**. 집계는 Material Status의 Steam Blowing 탭.
+  - receiving의 임시자재는 `purpose='Temporary'`도 함께 입력(영구자재 집계에서 제외). `support_bom.remark`도 표시(Supply List와 대조, `scratch/steam_blowing_bom_mark.py`) — **Support BOM을 교체하면 다시 적용**. 집계는 Material Status의 Steam Blowing 탭. **Shortage/Surplus에는 넣지 않고 Steam Blowing 탭에서만 관리**(Report, Support Bulk 탭, 대시보드 `v_support_kpi`는 `remark IS NULL`만 집계).
 
 ### 1-2. Pipe / Fitting / Others (MatCode 매칭)
 1. `python tools/matcode_gate.py check <PL.xlsx> --desc-col <설명열> [--code-col <코드열>]` → `<PL>_MATCODE_CHECK.xlsx`

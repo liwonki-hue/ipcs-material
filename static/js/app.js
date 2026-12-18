@@ -949,7 +949,7 @@ function updateCategoryCharts() {
         fetchWithRetry(() => supabaseClient.from('v_support_kpi').select('total_bom, total_received').single(), 'v_support_kpi'),
         bomCount('Pipe'), bomCount('Fitting'), bomCount('Valve'), bomCount('Speciality'), bomCount('Others'),
         fetchWithRetry(() => supabaseClient.from('support_bom').select('support_tag', { count: 'exact', head: true })
-            .not('support_tag', 'is', null).neq('support_tag', 'BULK').neq('support_tag', '-'), 'support_bom(tag count)'),
+            .is('remark', null).not('support_tag', 'is', null).neq('support_tag', 'BULK').neq('support_tag', '-'), 'support_bom(tag count)'),
         ensureSubstitutions().catch(err => console.error('material_substitution load failed:', err)),
     ]).then(([catRes, spoolBomRes, spoolRecRes, suppKpiRes, cntPipe, cntFit, cntValve, cntSpc, cntOth, cntSup]) => {
         const data = catRes.data;
@@ -4461,21 +4461,23 @@ async function renderSupportBulkTable() {
     const tbody = document.getElementById('srecBulkTbody');
     if (!tbody) return;
     if (!supabaseClient) return;
-    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;padding:16px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:16px;color:#888;">Loading...</td></tr>';
 
     const [bomRes, recRes] = await Promise.all([
         supabaseClient.from('support_bom')
             .select('item,matl,size_or_type,qty')
             .or('support_tag.is.null,support_tag.eq.BULK')
+            .is('remark', null)
             .limit(2000),
         supabaseClient.from('support_receiving')
-            .select('item,matl,size_or_type,qty,pkg,package_no,id_no,remark')
+            .select('item,matl,size_or_type,qty,pkg,package_no,id_no')
             .or('support_tag.is.null,support_tag.eq.BULK,support_tag.eq.-')
+            .is('remark', null)
             .limit(2000),
     ]);
 
     if (bomRes.error || recRes.error) {
-        tbody.innerHTML = `<tr><td colspan="13" style="color:red;text-align:center;">Error: ${(bomRes.error || recRes.error).message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="12" style="color:red;text-align:center;">Error: ${(bomRes.error || recRes.error).message}</td></tr>`;
         return;
     }
 
@@ -4542,7 +4544,7 @@ function paintSupportBulkTable() {
     if (search) {
         bomRows.forEach(r => { if (specText(r).includes(search)) matchedKeys.add(keyOf(r)); });
         recRows.forEach(r => {
-            if (`${specText(r)} ${(r.pkg || '').toLowerCase()} ${(r.package_no || '').toLowerCase()} ${(r.id_no || '').toLowerCase()} ${(r.remark || '').toLowerCase()}`.includes(search)) matchedKeys.add(keyOf(r));
+            if (`${specText(r)} ${(r.pkg || '').toLowerCase()} ${(r.package_no || '').toLowerCase()} ${(r.id_no || '').toLowerCase()}`.includes(search)) matchedKeys.add(keyOf(r));
         });
     }
     const keyVisible = k => !search || matchedKeys.has(k);
@@ -4551,10 +4553,9 @@ function paintSupportBulkTable() {
     const recAgg = {};
     recRows.forEach(r => {
         const k = keyOf(r);
-        if (!recAgg[k]) recAgg[k] = { total: 0, pkgs: {}, remarks: {} };
+        if (!recAgg[k]) recAgg[k] = { total: 0, pkgs: {} };
         const q = parseFloat(r.qty) || 0;
         recAgg[k].total += q;
-        if (r.remark) recAgg[k].remarks[r.remark] = (recAgg[k].remarks[r.remark] || 0) + q;
         const pk = r.package_no || '';
         const entry = recAgg[k].pkgs[pk] || { pkg: r.pkg, qty: 0, ids: new Set() };
         entry.qty += q;
@@ -4584,7 +4585,7 @@ function paintSupportBulkTable() {
     }
 
     if (allKeys.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#888;padding:16px;">No bulk materials found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:#888;padding:16px;">No bulk materials found.</td></tr>';
         return;
     }
 
@@ -4619,12 +4620,10 @@ function paintSupportBulkTable() {
         const stVal = hasPkg ? one(uniq(([pn]) => plOfPkg(pn).status || '-'), 'Mixed') : '-';
         const issVal = hasPkg ? one(uniq(([pn]) => plOfPkg(pn).issue_date || '-'), 'Mixed') : '-';
         const stHtml = statusColors[stVal] ? `<span style="color:${statusColors[stVal]};">${stVal}</span>` : stVal;
-        // 임시자재 수량이 입고 합계의 일부면 수량을 함께 표시
-        const remarkVal = Object.entries(rec ? rec.remarks : {}).map(([name, q]) => q === totalQty ? name : `${name} ${q}`).join(', ') || '-';
         const arrow = `<span style="display:inline-block;width:14px;color:#0A2540;">${expandable ? (open ? '▾' : '▸') : ''}</span>`;
         rowsHtml.push(`<tr class="srec-bulk-row" data-key="${encodeURIComponent(k)}"${expandable ? ' style="cursor:pointer;"' : ''}>`
             + `<td style="text-align:center;white-space:nowrap;">${arrow}${pkgCell}</td>${cell(pkgNoCell)}`
-            + `${wrapCell(kItem)}${wrapCell(kMatl)}${wrapCell(kSize)}${cell(window.connType(null, kSize))}${cell(bomQty || '-')}${cell(totalQty || '-')}${shortSurplus}${cell(stHtml)}${cell(issVal)}${wrapCell(remarkVal)}</tr>`);
+            + `${wrapCell(kItem)}${wrapCell(kMatl)}${wrapCell(kSize)}${cell(window.connType(null, kSize))}${cell(bomQty || '-')}${cell(totalQty || '-')}${shortSurplus}${cell(stHtml)}${cell(issVal)}</tr>`);
         if (!open) return;
         const detailRows = pkgEntries.map(([pkgNo, info]) => {
             const upd = _plUpdatesCache[pkgNo] || {};
@@ -4632,7 +4631,7 @@ function paintSupportBulkTable() {
             const dc = v => `<td style="text-align:center;white-space:nowrap;padding:3px 10px;">${v}</td>`;
             return `<tr>${dc(info.pkg || '-')}${dc(pkgNo || '-')}${dc([...info.ids].join(', ') || '-')}${dc(info.qty || '-')}${dc(status)}${dc(upd.issue_date || '-')}</tr>`;
         }).join('');
-        rowsHtml.push(`<tr><td colspan="13" style="padding:4px 12px 10px;background:#f7f9fc;">`
+        rowsHtml.push(`<tr><td colspan="12" style="padding:4px 12px 10px;background:#f7f9fc;">`
             + `<table style="border-collapse:collapse;font-size:0.95em;table-layout:fixed;width:100%;">`
             + `<colgroup><col style="width:16%;"><col style="width:26%;"><col style="width:18%;"><col style="width:14%;"><col style="width:13%;"><col style="width:13%;"></colgroup><thead><tr>${detailHead}</tr></thead><tbody>${detailRows}</tbody></table></td></tr>`);
     });
