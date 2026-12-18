@@ -64,6 +64,7 @@ function _mapReceivingRow(r) {
         mat2:     r.mat2 || '-',
         size:     r.size || '-',
         rating:   r.rating || '-',
+        remark:   r.remark || '',   // 임시자재(Steam Blowing 등) 구분 표시
     };
 }
 
@@ -3722,7 +3723,7 @@ async function _computeRecvCoreData(cfg) {
 
     const data = db.receiving.filter(r => {
         if (isSpareBodyRow(r) || isAccessoryRow(r)) return false; // Spare 예비 본체와 부속 자재는 각자의 탭에서 관리
-        const matchSearch  = !search || (r.matCode||'').toUpperCase().includes(search) || r.plNo.toUpperCase().includes(search) || (r.category||'').toUpperCase().includes(search) || r.desc.toUpperCase().includes(search) || (r.tag||'').toUpperCase().includes(search);
+        const matchSearch  = !search || (r.matCode||'').toUpperCase().includes(search) || r.plNo.toUpperCase().includes(search) || (r.category||'').toUpperCase().includes(search) || r.desc.toUpperCase().includes(search) || (r.tag||'').toUpperCase().includes(search) || r.remark.toUpperCase().includes(search);
         const matchDoc     = doc  === 'All' || r.docNo === doc;
         const matchPkg     = pkg  === 'All' || r.plNo  === pkg;
         const matchForcedCat = !Array.isArray(cfg.forcedCats) || cfg.forcedCats.includes(r.category);
@@ -3842,6 +3843,7 @@ async function _renderRecvCore(cfg) {
             <td style="white-space:nowrap;text-align:center;">${r.unit || 'EA'}</td>
             <td style="white-space:nowrap;text-align:center;">${Math.round(r.qty).toLocaleString()}</td>
             ${_recvStatusCells(f.st)}
+            <td style="text-align:center;white-space:nowrap;">${r.remark || '-'}</td>
         </tr>`;
     });
     tbody.innerHTML = rows.join('');
@@ -3872,6 +3874,7 @@ async function _exportRecvCoreRows(cfg) {
         row['Qty']    = Math.round(r.qty || 0);
         row['Status'] = f.st.label;
         row['Date']   = f.st.date;
+        row['Remark'] = r.remark || '-';
         return row;
     });
 }
@@ -4003,7 +4006,8 @@ function _filterValveSpareRows(cfg) {
             || (cfg.includeTagInSearch && (r.tag || '').toUpperCase().includes(search))
             || item.toUpperCase().includes(search)
             || (r.valveType || '').toUpperCase().includes(search)
-            || (r.desc || '').toUpperCase().includes(search);
+            || (r.desc || '').toUpperCase().includes(search)
+            || (r.remark || '').toUpperCase().includes(search);
         const matchDoc    = doc === 'All' || r.docNo === doc;
         const matchPkg    = pkg === 'All' || r.plNo  === pkg;
         const matchOpType = opTypeF === 'All' || r.opType === opTypeF;
@@ -4047,6 +4051,7 @@ function _renderValveSpareCore(cfg) {
             <td style="white-space:nowrap;text-align:center;">${r.unit || 'EA'}</td>
             <td style="white-space:nowrap;text-align:center;">${Math.round(r.qty).toLocaleString()}</td>
             ${_recvStatusCells(st)}
+            <td style="text-align:center;white-space:nowrap;">${r.remark || '-'}</td>
         </tr>`;
     });
     tbody.innerHTML = rows.join('');
@@ -4314,7 +4319,7 @@ async function renderSupportReceivingTable() {
     const tbody = document.querySelector('#srecTable tbody');
     if (!tbody) return;
     if (!supabaseClient) return;
-    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
     const search    = _pgOrSafe((document.getElementById('srecSearch')?.value || '').trim());
     const pkg       = document.getElementById('srecPkgFilter')?.value || 'All';
@@ -4337,7 +4342,7 @@ async function renderSupportReceivingTable() {
         if (type === 'SPECIAL')  q = q.eq('type', 'SPECIAL');
         else if (type !== 'All') q = q.ilike('type', `(${type}-%`);
         if (search) q = q.or(
-            `iso_dwg_no.ilike.%${search}%,support_tag.ilike.%${search}%,item.ilike.%${search}%,matl.ilike.%${search}%,id_no.ilike.%${search}%`
+            `iso_dwg_no.ilike.%${search}%,support_tag.ilike.%${search}%,item.ilike.%${search}%,matl.ilike.%${search}%,id_no.ilike.%${search}%,remark.ilike.%${search}%`
         );
         return q;
     };
@@ -4347,7 +4352,7 @@ async function renderSupportReceivingTable() {
 
     const [dataRes, countRes] = await Promise.all([
         applyFilters(supabaseClient.from('support_receiving')
-            .select('pkg,package_no,system,iso_dwg_no,support_tag,type,part_no,id_no,item,matl,size_or_type,qty,delivery_date')
+            .select('pkg,package_no,system,iso_dwg_no,support_tag,type,part_no,id_no,item,matl,size_or_type,qty,delivery_date,remark')
             .range(from, to)
             .order('sys_rank').order('pkg_null_rank').order('support_tag').order('part_no')),
         applyFilters(supabaseClient.from('support_receiving')
@@ -4355,7 +4360,7 @@ async function renderSupportReceivingTable() {
     ]);
 
     if (dataRes.error) {
-        tbody.innerHTML = `<tr><td colspan="14" style="color:red;text-align:center;">Error: ${dataRes.error.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="15" style="color:red;text-align:center;">Error: ${dataRes.error.message}</td></tr>`;
         return;
     }
 
@@ -4363,7 +4368,7 @@ async function renderSupportReceivingTable() {
     const totalCount = countRes.count ?? data.length;
 
     if (data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;color:#888;padding:20px;">No data found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#888;padding:20px;">No data found.</td></tr>';
     } else {
         tbody.innerHTML = data.map(r => {
             const tag = r.support_tag
@@ -4384,6 +4389,7 @@ async function renderSupportReceivingTable() {
             <td style="text-align:center;white-space:nowrap;">${window.connType(null, r.size_or_type)}</td>
             <td style="text-align:center;white-space:nowrap;">${r.qty == null ? '-' : Math.round(r.qty)}</td>
             <td style="text-align:center;white-space:nowrap;">${r.delivery_date || '-'}</td>
+            <td style="text-align:center;white-space:nowrap;">${r.remark || '-'}</td>
         </tr>`;
         }).join('');
     }
@@ -4403,7 +4409,7 @@ async function renderSupportBulkTable() {
     const tbody = document.getElementById('srecBulkTbody');
     if (!tbody) return;
     if (!supabaseClient) return;
-    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:16px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;padding:16px;color:#888;">Loading...</td></tr>';
 
     const [bomRes, recRes] = await Promise.all([
         supabaseClient.from('support_bom')
@@ -4411,13 +4417,13 @@ async function renderSupportBulkTable() {
             .or('support_tag.is.null,support_tag.eq.BULK')
             .limit(2000),
         supabaseClient.from('support_receiving')
-            .select('item,matl,size_or_type,qty,pkg,package_no,id_no')
+            .select('item,matl,size_or_type,qty,pkg,package_no,id_no,remark')
             .or('support_tag.is.null,support_tag.eq.BULK,support_tag.eq.-')
             .limit(2000),
     ]);
 
     if (bomRes.error || recRes.error) {
-        tbody.innerHTML = `<tr><td colspan="12" style="color:red;text-align:center;">Error: ${(bomRes.error || recRes.error).message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13" style="color:red;text-align:center;">Error: ${(bomRes.error || recRes.error).message}</td></tr>`;
         return;
     }
 
@@ -4484,7 +4490,7 @@ function paintSupportBulkTable() {
     if (search) {
         bomRows.forEach(r => { if (specText(r).includes(search)) matchedKeys.add(keyOf(r)); });
         recRows.forEach(r => {
-            if (`${specText(r)} ${(r.pkg || '').toLowerCase()} ${(r.package_no || '').toLowerCase()} ${(r.id_no || '').toLowerCase()}`.includes(search)) matchedKeys.add(keyOf(r));
+            if (`${specText(r)} ${(r.pkg || '').toLowerCase()} ${(r.package_no || '').toLowerCase()} ${(r.id_no || '').toLowerCase()} ${(r.remark || '').toLowerCase()}`.includes(search)) matchedKeys.add(keyOf(r));
         });
     }
     const keyVisible = k => !search || matchedKeys.has(k);
@@ -4493,9 +4499,10 @@ function paintSupportBulkTable() {
     const recAgg = {};
     recRows.forEach(r => {
         const k = keyOf(r);
-        if (!recAgg[k]) recAgg[k] = { total: 0, pkgs: {} };
+        if (!recAgg[k]) recAgg[k] = { total: 0, pkgs: {}, remarks: {} };
         const q = parseFloat(r.qty) || 0;
         recAgg[k].total += q;
+        if (r.remark) recAgg[k].remarks[r.remark] = (recAgg[k].remarks[r.remark] || 0) + q;
         const pk = r.package_no || '';
         const entry = recAgg[k].pkgs[pk] || { pkg: r.pkg, qty: 0, ids: new Set() };
         entry.qty += q;
@@ -4525,7 +4532,7 @@ function paintSupportBulkTable() {
     }
 
     if (allKeys.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:#888;padding:16px;">No bulk materials found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:#888;padding:16px;">No bulk materials found.</td></tr>';
         return;
     }
 
@@ -4560,10 +4567,12 @@ function paintSupportBulkTable() {
         const stVal = hasPkg ? one(uniq(([pn]) => plOfPkg(pn).status || '-'), 'Mixed') : '-';
         const issVal = hasPkg ? one(uniq(([pn]) => plOfPkg(pn).issue_date || '-'), 'Mixed') : '-';
         const stHtml = statusColors[stVal] ? `<span style="color:${statusColors[stVal]};">${stVal}</span>` : stVal;
+        // 임시자재 수량이 입고 합계의 일부면 수량을 함께 표시
+        const remarkVal = Object.entries(rec ? rec.remarks : {}).map(([name, q]) => q === totalQty ? name : `${name} ${q}`).join(', ') || '-';
         const arrow = `<span style="display:inline-block;width:14px;color:#0A2540;">${expandable ? (open ? '▾' : '▸') : ''}</span>`;
         rowsHtml.push(`<tr class="srec-bulk-row" data-key="${encodeURIComponent(k)}"${expandable ? ' style="cursor:pointer;"' : ''}>`
             + `<td style="text-align:center;white-space:nowrap;">${arrow}${pkgCell}</td>${cell(pkgNoCell)}`
-            + `${wrapCell(kItem)}${wrapCell(kMatl)}${wrapCell(kSize)}${cell(window.connType(null, kSize))}${cell(bomQty || '-')}${cell(totalQty || '-')}${shortSurplus}${cell(stHtml)}${cell(issVal)}</tr>`);
+            + `${wrapCell(kItem)}${wrapCell(kMatl)}${wrapCell(kSize)}${cell(window.connType(null, kSize))}${cell(bomQty || '-')}${cell(totalQty || '-')}${shortSurplus}${cell(stHtml)}${cell(issVal)}${wrapCell(remarkVal)}</tr>`);
         if (!open) return;
         const detailRows = pkgEntries.map(([pkgNo, info]) => {
             const upd = _plUpdatesCache[pkgNo] || {};
@@ -4571,7 +4580,7 @@ function paintSupportBulkTable() {
             const dc = v => `<td style="text-align:center;white-space:nowrap;padding:3px 10px;">${v}</td>`;
             return `<tr>${dc(info.pkg || '-')}${dc(pkgNo || '-')}${dc([...info.ids].join(', ') || '-')}${dc(info.qty || '-')}${dc(status)}${dc(upd.issue_date || '-')}</tr>`;
         }).join('');
-        rowsHtml.push(`<tr><td colspan="12" style="padding:4px 12px 10px;background:#f7f9fc;">`
+        rowsHtml.push(`<tr><td colspan="13" style="padding:4px 12px 10px;background:#f7f9fc;">`
             + `<table style="border-collapse:collapse;font-size:0.95em;table-layout:fixed;width:100%;">`
             + `<colgroup><col style="width:16%;"><col style="width:26%;"><col style="width:18%;"><col style="width:14%;"><col style="width:13%;"><col style="width:13%;"></colgroup><thead><tr>${detailHead}</tr></thead><tbody>${detailRows}</tbody></table></td></tr>`);
     });
@@ -4752,7 +4761,7 @@ function attachEventListeners() {
                 const type      = document.getElementById('srecTypeFilter')?.value || 'All';
                 const buildQuery = () => {
                     let q = supabaseClient.from('support_receiving')
-                        .select('pkg,package_no,system,iso_dwg_no,support_tag,type,part_no,id_no,item,matl,size_or_type,qty,delivery_date')
+                        .select('pkg,package_no,system,iso_dwg_no,support_tag,type,part_no,id_no,item,matl,size_or_type,qty,delivery_date,remark')
                         .not('support_tag', 'is', null).neq('support_tag', 'BULK').neq('support_tag', '-')
                         .order('sys_rank').order('pkg_null_rank').order('support_tag').order('part_no');
                     if (pkg === 'NULL')      q = q.is('pkg', null);
@@ -4763,7 +4772,7 @@ function attachEventListeners() {
                     if (tag !== 'All')       q = q.ilike('support_tag', `${tag}%`);
                     if (type === 'SPECIAL') q = q.eq('type', 'SPECIAL');
                     else if (type !== 'All') q = q.ilike('type', `(${type}-%`);
-                    if (search) q = q.or(`iso_dwg_no.ilike.%${search}%,support_tag.ilike.%${search}%,item.ilike.%${search}%,matl.ilike.%${search}%,id_no.ilike.%${search}%`);
+                    if (search) q = q.or(`iso_dwg_no.ilike.%${search}%,support_tag.ilike.%${search}%,item.ilike.%${search}%,matl.ilike.%${search}%,id_no.ilike.%${search}%,remark.ilike.%${search}%`);
                     return q;
                 };
                 // support_receiving은 태그행만 13,000+행이라 PostgREST 서버 row cap(10,000)에 걸림
@@ -4792,9 +4801,10 @@ function attachEventListeners() {
                     'CONN. TYPE':    window.connType(null, r.size_or_type),
                     "Q'TY":          Math.round(r.qty || 0),
                     'DELIVERY DATE': r.delivery_date || '-',
+                    'REMARK':        r.remark        || '-',
                 }));
                 const ws = XLSX.utils.json_to_sheet(rows);
-                ws['!cols'] = [12, 22, 10, 20, 22, 10, 10, 10, 16, 12, 16, 11, 12, 8, 14].map(w => ({ wch: w }));
+                ws['!cols'] = [12, 22, 10, 20, 22, 10, 10, 10, 16, 12, 16, 11, 12, 8, 14, 16].map(w => ({ wch: w }));
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'Support Receiving');
                 const today = new Date().toISOString().split('T')[0];
@@ -4859,6 +4869,7 @@ function attachEventListeners() {
                 'Qty':     Math.round(r.qty || 0),
                 'Status':  st.label,
                 'Date':    st.date,
+                'Remark':  r.remark || '-',
             };
         });
     }

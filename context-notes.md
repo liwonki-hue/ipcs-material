@@ -275,3 +275,4 @@
 - 0630 LB 85행/628EA(Pipe 30행은 ×6 M 환산). S-60은 BOM 코드(STD/S-40)로 등록(사용자 결정). matcode_master 신규 13건.
 - 쓰기 전 xlsx 백업은 만들지 않음(신규 INSERT만). 롤백 = doc_no/pkg 기준 삭제 + 신규 마스터 13건.
 - (같은 날 변경) 0630 S-60 30행/716(파이프 M 포함)을 S60 코드로 전환. 백업 `scratch/BACKUP_receiving_0630_before_s60_20261218.xlsx`, `scratch/pl0630_s60_recode.py`.
+- Steam Blowing 구분: receiving·support_receiving에 `remark` 컬럼 추가. Support 306행/1,320, Valve 15, Target Plate 1. 입고 화면·Excel에 Remark 열 추가(`scratch/steam_blowing_remark.py`). Support BOM에는 Steam Blowing 행이 이미 있음. 0630 나머지 품목은 표시 근거가 없어 사용자 확인 대기.

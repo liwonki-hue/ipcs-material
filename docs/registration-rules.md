@@ -14,6 +14,8 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 - `receiving.id`는 auto-increment가 아님 → `max(id)+1`부터 수동 채번.
 - 등록 후 Shipping 화면에 패키지가 보이는지 확인(상태 입력은 사용자).
 
+- **임시자재 Remark(2026-12-18)**: Steam Blowing 자재는 `receiving.remark`·`support_receiving.remark`에 `Steam Blowing` 입력. 식별 근거 — Support: Supply List `SYSTEM=STEAM BLOWING` Tag와 `STEAM BLOWING BULK-n`, Valve: PL Tag `ST-BLOWING`, 배관: `TARGET PLATE PACKAGE` 등 PL에 명시된 품목(표시가 없으면 사용자 확인).
+
 ### 1-2. Pipe / Fitting / Others (MatCode 매칭)
 1. `python tools/matcode_gate.py check <PL.xlsx> --desc-col <설명열> [--code-col <코드열>]` → `<PL>_MATCODE_CHECK.xlsx`
 2. REVIEW 행만 사용자 확인. 신규 코드는 `matcode_master`에 추가(마스터 규칙: `ITEM-MATL-SIZE-RATING-ET`, D코드=인치×10, 플랜지는 항상 Class, GSKT/STB 전용 포맷).
