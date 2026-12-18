@@ -280,3 +280,4 @@
 - (2026-12-18) 사용자 지시로 Steam Blowing 자재를 Shortage/Surplus 전체에서 제외: Support Bulk 탭 쿼리·대시보드 Tag 건수에 remark IS NULL, v_support_kpi 뷰 재정의(29,027/27,784 → 27,819/26,580, 운영 DB 반영됨, 백업 scratch/BACKUP_v_support_kpi_20261218.sql). 바로 윗줄의 "v_support_kpi는 아직 포함"은 해소. Support Bulk 입고 목록에서도 Steam Blowing 행은 보이지 않는다.
 - (2026-12-18) 사용자 확인: PGU-DE-0630은 전량 Steam Blowing. receiving 84행 추가 표시(Fitting 54행/436, Pipe 30행/1,146 M, scratch/steam_0630_all.py). Steam Blowing 탭은 MatCode 행의 Item/Matl/Size/Conn을 Piping 화면 규칙으로 유도.
 - (2026-12-18) 사용자 정정: 0630의 SS 자재는 Permanent. RDC-SS04-D060D025-S10S-BW 4EA, PIW-S04L-D060-S10S-BE 12M 표시 해제(Steam Blowing은 Fitting 53행/432, Pipe 29행/1,134 M).
+- (2026-12-18) Steam Blowing은 모두 CS(사용자). Support의 SUS PLATE(A240 304) 표시 해제: BOM 3행/3, 입고 2행/2. Steam Blowing Support는 BOM 313행/1,577, 입고 304행/1,318. v_support_kpi 27,821/26,582. scratch/steam_support_ss.py.
