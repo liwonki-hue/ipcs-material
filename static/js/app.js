@@ -602,6 +602,7 @@ function initNavigation() {
         ms_speciality:       'speciality',
         ms_support:          'support',
         ms_others:           'others',
+        ms_steam:            'steam',
         material_datahealth: 'datahealth',
     };
 
@@ -1484,12 +1485,15 @@ function renderActiveStockTab() {
     const isValve = _stActiveBulkTab === 'valve';
     const isSpeciality = _stActiveBulkTab === 'speciality';
     const isSupport = _stActiveBulkTab === 'support';
-    const isTagView = isValve || isSpeciality || isSupport;
+    const isSteam = _stActiveBulkTab === 'steam';
+    const isTagView = isValve || isSpeciality || isSupport || isSteam;
     if (defaultFilterPanel) defaultFilterPanel.style.display = isTagView ? 'none' : '';
     if (defaultTablePanel)  defaultTablePanel.style.display  = isTagView ? 'none' : '';
     if (valvePanel)         valvePanel.style.display         = isValve ? '' : 'none';
     if (specialityPanel)    specialityPanel.style.display    = isSpeciality ? '' : 'none';
     if (supportPanel)       supportPanel.style.display       = isSupport ? '' : 'none';
+    const steamPanel = document.getElementById('stockSteamPanel');
+    if (steamPanel)         steamPanel.style.display         = isSteam ? '' : 'none';
 
     renderMsKpi(_stActiveBulkTab, null);
     if (isTagView) {
@@ -1575,6 +1579,39 @@ async function _loadValveSpecStockRows(cat) {
             text: `${b.tag || ''} ${desc || ''}`.toUpperCase(),
         };
     });
+}
+
+// Steam Blowing 임시자재(remark='Steam Blowing') — Support BOM·입고와 receiving(Valve·Others)을 한 표로 집계.
+// Tag 있는 것은 Tag별, 없는 것(Bulk 구조재)은 Item+Matl+Size별. Valve·Target Plate는 BOM이 없어 BOM 0.
+const STEAM_REMARK = 'Steam Blowing';
+let _steamRowsCache = null;
+async function _loadSteamStockRows() {
+    if (_steamRowsCache) return _steamRowsCache;
+    const fetchMarked = async (table, cols) => {
+        const res = await fetchWithRetry(() => supabaseClient.from(table).select(cols).eq('remark', STEAM_REMARK).order('id').limit(5000), `${table}(steam)`);
+        if (res.error) throw res.error;
+        return res.data || [];
+    };
+    const [bomRows, recvRows] = await Promise.all([
+        fetchMarked('support_bom', 'support_tag, item, matl, size_or_type, qty'),
+        fetchMarked('support_receiving', 'support_tag, item, matl, size_or_type, qty, package_no'),
+    ]);
+    const map = new Map();
+    const row = (cat, tag, item, matl, size) => {
+        const k = [cat, tag, item, matl, size].join('|');
+        if (!map.has(k)) map.set(k, { cat, tag, item, matl, size, conn: window.connType(null, size), iso: null, bom: 0, recv: [],
+            text: `${tag} ${item} ${matl} ${size}`.toUpperCase() });
+        return map.get(k);
+    };
+    const support = r => row('Support', r.support_tag || '-', r.item || '-', r.matl || '-', r.size_or_type || '-');
+    bomRows.forEach(r => { support(r).bom += parseFloat(r.qty) || 0; });
+    recvRows.forEach(r => support(r).recv.push(_tagRecvEntry(r.package_no, parseFloat(r.qty) || 0)));
+    db.receiving.filter(r => r.remark === STEAM_REMARK && isReceivingActive(r.plNo)).forEach(r => {
+        const item = r.category === 'Valve' ? _valveItemLabel(window.extractItemFromDesc(r.desc)) : r.desc;
+        row(r.category, r.category === 'Valve' ? r.tag : '-', item, r.mat1, r.size).recv.push({ doc: r.docNo, pkg: r.plNo, qty: r.qty });
+    });
+    return (_steamRowsCache = [...map.values()].sort((a, b) => a.cat.localeCompare(b.cat) || a.item.localeCompare(b.item) ||
+        a.size.localeCompare(b.size, undefined, { numeric: true }) || a.tag.localeCompare(b.tag)));
 }
 
 // support_bom에는 Line No가 없어 같은 ISO의 Pipe BOM Line No를 사용
@@ -1669,10 +1706,24 @@ const TAG_STOCK_TABS = {
                       'Tag': r.tag, 'Part No': r.partNo, 'System': r.system, 'ISO Drawing': r.iso || '-', 'Type': r.type,
                       'Item': r.item, 'Matl': r.matl, 'Size/Type': r.size, 'Conn. Type': r.conn, ..._qtyExport(r),
                   }) },
+    steam:      { key: 'stockSteam',      cols: 14, file: 'Steam_Blowing', load: _loadSteamStockRows,
+                  filters: ['cat', 'item', 'matl', 'size', 'conn', 'tag'],
+                  rowHtml: r => `<tr>
+            <td style="text-align:center;">${esc(r.cat)}</td>
+            <td style="text-align:center;font-weight:600;">${esc(r.tag)}</td>
+            <td style="text-align:center;">${esc(r.item)}</td>
+            <td style="text-align:center;">${esc(r.matl)}</td>
+            <td style="text-align:center;">${esc(r.size)}</td>
+            <td style="text-align:center;">${esc(r.conn)}</td>
+            ${_qtyCells(r)}
+        </tr>`,
+                  exportRow: r => ({
+                      'Category': r.cat, 'Tag': r.tag, 'Item': r.item, 'Matl': r.matl, 'Size/Type': r.size, 'Conn. Type': r.conn, ..._qtyExport(r),
+                  }) },
 };
 // 필드 → [요소 id 조각, All 옵션 문구]  (예: stockValve + Matl + Filter)
 const TAG_FILTER_META = {
-    item: ['Item', 'All Items'], matl: ['Matl', 'All Materials'], size: ['Size', 'All Sizes'],
+    cat: ['Cat', 'All Categories'], item: ['Item', 'All Items'], matl: ['Matl', 'All Materials'], size: ['Size', 'All Sizes'],
     rating: ['Rating', 'All Ratings'], system: ['System', 'All Systems'], conn: ['Conn', 'All Conn. Types'], iso: ['Iso', 'All ISO Drawings'], line: ['Line', 'All Lines'], tag: ['Tag', 'All Tags'],
 };
 
@@ -1887,15 +1938,16 @@ async function _fetchTableParallel(table, cols, step = 5000) {
 
 async function loadSupportBomTagRows() {
     if (_mssSupportBomCache) return _mssSupportBomCache;
-    const all = await _fetchTableParallel('support_bom', 'support_tag, part_no, system, iso_dwg_no, type, item, matl, size_or_type, qty');
+    const all = await _fetchTableParallel('support_bom', 'support_tag, part_no, system, iso_dwg_no, type, item, matl, size_or_type, qty, remark');
     // 실패 시 예외가 올라가 캐시되지 않으므로 다음 호출에서 재시도됨
-    _mssSupportBomCache = all.filter(r => r.support_tag && r.support_tag.trim() !== '' && r.support_tag !== '-');
+    _mssSupportBomCache = all.filter(r => !r.remark && r.support_tag && r.support_tag.trim() !== '' && r.support_tag !== '-');   // 임시자재는 Steam Blowing 탭에서 관리
     return _mssSupportBomCache;
 }
 
 async function loadSupportReceivingRows() {
     if (_mssSupportRecvCache) return _mssSupportRecvCache;
-    _mssSupportRecvCache = await _fetchTableParallel('support_receiving', 'support_tag, part_no, package_no, qty');
+    const all = await _fetchTableParallel('support_receiving', 'support_tag, part_no, package_no, qty, remark');
+    _mssSupportRecvCache = all.filter(r => !r.remark);
     return _mssSupportRecvCache;
 }
 
