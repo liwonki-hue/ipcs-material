@@ -268,3 +268,9 @@
 - scratch는 사용자 지시로 정리(롤백용 BACKUP 5개와 검토 xlsx만 유지).
 
 - (2026-12-17) PGU-DE-0443-BOP-FDR-206(id 261) ELBOW LR 45D 4EA: 취합본 PDF(DN250)에 맞춰 DN250 S-40으로 고쳤다가 같은 날 사용자 지시로 **취소**, DN350 STD 유지(2026-08-18 구매팀 확인, 원본에 350A 명시). PDF 쪽이 틀린 것. 비교 리포트에서는 의도적으로 차이 항목으로 남김. 0461(시험 파이프 vs 시험편·용접봉)은 사용자 요청으로 리포트에서 제외.
+
+## 2026-12-18 PL 4건 등록 (0611·0615·0626·0630)
+- 0611 Valve 28행(receiving). B1/B2-MV-11001~12003, B0-MV-37174는 BOM에 없음. ST-BLOWING 15대는 PL 표기 그대로.
+- 0615 Support 545행/6,697EA, 0626 52행/2,055EA(support_receiving + support_packing_list 15행). `1"-ST-B2-34/453-FB1-G-211`은 BOM에 없음(BOM은 GB1-G-211).
+- 0630 LB 85행/628EA(Pipe 30행은 ×6 M 환산). S-60은 BOM 코드(STD/S-40)로 등록(사용자 결정). matcode_master 신규 13건.
+- 쓰기 전 xlsx 백업은 만들지 않음(신규 INSERT만). 롤백 = doc_no/pkg 기준 삭제 + 신규 마스터 13건.

@@ -25,10 +25,14 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 - **Pipe는 PL 수량이 EA(본수)여도 `qty = 본수 × 6`, `unit = 'M'`으로 등록(2026-12-10, 0609·0610 오등록 정정)**. 등록 후 `category='Pipe' and unit<>'M'`이 0건인지 확인.
 - Pipe 사이즈는 설명만 믿지 않고 중량으로 검증(순중량 ÷ 본수 ÷ 6 = kg/m). 0610에서 DN 25가 "DN 250"으로 적혀 있었음(19.2kg/6m). 공급사 원장 시트(`5차`/`8차` 등)가 있으면 사이즈 열과 대조.
 
+- **탄소강 S-60 실물은 BOM의 STD/S-40 코드로 등록(2026-12-18 사용자 결정, 0630)**: 설명·rating(`SCH 60`)에는 S-60을 유지. BOM에 해당 사이즈가 없으면 S60 신규 코드. DN400처럼 STD·S40이 모두 있으면 STD.
+- 플랜지 RF/FF는 PL 파일의 공급사 원장 시트(`9차` 등) `END TYPE` 열을 먼저 확인.
+
 ### 1-3. Valve / Speciality (Tag 매칭, MatCode 미생성)
 - `mat_code`는 항상 NULL, Tag로만 BOM과 매칭.
 - Tag 없는 부속품은 `{PKG NO}-ACC-{nnn}` 유니크 Tag, `parent_tag`=PKG NO.
 - Speciality의 Tagged/Untagged 구분은 `parent_tag IS NULL` 기준.
+- Manual Valve PL의 `ST-BLOWING`처럼 개별 Tag가 없는 밸브 본체는 PL 표기를 그대로 tag·parent_tag에 사용(`-ACC-` 합성 금지 — 부속으로 분류됨).
 - Shortage가 이상하면 Tag 오류보다 Packing List 누락부터 패키지 단위로 대조.
 
 ### 1-4. Support
@@ -38,6 +42,9 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 - System/ISO/Type은 Tag 문자열에서 파싱 불가 → ipcs-drawing `drawing.support_latest`와 Tag 매칭으로 채움.
 - Bulk 자재는 Item+Matl+Size 텍스트 완전일치로 집계되므로 표기를 기존 BOM과 맞춤.
 - Support BOM도 ipcs-drawing에서 VOID인 ISO에 속한 행은 제외(2026-12-05 적용, 23장/254행 삭제). 이미 입고된 Tag는 Surplus로 남음.
+
+- Support PL의 System/ISO/Type/Item/Size는 `support_bom` 행에서 복사(`scratch/pl_support_register.py`). BOM은 ` / ` 뒤 부가표기(`W/4NUTS`, `H=100`)를 생략하고, BOM 선언 패키지와 실제 포장 패키지가 다를 수 있음(입고 package_no는 PL 값).
+- `SPARE-n`은 BOM에 Tag로 등록돼 있으므로 입고도 같은 `support_tag`로 등록(PL에 Tag가 비어 있어도 BOM의 SPARE-n에 맞춤).
 
 ## 2. BOM 등록 (전체 교체)
 - **ISO 유효성 기준: ipcs-control(Joint Master) 또는 ipcs-drawing(최신 Rev)에 있는 ISO가 정답.**
