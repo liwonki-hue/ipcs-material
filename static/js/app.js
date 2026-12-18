@@ -523,6 +523,7 @@ async function syncFromSupabase() {
         // Material Summary / Bulk Receiving Mat1/Mat2/Rating 캐시·필터 옵션 무효화
         _mssItemAggCache = null;
         _stockMat12Map = null;   // Material Status Mat 1/Mat 2 캐시(bom_mat12_agg 기반)
+        _steamRowsCache = null;  // db.receiving을 쓰므로 로딩 전에 만들어진 결과를 버림
         invalidateBomFilterOpts();
         ['plMat1Filter','plMat2Filter','plRatingFilter','plConnFilter',
          'fitMat1Filter','fitMat2Filter','fitRatingFilter','fitConnFilter',
@@ -1587,6 +1588,7 @@ const STEAM_REMARK = 'Steam Blowing';
 let _steamRowsCache = null;
 async function _loadSteamStockRows() {
     if (_steamRowsCache) return _steamRowsCache;
+    await _syncReady;   // 시작 로딩과 겹치면 조회가 시간 초과되고 입고 데이터도 비어 있음
     const fetchMarked = async (table, cols) => {
         const res = await fetchWithRetry(() => supabaseClient.from(table).select(cols).eq('remark', STEAM_REMARK).order('id').limit(5000), `${table}(steam)`);
         if (res.error) throw res.error;

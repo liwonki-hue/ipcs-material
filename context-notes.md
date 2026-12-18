@@ -285,3 +285,4 @@
 - (2026-12-18) Valve/Speciality ISO 검증 파일 반영: Approval=Y만, Valve 725행·Speciality 137행 bom.iso_dwg_no 갱신. B1-SG-32008(시트번호 없음) 제외. 백업 scratch/BACKUP_bom_valve_iso_20261218.xlsx. 파일 Line No가 도면과 맞고 BOM line_no가 다른 775건은 미반영(사용자 확인 대기).
 - (2026-12-18) 사용자 지시로 검증 파일의 Line No도 bom.line_no에 반영(Approval=Y, scratch/apply_valve_line_review_20261218.py).
 - (2026-12-18) Valve/Speciality Approval=Y 행의 bom.system을 ipcs-drawing 도면 System으로 수정(Valve 300, Speciality 16). 백업 scratch/BACKUP_bom_system_*_20261218.csv. 대조본 Excel System 열도 갱신.
+- (2026-12-18) 최적화: Steam Blowing 로더가 첫 로딩(_syncReady) 후 조회하고 재동기화 때 캐시를 비우도록 수정(로딩 중에 탭을 열면 시간 초과·입고 누락). 확인: 사이드바 22개 JS 오류 0, Export 9곳, 첫 로딩 6.7초·Supabase 19건·콘솔 오류 0. v=20261218g
