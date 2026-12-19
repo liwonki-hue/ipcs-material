@@ -63,3 +63,4 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 - 등록 후 확인: `v_iso_joint_unmatched`(Data Check "ISO vs Joint Master"), Material Status Shortage/Surplus 건수 변화, `bom_mat12_agg`(일반 뷰, 자동 반영).
 - 기존 BOM은 반드시 전체 백업 후 교체.
 - **0474 Valve 등급(2026-12-19)**: 원본 PL의 150# Tag는 BOM 원본에 CL600으로 되어 있어도 CL150(`B0-MV-44164`만 600#). BOM 교체 후 `scratch/fix_0474_rating_cl150_20261219.py`의 BOM 갱신 조건으로 다시 적용.
+- **Valve PL 수량 검증(2026-12-19)**: 등록 후 문서별 원본 수량 합계와 DB 합계를 비교한다. 부속(볼트·명판)은 원본 수량 그대로, Tag 칸이 `SPARE`인 행도 모두 등록한다. 명판(`TAG`) 행이 있는 문서(0562)는 SPARE에 명판 Tag를 붙여 등록한 것이므로 원본 행과 1:1이 아니다.

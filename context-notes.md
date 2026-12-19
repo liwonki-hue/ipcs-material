@@ -336,3 +336,4 @@
 - PGU-DE-0474 등급을 원본 150# 기준 CL150으로 정정(receiving, BOM, 검토 Excel). 위의 CL600 확인 대기는 종결.
 - 다음 작업. Valve 전체를 도면으로 다시 검증 예정(사용자, 2026-12-19). SPARE로 되돌린 17개 Tag의 Approval과 BOM CL600 표기도 함께 확인.
 - PGU-DE-0572 Tag & Name Plate 1→36 EA 정정(원본 기준). 명판에는 Tag 번호가 없음. Tag 교체 후보는 BOM 미입고 1" LO Ball Valve 18개와 0474 1" SPARE 53개(사용자 지정 대기). 확인 대기. 0586 TAG PLATE 66 EA(DB 1), 다른 Valve PL의 부속 수량 차이.
+- Valve PL 수량 대조 정정. 누락 SPARE 42건(0191 1, 0390 9, 0454 10, 0540 22) 추가, 0536 부속 29행 수량, 0586 명판 66 EA·Valve 8개 CL150 RF(BOM 포함). 0562는 명판 Tag를 SPARE에 붙인 문서라 유지(Valve 행이 원본보다 13 많음, 확인 대기). 검토 Excel에 Retag Check 시트 추가. 백업 scratch/BACKUP_valve_pl_diff_20261219.xlsx.
