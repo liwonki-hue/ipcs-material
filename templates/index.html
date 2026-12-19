@@ -1685,6 +1685,10 @@
                                  <label>Shortage / Surplus</label>
                                  <select id="stockValveShortFilter" class="form-control"><option value="All">All</option><option value="Shortage">Shortage</option><option value="Surplus">Surplus</option></select>
                              </div>
+                             <div class="form-group" style="flex: 1; min-width: 90px;">
+                                 <label>Status</label>
+                                 <select id="stockValveStatusFilter" class="form-control"><option value="All">All</option><option>In Stock</option><option>Ongoing</option><option>Installed</option><option>No ISO</option></select>
+                             </div>
                              <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>System</label>
                                  <select id="stockValveSystemFilter" class="form-control"><option value="All">All Systems</option></select>
@@ -2727,7 +2731,7 @@
 
     <!-- Scripts -->
     <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261211c"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261219f"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261219g"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

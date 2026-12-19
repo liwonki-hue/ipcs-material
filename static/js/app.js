@@ -1349,14 +1349,16 @@ const _bomQtyNum = b => b.category === 'Pipe' ? parseFloat(b.qty || 0) : Math.ro
 // (Valve/Speciality/Support의 설치 수량은 ISO 용접 상태로 추정한 값이라 미입고여도 모순이 아님)
 function _stockStatus(r, checkNoRecv) {
     if (checkNoRecv && Math.round(r.rec) <= 0 && Math.round(r.inst) + Math.round(r.ong) > 0) return { label: 'Check', cls: 'err' };
-    if (Math.round(r.stock) > 0) return { label: 'In Stock', cls: 'ok' };
+    // Valve: BOM에 ISO가 없으면 설치 상태를 알 수 없어 In Stock과 구분
+    if (Math.round(r.stock) > 0) return r.noIso ? { label: 'No ISO', cls: 'err' } : { label: 'In Stock', cls: 'ok' };
     if (Math.round(r.ong) > 0)   return { label: 'Ongoing',  cls: 'warn' };
     if (Math.round(r.inst) > 0)  return { label: 'Installed', cls: 'info' };
     return { label: '-', cls: '' };
 }
 const _stockStatusBadge = (r, checkNoRecv) => {
     const st = _stockStatus(r, checkNoRecv);
-    const tip = st.cls === 'err' ? ' title="Installed/Ongoing quantity exists but nothing was received"' : '';
+    const tip = st.label === 'Check' ? ' title="Installed/Ongoing quantity exists but nothing was received"'
+        : st.label === 'No ISO' ? ' title="No ISO drawing in BOM - installation status unknown"' : '';
     return st.cls ? `<span class="status-badge ${st.cls}"${tip}>${st.label}</span>` : '<span style="color:#999;">-</span>';
 };
 function _shortSurplusCells(shortage, surplus) {
@@ -1611,6 +1613,7 @@ async function _loadValveSpecStockRows(cat) {
             item, itemLabel: cat === 'Valve' ? _valveItemLabel(item) : item,
             matl: b.mat1 || '-', mat2: b.mat2 || '-', size: size || '-', rating: rating || '-', conn: window.connType(null, desc),
             bom: parseFloat(b.qty) || 0, recv: recvByTag[b.tag] || [],
+            noIso: cat === 'Valve' && !b.iso_dwg_no,
             text: `${b.tag || ''} ${desc || ''}`.toUpperCase(),
         };
     });
@@ -1846,7 +1849,7 @@ function _filterTagStockRows(tab, rows, isoStatus, ignoreFilters) {
     const { key, filters } = TAG_STOCK_TABS[tab];
     const val = id => (!ignoreFilters && document.getElementById(key + id)?.value) || 'All';
     const search = ignoreFilters ? '' : (document.getElementById(key + 'Search')?.value || '').trim().toUpperCase();
-    const fDoc = val('DocFilter'), fPkg = val('PkgFilter'), fShort = val('ShortFilter');
+    const fDoc = val('DocFilter'), fPkg = val('PkgFilter'), fShort = val('ShortFilter'), fStatus = val('StatusFilter');
     const sel = filters.map(f => [f, val(TAG_FILTER_META[f][0] + 'Filter')]).filter(([, v]) => v !== 'All');
     const pkgOn = fDoc !== 'All' || fPkg !== 'All';
     const out = [];
@@ -1860,6 +1863,7 @@ function _filterTagStockRows(tab, rows, isoStatus, ignoreFilters) {
         const ong  = st === 'Ongoing'   ? r.bom : 0;
         const c = { ...r, rec, inst, ong, stock: Math.max(0, rec - (inst + ong)), shortage: Math.max(0, r.bom - rec), surplus: Math.max(0, rec - r.bom) };
         if (!_passShortFilter(fShort, c)) return;
+        if (fStatus !== 'All' && _stockStatus(c).label !== fStatus) return;
         out.push(c);
     });
     return out;
