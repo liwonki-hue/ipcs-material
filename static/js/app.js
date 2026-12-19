@@ -615,7 +615,6 @@ function initNavigation() {
         ms_piping:           'piping',
         ms_fitting:          'fitting',
         ms_valve:            'valve',
-        ms_valve_spare:      'spare',
         ms_speciality:       'speciality',
         ms_support:          'support',
         ms_others:           'others',
@@ -1388,9 +1387,9 @@ function renderMsKpi(tab, rows) {
         + card('Installed', q(sum('inst')), unit)
         + card('Ongoing', q(sum('ong')), unit)
         + card('Stock', q(sum('stock')), unit)
-        // Spare Valve는 BOM에 없는 예비품이라 위 수치와 별도 — 누르면 Spare Valve 화면으로 이동
+        // Spare Valve는 BOM에 없는 예비품이라 위 수치와 별도 — 누르면 Spare Valve 탭으로 이동
         + (tab === 'valve' ? card('Spare', q(rows && _spareValveRows().reduce((s, r) => s + r.recv[0].qty, 0)), `${unit} · View list <i class="fas fa-arrow-right"></i>`,
-            ` style="cursor:pointer;" onclick="showSection('ms_valve_spare')"`) : '');
+            ` style="cursor:pointer;" onclick="switchMsValveTab('spare')"`) : '');
     grid.style.gridTemplateColumns = `repeat(${grid.children.length},1fr)`;
 }
 
@@ -1497,6 +1496,12 @@ function _setStockMatCodeCol(visible) {
     }
 }
 
+window.switchMsValveTab = function(tab) {
+    _stActiveBulkTab = tab;
+    _stockPage = 1;
+    renderActiveStockTab();
+};
+
 function renderActiveStockTab() {
     const title = document.getElementById('stPanelTitle');
     const defaultFilterPanel = document.getElementById('stockDefaultFilterPanel');
@@ -1519,6 +1524,12 @@ function renderActiveStockTab() {
     if (steamPanel)         steamPanel.style.display         = isSteam ? '' : 'none';
     const sparePanel = document.getElementById('stockSparePanel');
     if (sparePanel)         sparePanel.style.display         = isSpare ? '' : 'none';
+
+    const valveTabs = document.getElementById('msValveTabs');
+    if (valveTabs) {
+        valveTabs.style.display = isValve || isSpare ? '' : 'none';
+        valveTabs.querySelectorAll('[data-ms-valve-tab]').forEach(b => b.classList.toggle('active', b.dataset.msValveTab === _stActiveBulkTab));
+    }
 
     renderMsKpi(_stActiveBulkTab, null);
     if (isTagView) {
