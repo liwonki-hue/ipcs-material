@@ -62,3 +62,4 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 - 등록 전후로 `python tools/sync_drawing_iso.py` 실행(ipcs-drawing 최신 Rev 스냅샷 갱신) → Data Check "ISO vs Drawing DB"에서 BOM에만 있는 ISO(VOID·시트번호 누락·미등록)와 도면에만 있는 ISO 확인.
 - 등록 후 확인: `v_iso_joint_unmatched`(Data Check "ISO vs Joint Master"), Material Status Shortage/Surplus 건수 변화, `bom_mat12_agg`(일반 뷰, 자동 반영).
 - 기존 BOM은 반드시 전체 백업 후 교체.
+- **0474 Valve 등급(2026-12-19)**: 원본 PL의 150# Tag는 BOM 원본에 CL600으로 되어 있어도 CL150(`B0-MV-44164`만 600#). BOM 교체 후 `scratch/fix_0474_rating_cl150_20261219.py`의 BOM 갱신 조건으로 다시 적용.

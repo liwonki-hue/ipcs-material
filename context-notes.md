@@ -333,3 +333,4 @@
 - PGU-DE-0521. B0-MV-35101/35105 (10" Gate CF8 CL150) 신규 등록. BOM에는 없음.
 - 0364·0390은 BOM 연결 유지를 위해 그대로 둠. 0474의 CL600 표기(원본 150#)는 BOM도 CL600이라 확인 대기.
 - 백업 scratch/BACKUP_receiving_0474_0521_20261219.xlsx, 스크립트 scratch/fix_valve_0474_0521_20261219.py.
+- PGU-DE-0474 등급을 원본 150# 기준 CL150으로 정정(receiving, BOM, 검토 Excel). 위의 CL600 확인 대기는 종결.
