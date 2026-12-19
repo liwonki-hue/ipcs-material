@@ -431,3 +431,17 @@ ipcs-control의 "공정 관리 관점 개선"과 같은 형식(1절 로직 높�
 - MIV를 Issued 수량에 반영(자재별 max 규칙, 0-1 참고).
 - Issue Date < On-Site Date 81건(전부 PGU-DE-0524, 03-27 → 03-31)을 On-Site Date로 정정. 백업 `scratch/BACKUP_issue_before_onsite_20260927.json`.
 - Overview 도넛 뷰 재정의: Erection Ready 2,735 → 2,891, Spool Ready 1,039 → 214, Spool In Prog 29 → 487, Critical 370 → 576. Erection Ready가 늘어난 건 기존 뷰가 Valve Tag를 한 번도 입고로 못 잡았기 때문.
+
+---
+
+## Tag 화면 Status·Spare Valve (2026-12-19, Valve·Speciality·Support)
+
+- Valve 화면에 VALVE / SPARE VALVE 서브탭. Spare는 BOM이 없어 Stock = Received이고, Valve KPI의 Spare 카드로도 이동.
+- `bom.iso_check`(Valve·Speciality): `N` = 사용자가 확정한 "ISO 없음", `R` = 검토 파일 빈칸(검증 중). 빈칸을 확정으로 취급하지 않는다. N Valve는 ISO를 비워 둔다.
+- Status 우선순위: Not in PL > No ISO > Under Review > 재고 상태. Support의 Not in PL은 Tag 기준.
+- 필터는 왼쪽부터 연동(chain), Line No 필터는 제거.
+
+### 현재 상태 / 다음 할 일
+- N Valve 164건 P&ID 대조: `scratch/VALVE_N_PID_CHECK_20261219.xlsx`. 미발견 27건(BOM 17)은 설계팀 확인, 31·27번대 37건은 P&ID 확보 필요.
+- Support BOM 6,172행은 Tag는 PL에 있는데 Part No가 맞지 않음 — 확인 필요.
+- Valve BOM이나 검토 파일이 갱신되면 `iso_check`를 다시 반영한다.
