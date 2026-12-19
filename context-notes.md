@@ -297,3 +297,8 @@
 - 뷰 실행은 평소 0.2초 안팎(첫 회 최대 0.9초)이라 조회는 고치지 않음.
 - DB가 일시적으로 느려지면 3초 제한(anon)에 걸리는데 즉시 재시도가 겹치므로 `fetchWithRetry`에 1초·3초 대기 추가.
 - 로컬 확인 때도 시작 화면에서 bom_agg·bom_desc·v_iso_stage_status가 시간 초과 후 재시도로 성공. 동시 조회가 원인인지는 미확인.
+
+## 2026-12-19 로딩 실패 재점검
+- 증거: anon statement_timeout 3s. 공용 DB(100MB, 작은 사양)의 누적 시간 상위는 construction(ipcs-control) 조회. 운영 서버 첫 요청 23초, 이후 0.4초(Render 잠자기로 추정).
+- 코드 원인: 래퍼 없는 조회는 500에 재시도 없음, pl_updates 실패를 삼켜 전 PKG가 입고로 계산, 시작 조회 실패가 0/부분 값으로 표시.
+- 수정: createClient의 fetch에서 GET/HEAD 재시도(1·3초)+20초 제한, 라이브러리 재시도 끔, 시작·Dashboard 실패 시 Reload 안내, 부분 데이터 사용 금지.

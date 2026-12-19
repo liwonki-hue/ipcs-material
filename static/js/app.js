@@ -2,10 +2,29 @@
 // Supabase 설정
 const SUPABASE_URL = 'https://ognhvfvlboqblueuldlm.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9nbmh2ZnZsYm9xYmx1ZXVsZGxtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI3MzY2NTUsImV4cCI6MjA4ODMxMjY1NX0.paO5jr16M7yTySUAp9LgberoatDds9rTNa_eCU_ET_I';
+// 조회(GET/HEAD) 공용 재시도: 500(anon 3초 시간 초과)·게이트웨이 오류·네트워크 끊김이면 1초·3초 쉬고 다시 보냄.
+// 바로 다시 보내면 느려진 DB에 같은 조회가 겹침. 20초 넘게 응답이 없으면 끊음(화면이 Loading에 멈추지 않도록). 저장 요청은 재시도 안 함
+async function _fetchRetry(input, init = {}) {
+    const method = (init.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD') return fetch(input, init);
+    for (let attempt = 0; ; attempt++) {
+        try {
+            const res = await fetch(input, { ...init, signal: init.signal || AbortSignal.timeout(20000) });
+            if (res.status < 500 || attempt === 2) return res;
+        } catch (e) {
+            if (attempt === 2 || init.signal?.aborted) throw e;
+        }
+        console.warn(`request retry (attempt ${attempt + 1}):`, String(input));
+        await new Promise(r => setTimeout(r, 1000 + 2000 * attempt));
+    }
+}
 let supabaseClient = null;
 try {
     if (typeof window.supabase !== 'undefined' && SUPABASE_URL) {
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+            global: { fetch: _fetchRetry },
+            db: { retry: false },   // 라이브러리 자체 재시도와 겹치지 않게 끔
+        });
     }
 } catch (e) {
     console.error("Supabase initialization failed:", e);
@@ -399,21 +418,21 @@ const TABLES_WITH_ID = new Set(['receiving']); // fetchAllRows 페이지 분할 
 const CAT_BADGE = { Pipe:'info', Fitting:'ok', Valve:'warn', Speciality:'warn', Spool:'info', Support:'ok', Others:'ok' };
 const getCatBadge = cat => CAT_BADGE[cat] || 'ok';
 
-// Supabase 쿼리가 일시적 DB statement timeout(57014) 등으로 실패할 때 재시도하는 공용 래퍼.
-// fetchIsoBoreMap()에서 이미 검증된 "최대 3회 재시도" 패턴을 공용화한 것.
-// queryFactory는 호출할 때마다 새 쿼리를 만들어야 함(같은 쿼리 객체를 재사용하면 안 됨).
-async function fetchWithRetry(queryFactory, label, maxAttempts = 3) {
-    let data = null, error = null, count = null;
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        const res = await queryFactory();
-        data = res.data; error = res.error; count = res.count;
-        if (!error) break; // head:true 쿼리는 data가 항상 null이므로 error 유무로 성공 판정
-        console.warn(`${label} retry (attempt ${attempt + 1}):`, error.message);
-        // 곧바로 다시 보내면 느려진 DB에 같은 조회가 겹쳐 또 시간 초과됨 — 1초, 3초 쉬고 재시도
-        if (attempt + 1 < maxAttempts) await new Promise(r => setTimeout(r, 1000 + 2000 * attempt));
-    }
-    if (error) console.error(`${label} gave up after ${maxAttempts} attempts:`, error);
-    return { data, error, count };
+// 조회 실패를 라벨과 함께 기록하는 공용 래퍼(재시도는 _fetchRetry가 담당)
+async function fetchWithRetry(queryFactory, label) {
+    const res = await queryFactory();
+    if (res.error) console.error(`${label} failed:`, res.error);
+    return res;
+}
+
+// 일부 데이터가 빠진 채 0이나 틀린 수량이 보이지 않도록, 불러오기 실패를 화면에 알림
+function showLoadError() {
+    if (document.getElementById('loadErrorBar')) return;
+    const bar = document.body.appendChild(document.createElement('div'));
+    bar.id = 'loadErrorBar';
+    bar.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10001;background:#b3261e;color:#fff;padding:10px 16px;border-radius:6px;font-size:13px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 12px rgba(0,0,0,.3);';
+    bar.innerHTML = '<span>Some data failed to load. Figures on screen may be incomplete.</span><button type="button" style="border:0;border-radius:4px;padding:4px 12px;font-weight:700;cursor:pointer;">Reload</button>';
+    bar.querySelector('button').addEventListener('click', () => location.reload());
 }
 
 // PostgREST .or() 필터 문자열 안에서 쉼표·괄호·따옴표는 구문 문자라 검색어에 섞이면 조회 자체가 오류남 —
@@ -436,9 +455,7 @@ async function fetchAllRows(tableName) {
             return q.range(rangeFrom, rangeTo);
         }, `fetchAllRows(${tableName}) offset ${rangeFrom}`);
 
-        if (error && !data) {
-            break;
-        }
+        if (error) throw error;   // 일부만 받은 목록으로 계산하면 수량이 틀림
 
         if (data && data.length > 0) {
             allData = allData.concat(data);
@@ -456,13 +473,14 @@ async function syncFromSupabase() {
     if (!supabaseClient) return;
     
     showLoading(true);
+    const rowsOf = (query, label) => fetchWithRetry(query, label).then(r => { if (r.error) throw r.error; return r.data || []; });
     try {
         const [matMasterRaw, bomRaw, recvRaw, bomDescRaw, bomTagRaw] = await Promise.all([
             fetchAllRows('matcode_master'),
-            fetchWithRetry(() => supabaseClient.from('bom_agg').select('*').limit(10000), 'bom_agg').then(r => r.data || []),
+            rowsOf(() => supabaseClient.from('bom_agg').select('*').limit(10000), 'bom_agg'),
             fetchAllRows('receiving'),
-            fetchWithRetry(() => supabaseClient.from('bom_desc').select('mat_code,full_description').limit(10000), 'bom_desc').then(r => r.data || []),
-            fetchWithRetry(() => supabaseClient.from('bom_detail').select('tag,category,mat_code,full_description,line_no,iso_dwg_no,mat1,mat2').not('tag', 'is', null).limit(10000), 'bom_detail(tag map)').then(r => r.data || []),
+            rowsOf(() => supabaseClient.from('bom_desc').select('mat_code,full_description').limit(10000), 'bom_desc'),
+            rowsOf(() => supabaseClient.from('bom_detail').select('tag,category,mat_code,full_description,line_no,iso_dwg_no,mat1,mat2').not('tag', 'is', null).limit(10000), 'bom_detail(tag map)'),
             loadPlUpdates()
         ]);
 
@@ -546,6 +564,7 @@ async function syncFromSupabase() {
 
     } catch (err) {
         console.error("syncFromSupabase Sync Fail:", err);
+        showLoadError();
     } finally {
         showLoading(false);
     }
@@ -701,7 +720,7 @@ function updateDashboard() {
     if (typeof renderPendingItemsList === 'function') renderPendingItemsList();
 
     fetchWithRetry(() => supabaseClient.from('v_iso_stage_status').select('*').limit(10000), 'v_iso_stage_status').then(({ data, error }) => {
-        if (error && !data) return;
+        if (error) { showLoadError(); return; }
         if (!data || data.length === 0) return;
 
         // Count by stage
@@ -950,10 +969,8 @@ function updateCategoryCharts() {
         ensureSubstitutions().catch(err => console.error('material_substitution load failed:', err)),
     ]).then(([catRes, spoolBomRes, spoolRecRes, suppKpiRes, cntPipe, cntFit, cntValve, cntSpc, cntOth, cntSup]) => {
         const data = catRes.data;
-        if (catRes.error || !data) {
-            console.error("❌ Chart Sync Error:", catRes.error);
-            return;
-        }
+        const failed = [catRes, spoolBomRes, spoolRecRes, suppKpiRes, cntPipe, cntFit, cntValve, cntSpc, cntOth, cntSup].find(r => r.error);
+        if (failed || !data) { showLoadError(); return; }
 
         // Spool: spool_bom/spool_receiving 모두 Tag 목록만 가져와 클라이언트에서 매칭
         // (두 테이블은 서로 다른 시점 데이터라 완전히 겹치지 않음 — project_spool_bom_reintroduction 메모리 참고)
@@ -1522,19 +1539,18 @@ async function loadTagStockBom(category) {
     let all = [];
     let from = 0;
     const step = 5000;
-    let ok = true;
     while (true) {
         const { data, error } = await supabaseClient.from('bom_detail')
             .select('tag, system, iso_dwg_no, line_no, full_description, mat1, mat2, qty')
             .eq('category', category)
             .range(from, from + step - 1);
-        if (error) { console.error(`loadTagStockBom(${category}) 조회 실패:`, error); ok = false; break; }
+        if (error) throw error;   // 호출부가 실패를 표시하고, 캐시하지 않으므로 다음 호출에서 재시도
         if (!data || data.length === 0) break;
         all = all.concat(data);
         if (data.length < step) break;
         from += step;
     }
-    if (ok) _tagStockBomCache[category] = all; // 실패 시 캐싱하지 않아야 다음 호출에서 재시도됨(빈 배열도 truthy라 캐시되면 영구 고착)
+    _tagStockBomCache[category] = all;
     return all;
 }
 
@@ -5033,13 +5049,9 @@ const PL_EDIT_HEADERS = {
 };
 
 async function loadPlUpdates() {
-    try {
-        const r = await fetch(`${SUPABASE_URL}/rest/v1/pl_updates?select=*`, {
-            headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
-        });
-        const rows = await r.json();
-        if (Array.isArray(rows)) rows.forEach(row => { _plUpdatesCache[row.pkg_no] = row; });
-    } catch(e) { /* pl_updates 테이블 미존재 시 무시 */ }
+    const { data, error } = await fetchWithRetry(() => supabaseClient.from('pl_updates').select('*'), 'pl_updates');
+    if (error) throw error;
+    data.forEach(row => { _plUpdatesCache[row.pkg_no] = row; });
 }
 
 async function initShipping() {
