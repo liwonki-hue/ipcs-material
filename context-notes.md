@@ -322,3 +322,4 @@
 - 전환 결과(2026-12-19): ipcs-material(a294a2f)·ipcs-control Render 배포 live, control 조회 RPC·표 결과 시드니와 동일. 남음: ccgt-pms 주소·service_role 키(사용자 입력) → 재대조 → 시드니(ognhv…) Pause → ccgt-trukistan Restore.
 - KPI 오류(사용자 발견): 새 프로젝트 API Max rows가 1,000(시드니 10,000)이라 잘림. authenticator에 pgrst.db_max_rows=10000 설정, control 화면 API 8개 일치, material 화면은 A335/SA335 표기 1건 외 일치.
 - 2026-12-19 완료: ccgt-pms 전환(Render, sb_secret 키) 확인, 두 DB 66항목 일치 후 시드니 Pause(INACTIVE), ccgt-trukistan Restore 요청. 남음: PMS 로컬 .env(시드니 그대로), Legacy anon 키를 publishable 키로 교체(2027년 초 폐지).
+- Legacy anon 키를 publishable 키로 교체(material 코드, control Render·로컬 .env). control 로컬 Python은 supabase 2.4.5라 새 키를 거부함 → pip install -r requirements.txt 필요.
