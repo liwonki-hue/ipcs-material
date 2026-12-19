@@ -653,7 +653,8 @@ function initNavigation() {
         const section = document.getElementById(targetId);
         if (section) section.classList.add('active');
 
-        if(targetId === 'dashboard') updateDashboard();
+        // 조회 12건짜리 화면이라 60초 안에 다시 열면 그려 둔 값을 그대로 씀(공용 DB 부하 감소). 저장 직후에는 호출부가 직접 갱신
+        if(targetId === 'dashboard' && Date.now() - _dashAt > 60000) updateDashboard();
         if(targetId === 'piping_bom') { initBomTabs(); renderActiveBomTab(); }
         if(targetId === 'receiving') { initReceivingTabs(); renderActiveReceivingTab(); }
         if(targetId === 'shipping') initShipping();
@@ -713,8 +714,10 @@ function renderBulkProgressBars(categories) {
     }).join('');
 }
 
+let _dashAt = 0;   // 마지막 Dashboard 조회 시각
 function updateDashboard() {
     if (!supabaseClient) return;
+    _dashAt = Date.now();
 
     if (typeof updateCategoryCharts === 'function') updateCategoryCharts();
     if (typeof renderPendingItemsList === 'function') renderPendingItemsList();
@@ -5862,7 +5865,7 @@ function ensureSubstitutions(force) {
     if (!_subsPromise) {
         _subsPromise = fetchWithRetry(() => supabaseClient.from('material_substitution').select('*')
             .order('id', { ascending: false }).limit(5000), 'material_substitution')
-            .then(res => { if (res.error) throw res.error; _subsCache = res.data || []; return _subsCache; })
+            .then(res => { if (res.error) throw res.error; _subsCache = res.data || []; if (force) _dashAt = 0; return _subsCache; })
             .finally(() => { _subsPromise = null; });   // 실패 시 다음 진입에서 재시도
     }
     return _subsPromise;

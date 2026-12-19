@@ -302,3 +302,9 @@
 - 증거: anon statement_timeout 3s. 공용 DB(100MB, 작은 사양)의 누적 시간 상위는 construction(ipcs-control) 조회. 운영 서버 첫 요청 23초, 이후 0.4초(Render 잠자기로 추정).
 - 코드 원인: 래퍼 없는 조회는 500에 재시도 없음, pl_updates 실패를 삼켜 전 PKG가 입고로 계산, 시작 조회 실패가 0/부분 값으로 표시.
 - 수정: createClient의 fetch에서 GET/HEAD 재시도(1·3초)+20초 제한, 라이브러리 재시도 끔, 시작·Dashboard 실패 시 Reload 안내, 부분 데이터 사용 금지.
+
+## 2026-12-19 DB 부하·접속 지역
+- 지역 왕복(이 PC, TCP 연결 중앙값): 프랑크푸르트 117ms, 싱가포르 264ms, 서울 356ms, 시드니(현재) 368ms.
+- anon 누적 조회 시간: construction 33% 이상(other의 RPC 포함 시 더 큼), public(ipcs-material) 15%.
+- v_iso_stage_status는 호출마다 약 0.55초+임시파일 10MB. Dashboard 재조회를 60초 재사용으로 줄임.
+- 리전 이전(새 프로젝트+데이터 복원+전 모듈 URL·키 교체)은 사용자 확인 전 실행 안 함.
