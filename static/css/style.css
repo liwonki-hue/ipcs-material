@@ -337,7 +337,7 @@ ul { list-style: none; }
 #material_status.view-section.active { display: flex; flex-direction: column; padding-bottom: 14px; }
 #material_status #msPanelStock { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 #material_status #msPanelStock > * { flex-shrink: 0; }
-#material_status #stockValvePanel, #material_status #stockSpecialityPanel, #material_status #stockSupportPanel, #material_status #stockSparePanel { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#material_status #stockValvePanel, #material_status #stockSpecialityPanel, #material_status #stockSupportPanel, #material_status #stockSparePanel, #material_status #stockSteamPanel { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 #material_status #msPanelStock .data-panel { display: flex; flex-direction: column; flex: 1 0 320px; min-height: 320px; margin-bottom: 0; height: 0; }
 #material_status #msPanelStock .data-panel > .table-responsive { flex: 1; min-height: 0; overflow: auto; }
 #material_status #msPanelStock .data-table thead th { position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1px 0 #0A2540; }
