@@ -323,3 +323,5 @@
 - KPI 오류(사용자 발견): 새 프로젝트 API Max rows가 1,000(시드니 10,000)이라 잘림. authenticator에 pgrst.db_max_rows=10000 설정, control 화면 API 8개 일치, material 화면은 A335/SA335 표기 1건 외 일치.
 - 2026-12-19 완료: ccgt-pms 전환(Render, sb_secret 키) 확인, 두 DB 66항목 일치 후 시드니 Pause(INACTIVE), ccgt-trukistan Restore 요청. 남음: PMS 로컬 .env(시드니 그대로), Legacy anon 키를 publishable 키로 교체(2027년 초 폐지).
 - Legacy anon 키를 publishable 키로 교체(material 코드, control Render·로컬 .env). control 로컬 Python은 supabase 2.4.5라 새 키를 거부함 → pip install -r requirements.txt 필요.
+- 시드니 삭제 전 점검(2026-12-19): 코드에 시드니 참조 없음, API 오류는 시험 쿼리뿐, ID 순번 정상, VACUUM ANALYZE 28표, control 테스트 265개 통과. testpkg_pid_links 실패는 도면 서비스 재배포 중 일시 실패(회복 확인). 데이터 백업 c:/Users/PCLOVE/Downloads/ipcs-db-backup-20261219(28표 172,650행). .env의 SYD_DB_URL 제거. 시드니 삭제는 사용자가 화면에서 실행.
+- 검토 의견: Render 서비스(싱가포르)와 DB(프랑크푸르트)가 떨어져 control·PMS의 서버 조회는 왕복이 길어짐. 화면에서 직접 조회하는 material은 해당 없음.
