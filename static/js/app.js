@@ -1348,7 +1348,7 @@ const _bomQtyNum = b => b.category === 'Pipe' ? parseFloat(b.qty || 0) : Math.ro
 // checkNoRecv: 설치 수량이 실제 Joint Master 실적인 Piping/Fitting/Others만 — 입고 0인데 설치·시공 실적 있음=Check(데이터 모순)
 // (Valve/Speciality/Support의 설치 수량은 ISO 용접 상태로 추정한 값이라 미입고여도 모순이 아님)
 function _stockStatus(r, checkNoRecv) {
-    // Valve 전용 확인 상태가 재고 상태보다 우선: 어느 Packing List에도 없음 / ISO 검토 결과(N=ISO 없음 확정, R=검증 중)
+    // Tag 화면의 확인 상태가 재고 상태보다 우선: 어느 Packing List에도 없음 / ISO 검토 결과(N=ISO 없음 확정, R=검증 중)
     if (r.noPl) return { label: 'Not in PL', cls: 'warn' };
     if (r.isoCheck === 'N') return { label: 'No ISO', cls: 'err' };
     if (r.isoCheck === 'R') return { label: 'Under Review', cls: 'info' };
@@ -1591,20 +1591,19 @@ const _tagRecvEntry = (pkg, qty) => {
     return { doc: p === '-' ? '-' : p.split('-').slice(0, 3).join('-'), pkg: p, qty };
 };
 
-// Valve Tag → ISO 검토 결과(bom.iso_check). bom_detail 뷰에는 없는 칸이라 bom에서 직접 조회
+// Valve/Speciality Tag → ISO 검토 결과(bom.iso_check). bom_detail 뷰에는 없는 칸이라 bom에서 직접 조회
 let _isoCheckCache = null;
-async function loadValveIsoCheck() {
+async function loadTagIsoCheck() {
     if (_isoCheckCache) return _isoCheckCache;
     const { data, error } = await supabaseClient.from('bom').select('tag, iso_check')
-        .eq('category', 'Valve').not('iso_check', 'is', null).order('tag').limit(5000);
+        .in('category', ['Valve', 'Speciality']).not('iso_check', 'is', null).order('tag').limit(5000);
     if (error) throw error;   // 실패 시 캐시하지 않음
     return (_isoCheckCache = Object.fromEntries(data.map(r => [r.tag, r.iso_check])));
 }
 
 async function _loadValveSpecStockRows(cat) {
-    const isValve = cat === 'Valve';
-    if (isValve) await _syncReady;   // 입고 데이터가 비어 있으면 전부 'Not in PL'로 잘못 표시됨
-    const [bomRows, isoCheck] = await Promise.all([loadTagStockBom(cat), isValve ? loadValveIsoCheck() : {}]);
+    await _syncReady;   // 입고 데이터가 비어 있으면 전부 'Not in PL'로 잘못 표시됨
+    const [bomRows, isoCheck] = await Promise.all([loadTagStockBom(cat), loadTagIsoCheck()]);
     const plTags = new Set(db.receiving.filter(r => r.category === cat).map(r => r.tag));
     const tagSet = new Set(bomRows.map(b => b.tag));
     const recvByTag = {};
@@ -1628,7 +1627,7 @@ async function _loadValveSpecStockRows(cat) {
             item, itemLabel: cat === 'Valve' ? _valveItemLabel(item) : item,
             matl: b.mat1 || '-', mat2: b.mat2 || '-', size: size || '-', rating: rating || '-', conn: window.connType(null, desc),
             bom: parseFloat(b.qty) || 0, recv: recvByTag[b.tag] || [],
-            isoCheck: isoCheck[b.tag], noPl: isValve && !plTags.has(b.tag),
+            isoCheck: isoCheck[b.tag], noPl: !plTags.has(b.tag),
             text: `${b.tag || ''} ${desc || ''}`.toUpperCase(),
         };
     });
@@ -1717,6 +1716,8 @@ async function _loadSupportStockRows() {
         const k = `${r.support_tag}::${r.part_no}`;
         (recvByKey[k] ||= []).push(_tagRecvEntry(r.package_no, parseFloat(r.qty) || 0));
     });
+    // Not in PL은 Tag 기준 — Part No만 어긋난 행은 Packing List에 있는 Tag라 제외
+    const plTags = new Set(recvRows.map(r => r.support_tag));
     const agg = new Map();
     bomRows.forEach(b => {
         const k = `${b.support_tag}::${b.part_no}`;
@@ -1725,7 +1726,7 @@ async function _loadSupportStockRows() {
         agg.set(k, {
             tag: b.support_tag, partNo: b.part_no || '-', system: b.system || '-', iso: b.iso_dwg_no, line: isoLine[b.iso_dwg_no] || '-', type: b.type || '-',
             item: b.item || '-', matl: b.matl || '-', size: b.size_or_type || '-', conn: window.connType(null, b.size_or_type),
-            bom: parseFloat(b.qty) || 0, recv: recvByKey[k] || [],
+            bom: parseFloat(b.qty) || 0, recv: recvByKey[k] || [], noPl: !plTags.has(b.support_tag),
             text: [b.support_tag, b.iso_dwg_no, b.item].map(v => v || '').join(' ').toUpperCase(),
         });
     });
@@ -1768,9 +1769,10 @@ const TAG_STOCK_TABS = {
                   filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport,
                   chain: ['Doc', 'Pkg', 'Status', 'Tag', 'Item', 'Size', 'Matl', 'Rating', 'Conn', 'Short', 'System', 'Iso'] },  // 화면의 필터 순서
     speciality: { key: 'stockSpeciality', cols: 18, file: 'Speciality', load: () => _loadValveSpecStockRows('Speciality'),
-                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'line', 'tag'], cascade: ['system', 'iso', 'line', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
+                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport,
+                  chain: ['Doc', 'Pkg', 'Status', 'Tag', 'Item', 'Size', 'Matl', 'Rating', 'Conn', 'Short', 'System', 'Iso'] },
     support:    { key: 'stockSupport',    cols: 17, file: 'Support',    load: _loadSupportStockRows,
-                  filters: ['item', 'matl', 'size', 'system', 'iso', 'line', 'tag'], cascade: ['system', 'iso', 'line', 'tag'],
+                  filters: ['item', 'matl', 'size', 'system', 'iso', 'tag'], chain: ['Doc', 'Pkg', 'Status', 'Tag', 'Item', 'Size', 'Matl', 'Short', 'System', 'Iso'],
                   rowHtml: r => `<tr>
             <td style="text-align:center;font-weight:600;">${esc(r.tag)}</td>
             <td style="text-align:center;">${esc(r.partNo)}</td>
@@ -1823,7 +1825,7 @@ const TAG_STOCK_TABS = {
 // 필드 → [요소 id 조각, All 옵션 문구]  (예: stockValve + Matl + Filter)
 const TAG_FILTER_META = {
     cat: ['Cat', 'All Categories'], item: ['Item', 'All Items'], matl: ['Matl', 'All Materials'], size: ['Size', 'All Sizes'],
-    rating: ['Rating', 'All Ratings'], system: ['System', 'All Systems'], conn: ['Conn', 'All Conn. Types'], iso: ['Iso', 'All ISO Drawings'], line: ['Line', 'All Lines'], tag: ['Tag', 'All Tags'],
+    rating: ['Rating', 'All Ratings'], system: ['System', 'All Systems'], conn: ['Conn', 'All Conn. Types'], iso: ['Iso', 'All ISO Drawings'], tag: ['Tag', 'All Tags'],
 };
 
 // 필터 드롭다운 옵션은 첫 로드 성공 후 1회 채움(실패 시 다음 진입에서 재시도)
@@ -1841,24 +1843,8 @@ function _fillTagStockFilters(tab, rows) {
     fill(key + 'PkgFilter', uniq(recv.map(x => x.pkg)), 'All PKGs');
     filters.forEach(f => fill(key + TAG_FILTER_META[f][0] + 'Filter', uniq(rows.map(r => r[f])), TAG_FILTER_META[f][1],
         f === 'item' && (tab === 'valve' || tab === 'spare') ? _valveItemLabel : undefined));
-    _bindTagCascade(tab, rows);
+    if (TAG_STOCK_TABS[tab].chain) _bindTagChain(tab, rows);
     _tagStockFilled[tab] = true;
-}
-
-// 앞 필터(System → ISO Drawing → Line No)를 고르면 뒤 필터의 목록을 그 범위로 좁힘
-function _bindTagCascade(tab, rows) {
-    const { key, cascade = [], chain } = TAG_STOCK_TABS[tab];
-    if (chain) return _bindTagChain(tab, rows);
-    const el = f => document.getElementById(key + TAG_FILTER_META[f][0] + 'Filter');
-    cascade.slice(0, -1).forEach((field, i) => el(field)?.addEventListener('change', () => {
-        cascade.slice(i + 1).forEach((next, j) => {
-            const upper = cascade.slice(0, i + 1 + j).map(f => [f, el(f).value]).filter(([, v]) => v !== 'All');
-            const vals = [...new Set(rows.filter(r => upper.every(([f, v]) => r[f] === v)).map(r => r[next]).filter(v => v && v !== '-'))].sort();
-            const sel = el(next), prev = sel.value;
-            sel.innerHTML = `<option value="All">${TAG_FILTER_META[next][1]}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-            sel.value = vals.includes(prev) ? prev : 'All';
-        });
-    }));
 }
 
 // 왼쪽 필터를 고르면 그 뒤의 모든 필터 목록을 해당되는 값으로 좁힘(chain 순서 = 화면 순서)
