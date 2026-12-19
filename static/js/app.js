@@ -1765,7 +1765,8 @@ const _valveSpecExport = r => ({
 
 const TAG_STOCK_TABS = {
     valve:      { key: 'stockValve',      cols: 18, file: 'Valve',      load: () => _loadValveSpecStockRows('Valve'),
-                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'tag'], cascade: ['system', 'iso', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
+                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport,
+                  chain: ['Doc', 'Pkg', 'Status', 'Tag', 'Item', 'Size', 'Matl', 'Rating', 'Conn', 'Short', 'System', 'Iso'] },  // 화면의 필터 순서
     speciality: { key: 'stockSpeciality', cols: 18, file: 'Speciality', load: () => _loadValveSpecStockRows('Speciality'),
                   filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'line', 'tag'], cascade: ['system', 'iso', 'line', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
     support:    { key: 'stockSupport',    cols: 17, file: 'Support',    load: _loadSupportStockRows,
@@ -1846,7 +1847,8 @@ function _fillTagStockFilters(tab, rows) {
 
 // 앞 필터(System → ISO Drawing → Line No)를 고르면 뒤 필터의 목록을 그 범위로 좁힘
 function _bindTagCascade(tab, rows) {
-    const { key, cascade = [] } = TAG_STOCK_TABS[tab];
+    const { key, cascade = [], chain } = TAG_STOCK_TABS[tab];
+    if (chain) return _bindTagChain(tab, rows);
     const el = f => document.getElementById(key + TAG_FILTER_META[f][0] + 'Filter');
     cascade.slice(0, -1).forEach((field, i) => el(field)?.addEventListener('change', () => {
         cascade.slice(i + 1).forEach((next, j) => {
@@ -1859,10 +1861,36 @@ function _bindTagCascade(tab, rows) {
     }));
 }
 
+// 왼쪽 필터를 고르면 그 뒤의 모든 필터 목록을 해당되는 값으로 좁힘(chain 순서 = 화면 순서)
+function _bindTagChain(tab, rows) {
+    const { key, chain } = TAG_STOCK_TABS[tab];
+    const el = name => document.getElementById(`${key}${name}Filter`);
+    const field = Object.fromEntries(Object.entries(TAG_FILTER_META).map(([f, [name]]) => [name, f]));
+    const STATUS_ORDER = ['In Stock', 'Ongoing', 'Installed', 'No ISO', 'Under Review', 'Not in PL'];
+    const narrow = from => chain.slice(from).forEach((name, i) => {
+        const earlier = Object.fromEntries(chain.slice(0, from + i).map(n => [`${n}Filter`, el(n).value]));
+        const sub = _filterTagStockRows(tab, rows, _isoInstallStatus, earlier);
+        const doc = earlier.DocFilter || 'All';
+        let vals;
+        if (name === 'Doc') vals = sub.flatMap(r => r.recv.map(x => x.doc));
+        else if (name === 'Pkg') vals = sub.flatMap(r => r.recv.filter(x => doc === 'All' || x.doc === doc).map(x => x.pkg));
+        else if (name === 'Status') vals = STATUS_ORDER.filter(s => sub.some(r => _stockStatus(r).label === s));
+        else if (name === 'Short') vals = ['Shortage', 'Surplus'].filter(s => sub.some(r => _passShortFilter(s, r)));
+        else vals = sub.map(r => r[field[name]]);
+        vals = [...new Set(vals.filter(v => v && v !== '-'))];
+        if (name !== 'Status' && name !== 'Short') vals.sort();
+        const sel = el(name), prev = sel.value, label = name === 'Item' && tab === 'valve' ? _valveItemLabel : v => v;
+        sel.innerHTML = `<option value="All">${sel.options[0].text}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(label(v))}</option>`).join('');
+        sel.value = vals.includes(prev) ? prev : 'All';
+    });
+    chain.forEach((name, i) => el(name)?.addEventListener('change', () => narrow(i + 1)));
+}
+
 // ISO 용접 진행 상태(전체 완료=Installed, 일부=Ongoing)를 BOM 수량에 적용, Stock = Received − (Installed + Ongoing)
 function _filterTagStockRows(tab, rows, isoStatus, ignoreFilters) {
     const { key, filters } = TAG_STOCK_TABS[tab];
-    const val = id => (!ignoreFilters && document.getElementById(key + id)?.value) || 'All';
+    // ignoreFilters: true=필터 없이, 객체=화면 대신 그 값({'DocFilter': ...})을 적용
+    const val = id => (typeof ignoreFilters === 'object' ? ignoreFilters[id] : !ignoreFilters && document.getElementById(key + id)?.value) || 'All';
     const search = ignoreFilters ? '' : (document.getElementById(key + 'Search')?.value || '').trim().toUpperCase();
     const fDoc = val('DocFilter'), fPkg = val('PkgFilter'), fShort = val('ShortFilter'), fStatus = val('StatusFilter');
     const sel = filters.map(f => [f, val(TAG_FILTER_META[f][0] + 'Filter')]).filter(([, v]) => v !== 'All');
