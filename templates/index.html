@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261212a">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261219a">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -40,6 +40,7 @@
                  <div class="nav-item" data-target="ms_piping"><i class="fas fa-stream"></i> Piping</div>
                  <div class="nav-item" data-target="ms_fitting"><i class="fas fa-puzzle-piece"></i> Fitting</div>
                  <div class="nav-item" data-target="ms_valve"><i class="fas fa-faucet"></i> Valve</div>
+                 <div class="nav-item" data-target="ms_valve_spare"><i class="fas fa-box-archive"></i> Spare Valve</div>
                  <div class="nav-item" data-target="ms_speciality"><i class="fas fa-star"></i> Speciality</div>
                  <div class="nav-item" data-target="ms_support"><i class="fas fa-tools"></i> Support</div>
                  <div class="nav-item" data-target="ms_others"><i class="fas fa-bolt"></i> Others</div>
@@ -1941,6 +1942,83 @@
                  </div>
                  </div>
 
+                 <!-- Stock Filter Panel + Table (Spare Valve — BOM 없는 예비 밸브) -->
+                 <div id="stockSparePanel" style="display:none;">
+                 <div class="panel filter-panel" style="margin-bottom: 20px;">
+                     <div style="display: flex; align-items: flex-end; justify-content: space-between; width: 100%;">
+                         <div style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; flex: 1 1 0; min-width: 0;">
+                             <div class="form-group" style="flex: 2; min-width: 160px;">
+                                 <label>Search</label>
+                                 <input type="text" id="stockSpareSearch" class="form-control" placeholder="Item / Description...">
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
+                                 <label>PKG</label>
+                                 <select id="stockSpareDocFilter" class="form-control"><option value="All">All DOCs</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
+                                 <label>PKG NO</label>
+                                 <select id="stockSparePkgFilter" class="form-control"><option value="All">All PKGs</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Item</label>
+                                 <select id="stockSpareItemFilter" class="form-control"><option value="All">All Items</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 100px;">
+                                 <label>Size</label>
+                                 <select id="stockSpareSizeFilter" class="form-control"><option value="All">All Sizes</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Material</label>
+                                 <select id="stockSpareMatlFilter" class="form-control"><option value="All">All Materials</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
+                                 <label>Rating</label>
+                                 <select id="stockSpareRatingFilter" class="form-control"><option value="All">All Ratings</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 80px;">
+                                 <label>Conn. Type</label>
+                                 <select id="stockSpareConnFilter" class="form-control"><option value="All">All Conn. Types</option></select>
+                             </div>
+                             <div style="padding-bottom: 1px;">
+                                 <button class="btn btn-primary" id="btnStockSpareSearch" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:8px;">
+                                     <i class="fas fa-search"></i> Search
+                                 </button>
+                             </div>
+                         </div>
+                         <div class="filter-actions" style="display: flex; gap: 8px; align-items: flex-end; padding-bottom: 1px;">
+                             <button class="btn btn-outline" id="btnStockSpareExport" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Excel</button>
+                             <button class="btn btn-outline" id="btnStockSparePrint" data-print-of="btnStockSpareExport" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fas fa-print"></i> Print</button>
+                         </div>
+                     </div>
+                 </div>
+                 <div class="panel data-panel">
+                     <div class="panel-header">
+                         <h3><i class="fas fa-warehouse"></i> Stock — Spare Valve</h3>
+                         <span id="stockSpareCountLabel" style="font-size:11px; color:#666;"></span>
+                     </div>
+                     <div class="table-responsive">
+                         <table class="data-table tag-stock-table" id="stockSpareTable" style="width:100%;font-size:0.85em;">
+                             <thead>
+                                 <tr>
+                                     <th style="text-align:center;">PKG NO</th>
+                                     <th style="text-align:center;">Item</th>
+                                     <th style="text-align:center;">Description</th>
+                                     <th style="text-align:center;">Mat 1</th>
+                                     <th style="text-align:center;">Mat 2</th>
+                                     <th style="text-align:center;">Size</th>
+                                     <th style="text-align:center;">Rating</th>
+                                     <th style="text-align:center;">Conn. Type</th>
+                                     <th style="text-align:center;">Received</th>
+                                     <th style="text-align:center;">Remark</th>
+                                 </tr>
+                             </thead>
+                             <tbody></tbody>
+                         </table>
+                     </div>
+                     <div id="stockSparePagination"></div>
+                 </div>
+                 </div>
+
                  <!-- Stock Filter Panel + Table (Steam Blowing 임시자재) -->
                  <div id="stockSteamPanel" style="display:none;">
                  <div class="panel filter-panel" style="margin-bottom: 20px;">
@@ -2645,7 +2723,7 @@
 
     <!-- Scripts -->
     <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261211c"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261219d"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261219e"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

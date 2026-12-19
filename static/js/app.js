@@ -615,6 +615,7 @@ function initNavigation() {
         ms_piping:           'piping',
         ms_fitting:          'fitting',
         ms_valve:            'valve',
+        ms_valve_spare:      'spare',
         ms_speciality:       'speciality',
         ms_support:          'support',
         ms_others:           'others',
@@ -1377,7 +1378,7 @@ function renderMsKpi(tab, rows) {
     const bom = sum('bom'), rec = sum('rec');
     // 입고율은 품목별로 BOM 수량까지만 인정 — 한 품목의 초과입고가 다른 품목의 부족을 메우지 않음
     const matched = rows && rows.reduce((s, r) => s + Math.min(r.rec, r.bom), 0);
-    const card = (title, value, desc) => `<div class="kpi-card"><div style="flex:1;">
+    const card = (title, value, desc, attr = '') => `<div class="kpi-card"${attr}><div style="flex:1;">
         <div class="kpi-title">${title}</div><div class="kpi-value">${value}</div><div class="kpi-desc">${desc}</div></div></div>`;
     const q = v => rows ? _qty(v) : '—';
     grid.innerHTML = card('BOM', q(bom), unit)
@@ -1386,7 +1387,11 @@ function renderMsKpi(tab, rows) {
         + card('Received %', rows && bom > 0 ? (matched / bom * 100).toFixed(1) + '%' : '—', rows ? `${_qty(matched)} of BOM received` : '')
         + card('Installed', q(sum('inst')), unit)
         + card('Ongoing', q(sum('ong')), unit)
-        + card('Stock', q(sum('stock')), unit);
+        + card('Stock', q(sum('stock')), unit)
+        // Spare Valve는 BOM에 없는 예비품이라 위 수치와 별도 — 누르면 Spare Valve 화면으로 이동
+        + (tab === 'valve' ? card('Spare', q(rows && _spareValveRows().reduce((s, r) => s + r.recv[0].qty, 0)), `${unit} · View list <i class="fas fa-arrow-right"></i>`,
+            ` style="cursor:pointer;" onclick="showSection('ms_valve_spare')"`) : '');
+    grid.style.gridTemplateColumns = `repeat(${grid.children.length},1fr)`;
 }
 
 function renderStockTable(forcedCats, hideMatCode) {
@@ -1503,7 +1508,8 @@ function renderActiveStockTab() {
     const isSpeciality = _stActiveBulkTab === 'speciality';
     const isSupport = _stActiveBulkTab === 'support';
     const isSteam = _stActiveBulkTab === 'steam';
-    const isTagView = isValve || isSpeciality || isSupport || isSteam;
+    const isSpare = _stActiveBulkTab === 'spare';
+    const isTagView = isValve || isSpeciality || isSupport || isSteam || isSpare;
     if (defaultFilterPanel) defaultFilterPanel.style.display = isTagView ? 'none' : '';
     if (defaultTablePanel)  defaultTablePanel.style.display  = isTagView ? 'none' : '';
     if (valvePanel)         valvePanel.style.display         = isValve ? '' : 'none';
@@ -1511,6 +1517,8 @@ function renderActiveStockTab() {
     if (supportPanel)       supportPanel.style.display       = isSupport ? '' : 'none';
     const steamPanel = document.getElementById('stockSteamPanel');
     if (steamPanel)         steamPanel.style.display         = isSteam ? '' : 'none';
+    const sparePanel = document.getElementById('stockSparePanel');
+    if (sparePanel)         sparePanel.style.display         = isSpare ? '' : 'none';
 
     renderMsKpi(_stActiveBulkTab, null);
     if (isTagView) {
@@ -1644,6 +1652,19 @@ async function _loadSteamStockRows() {
         a.size.localeCompare(b.size, undefined, { numeric: true }) || a.tag.localeCompare(b.tag)));
 }
 
+// Spare Valve — BOM에 없는 예비 밸브 본체(SPARE 합성 Tag). 입고 1행이 1행, Stock = Received
+const _spareValveRows = () => db.receiving.filter(r => r.category === 'Valve' && isSpareBodyRow(r) && isCountableReceiving(r)).map(r => {
+    // 일부 입고 행은 Valve Type이 'SPARE'/'-'라 Description에서 종류를 뽑고, 대소문자는 통일
+    const type = /^(SPARE|-)?$/i.test(r.valveType || '') ? r.desc : r.valveType;
+    const item = window.extractItemFromDesc(type).toUpperCase();
+    return {
+        item, itemLabel: _valveItemLabel(item), desc: r.desc || '-', matl: r.mat1 || '-', mat2: r.mat2 || '-', size: r.size || '-',
+        rating: r.rating || '-', conn: window.connType(r.matCode, r.desc) || '-', remark: r.remark || '-',
+        iso: null, bom: 0, recv: [{ doc: r.docNo, pkg: r.plNo, qty: r.qty || 0 }],
+        text: `${item} ${r.desc || ''} ${r.remark || ''}`.toUpperCase(),
+    };
+});
+
 // support_bom에는 Line No가 없어 같은 ISO의 Pipe BOM Line No를 사용
 let _isoLineCache = null;
 async function loadIsoLineMap() {
@@ -1736,6 +1757,24 @@ const TAG_STOCK_TABS = {
                       'Tag': r.tag, 'Part No': r.partNo, 'System': r.system, 'ISO Drawing': r.iso || '-', 'Type': r.type,
                       'Item': r.item, 'Matl': r.matl, 'Size/Type': r.size, 'Conn. Type': r.conn, ..._qtyExport(r),
                   }) },
+    spare:      { key: 'stockSpare',      cols: 10, file: 'Spare_Valve', load: async () => { await _syncReady; return _spareValveRows(); },
+                  filters: ['item', 'matl', 'size', 'rating', 'conn'],
+                  rowHtml: r => `<tr>
+            <td style="text-align:center;">${esc(r.recv[0].pkg)}</td>
+            <td style="text-align:center;font-weight:600;">${esc(r.itemLabel || '-')}</td>
+            <td>${esc(r.desc)}</td>
+            <td style="text-align:center;">${esc(r.matl)}</td>
+            <td style="text-align:center;">${esc(r.mat2)}</td>
+            <td style="text-align:center;">${esc(r.size)}</td>
+            <td style="text-align:center;">${esc(r.rating)}</td>
+            <td style="text-align:center;">${esc(r.conn)}</td>
+            <td style="text-align:center;font-weight:700;">${_qty(r.rec)}</td>
+            <td style="text-align:center;">${esc(r.remark)}</td>
+        </tr>`,
+                  exportRow: r => ({
+                      'PKG NO': r.recv[0].pkg, 'Item': r.itemLabel || '-', 'Description': r.desc, 'Mat 1': r.matl, 'Mat 2': r.mat2,
+                      'Size': r.size, 'Rating': r.rating, 'Conn. Type': r.conn, 'Received': Math.round(r.rec), 'Remark': r.remark,
+                  }) },
     steam:      { key: 'stockSteam',      cols: 14, file: 'Steam_Blowing', load: _loadSteamStockRows,
                   filters: ['cat', 'item', 'matl', 'size', 'conn', 'tag'],
                   rowHtml: r => `<tr>
@@ -1771,7 +1810,7 @@ function _fillTagStockFilters(tab, rows) {
     fill(key + 'DocFilter', uniq(recv.map(x => x.doc)), 'All DOCs');
     fill(key + 'PkgFilter', uniq(recv.map(x => x.pkg)), 'All PKGs');
     filters.forEach(f => fill(key + TAG_FILTER_META[f][0] + 'Filter', uniq(rows.map(r => r[f])), TAG_FILTER_META[f][1],
-        f === 'item' && tab === 'valve' ? _valveItemLabel : undefined));
+        f === 'item' && (tab === 'valve' || tab === 'spare') ? _valveItemLabel : undefined));
     _bindTagCascade(tab, rows);
     _tagStockFilled[tab] = true;
 }
