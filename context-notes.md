@@ -308,3 +308,14 @@
 - anon 누적 조회 시간: construction 33% 이상(other의 RPC 포함 시 더 큼), public(ipcs-material) 15%.
 - v_iso_stage_status는 호출마다 약 0.55초+임시파일 10MB. Dashboard 재조회를 60초 재사용으로 줄임.
 - 리전 이전(새 프로젝트+데이터 복원+전 모듈 URL·키 교체)은 사용자 확인 전 실행 안 함.
+
+## 2026-12-19 프랑크푸르트 이전 검토 (무료 요금, 조회만 수행)
+- 조직은 Free. 활성 프로젝트 2개(시드니 ognhv…, 도쿄 ccgt-trukistan)로 한도가 차서 새 프로젝트를 만들려면 하나를 Pause 해야 함.
+- 옮길 대상: DB 100MB(PG17). public(표 15·뷰 27·함수 5), construction(표 9·matview 1·함수 22), pms(표 2), drawing(표 1), material(함수 1), RLS 51개. auth 사용자 0, storage 객체 0(public 버킷 drawings).
+- 순서: 새 프로젝트 → 리허설 복사·검증 → 입력 중지 → 최종 복사 → 각 모듈 주소·키 교체 → 확인. 시드니는 검증 완료까지 보존(되돌리기 = 주소·키 원복).
+- 상태: 사용자에게 ccgt-trukistan Pause 여부 확인 대기. 변경한 것 없음.
+- (사용자 승인) ccgt-trukistan(krvrpryfyralblwtjpxq) Pause 요청 성공. 프랑크푸르트 무료 프로젝트 ipcs-frankfurt(qlcvatdgvvuoflsxhjfq, eu-central-1) 생성. 시험 복사는 사용자가 새 DB 비밀번호를 설정해 .env에 FRA_DB_URL(Session pooler)을 넣은 뒤 진행.
+- 시험 복사 완료(scratch/fra_copy.py, 대상이 비어 있어야 실행됨). pg_dump 내려받기는 권한 검사에서 차단되어 psycopg2로 복사. 검증(fra_verify.py) 66항목 중 차이 2건: v_iso_drawing_bom_diff 별칭 표기, bom_mat12_agg의 DISTINCT ON 임의 대표값(원본부터 그런 것, 수량 동일). API 역할 설정(search_path, pgrst.db_schemas)도 복사.
+- 시험 사본(scratch/fra_site)으로 22개 화면 오류 0, 요청 중앙값 194ms(시드니 원본 862ms). 쓰기와 다른 모듈은 미시험.
+- 운영 서비스는 실제 코드·시드니 그대로. 전환은 사용자 확인 대기. 전환 때는 대상을 비우고 최종 복사 필요. ccgt-trukistan 복원은 시드니를 Pause 해야 가능(무료 2개 한도).
+- (사용자 승인) 최종 복사·검증 후 ipcs-material 접속처를 프랑크푸르트로 전환. 로컬 .env의 SUPABASE_DB_URL도 교체(시드니는 SYD_DB_URL). ipcs-control은 Render 환경 변수·로컬 .env 교체. PMS(ccgt-pms)는 service_role 키를 사용자가 넣은 뒤 전환. 시드니 Pause는 그 뒤.
