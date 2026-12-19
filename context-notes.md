@@ -319,3 +319,6 @@
 - 시험 사본(scratch/fra_site)으로 22개 화면 오류 0, 요청 중앙값 194ms(시드니 원본 862ms). 쓰기와 다른 모듈은 미시험.
 - 운영 서비스는 실제 코드·시드니 그대로. 전환은 사용자 확인 대기. 전환 때는 대상을 비우고 최종 복사 필요. ccgt-trukistan 복원은 시드니를 Pause 해야 가능(무료 2개 한도).
 - (사용자 승인) 최종 복사·검증 후 ipcs-material 접속처를 프랑크푸르트로 전환. 로컬 .env의 SUPABASE_DB_URL도 교체(시드니는 SYD_DB_URL). ipcs-control은 Render 환경 변수·로컬 .env 교체. PMS(ccgt-pms)는 service_role 키를 사용자가 넣은 뒤 전환. 시드니 Pause는 그 뒤.
+- 전환 결과(2026-12-19): ipcs-material(a294a2f)·ipcs-control Render 배포 live, control 조회 RPC·표 결과 시드니와 동일. 남음: ccgt-pms 주소·service_role 키(사용자 입력) → 재대조 → 시드니(ognhv…) Pause → ccgt-trukistan Restore.
+- KPI 오류(사용자 발견): 새 프로젝트 API Max rows가 1,000(시드니 10,000)이라 잘림. authenticator에 pgrst.db_max_rows=10000 설정, control 화면 API 8개 일치, material 화면은 A335/SA335 표기 1건 외 일치.
+- 2026-12-19 완료: ccgt-pms 전환(Render, sb_secret 키) 확인, 두 DB 66항목 일치 후 시드니 Pause(INACTIVE), ccgt-trukistan Restore 요청. 남음: PMS 로컬 .env(시드니 그대로), Legacy anon 키를 publishable 키로 교체(2027년 초 폐지).
