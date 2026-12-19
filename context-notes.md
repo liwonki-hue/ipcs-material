@@ -327,3 +327,9 @@
 - 검토 의견: Render 서비스(싱가포르)와 DB(프랑크푸르트)가 떨어져 control·PMS의 서버 조회는 왕복이 길어짐. 화면에서 직접 조회하는 material은 해당 없음.
 - 2026-12-19 시드니 프로젝트 삭제 확인(Supabase 목록에 ipcs-frankfurt, ccgt-trukistan만 존재). 서비스 응답 정상.
 - finish(2026-12-19): 임시 파일 정리, tools/backup_db.py 추가(백업 도구), 문법 검사 통과.
+
+## 2026-12-19 Valve 원본 PL 대조 정정
+- PGU-DE-0474. BOM Tag가 붙어 있던 1" 17건(B1/B2-MV-524xx·525xx)을 원본대로 SPARE-037~053으로 복원, DN50 SPARE 5건 추가(054~058). 원본 126 EA와 일치. 17개 Tag는 BOM에 있어 Shortage가 됨.
+- PGU-DE-0521. B0-MV-35101/35105 (10" Gate CF8 CL150) 신규 등록. BOM에는 없음.
+- 0364·0390은 BOM 연결 유지를 위해 그대로 둠. 0474의 CL600 표기(원본 150#)는 BOM도 CL600이라 확인 대기.
+- 백업 scratch/BACKUP_receiving_0474_0521_20261219.xlsx, 스크립트 scratch/fix_valve_0474_0521_20261219.py.
