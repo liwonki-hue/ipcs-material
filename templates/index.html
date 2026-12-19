@@ -1687,7 +1687,7 @@
                              </div>
                              <div class="form-group" style="flex: 1; min-width: 90px;">
                                  <label>Status</label>
-                                 <select id="stockValveStatusFilter" class="form-control"><option value="All">All</option><option>In Stock</option><option>Ongoing</option><option>Installed</option><option>No ISO</option></select>
+                                 <select id="stockValveStatusFilter" class="form-control"><option value="All">All</option><option>In Stock</option><option>Ongoing</option><option>Installed</option><option>No ISO</option><option>Under Review</option><option>Not in PL</option></select>
                              </div>
                              <div class="form-group" style="flex: 1; min-width: 80px;">
                                  <label>System</label>
@@ -1696,10 +1696,6 @@
                              <div class="form-group" style="flex: 1; min-width: 110px;">
                                  <label>ISO Drawing</label>
                                  <select id="stockValveIsoFilter" class="form-control"><option value="All">All ISO Drawings</option></select>
-                             </div>
-                             <div class="form-group" style="flex: 1; min-width: 110px;">
-                                 <label>Line No</label>
-                                 <select id="stockValveLineFilter" class="form-control"><option value="All">All Lines</option></select>
                              </div>
                              <div style="padding-bottom: 1px;">
                                  <button class="btn btn-primary" id="btnStockValveSearch" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:8px;">
@@ -2731,7 +2727,7 @@
 
     <!-- Scripts -->
     <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261211c"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261219g"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261219h"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

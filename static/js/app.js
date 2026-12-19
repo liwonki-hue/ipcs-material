@@ -1348,17 +1348,19 @@ const _bomQtyNum = b => b.category === 'Pipe' ? parseFloat(b.qty || 0) : Math.ro
 // checkNoRecv: 설치 수량이 실제 Joint Master 실적인 Piping/Fitting/Others만 — 입고 0인데 설치·시공 실적 있음=Check(데이터 모순)
 // (Valve/Speciality/Support의 설치 수량은 ISO 용접 상태로 추정한 값이라 미입고여도 모순이 아님)
 function _stockStatus(r, checkNoRecv) {
+    // Valve 전용 확인 상태가 재고 상태보다 우선: 어느 Packing List에도 없음 / ISO 검토 결과(N=ISO 없음 확정, R=검증 중)
+    if (r.noPl) return { label: 'Not in PL', cls: 'warn' };
+    if (r.isoCheck === 'N') return { label: 'No ISO', cls: 'err' };
+    if (r.isoCheck === 'R') return { label: 'Under Review', cls: 'info' };
     if (checkNoRecv && Math.round(r.rec) <= 0 && Math.round(r.inst) + Math.round(r.ong) > 0) return { label: 'Check', cls: 'err' };
-    // Valve: BOM에 ISO가 없으면 설치 상태를 알 수 없어 In Stock과 구분
-    if (Math.round(r.stock) > 0) return r.noIso ? { label: 'No ISO', cls: 'err' } : { label: 'In Stock', cls: 'ok' };
+    if (Math.round(r.stock) > 0) return { label: 'In Stock', cls: 'ok' };
     if (Math.round(r.ong) > 0)   return { label: 'Ongoing',  cls: 'warn' };
     if (Math.round(r.inst) > 0)  return { label: 'Installed', cls: 'info' };
     return { label: '-', cls: '' };
 }
 const _stockStatusBadge = (r, checkNoRecv) => {
     const st = _stockStatus(r, checkNoRecv);
-    const tip = st.label === 'Check' ? ' title="Installed/Ongoing quantity exists but nothing was received"'
-        : st.label === 'No ISO' ? ' title="No ISO drawing in BOM - installation status unknown"' : '';
+    const tip = st.label === 'Check' ? ' title="Installed/Ongoing quantity exists but nothing was received"' : '';
     return st.cls ? `<span class="status-badge ${st.cls}"${tip}>${st.label}</span>` : '<span style="color:#999;">-</span>';
 };
 function _shortSurplusCells(shortage, surplus) {
@@ -1589,8 +1591,21 @@ const _tagRecvEntry = (pkg, qty) => {
     return { doc: p === '-' ? '-' : p.split('-').slice(0, 3).join('-'), pkg: p, qty };
 };
 
+// Valve Tag → ISO 검토 결과(bom.iso_check). bom_detail 뷰에는 없는 칸이라 bom에서 직접 조회
+let _isoCheckCache = null;
+async function loadValveIsoCheck() {
+    if (_isoCheckCache) return _isoCheckCache;
+    const { data, error } = await supabaseClient.from('bom').select('tag, iso_check')
+        .eq('category', 'Valve').not('iso_check', 'is', null).order('tag').limit(5000);
+    if (error) throw error;   // 실패 시 캐시하지 않음
+    return (_isoCheckCache = Object.fromEntries(data.map(r => [r.tag, r.iso_check])));
+}
+
 async function _loadValveSpecStockRows(cat) {
-    const bomRows = await loadTagStockBom(cat);
+    const isValve = cat === 'Valve';
+    if (isValve) await _syncReady;   // 입고 데이터가 비어 있으면 전부 'Not in PL'로 잘못 표시됨
+    const [bomRows, isoCheck] = await Promise.all([loadTagStockBom(cat), isValve ? loadValveIsoCheck() : {}]);
+    const plTags = new Set(db.receiving.filter(r => r.category === cat).map(r => r.tag));
     const tagSet = new Set(bomRows.map(b => b.tag));
     const recvByTag = {};
     // BOM Tag와 정확히 일치하는 입고만 집계 — PKG 통짜 Tag(BOM에 없는 부속품 등)는 자동 제외
@@ -1613,7 +1628,7 @@ async function _loadValveSpecStockRows(cat) {
             item, itemLabel: cat === 'Valve' ? _valveItemLabel(item) : item,
             matl: b.mat1 || '-', mat2: b.mat2 || '-', size: size || '-', rating: rating || '-', conn: window.connType(null, desc),
             bom: parseFloat(b.qty) || 0, recv: recvByTag[b.tag] || [],
-            noIso: cat === 'Valve' && !b.iso_dwg_no,
+            isoCheck: isoCheck[b.tag], noPl: isValve && !plTags.has(b.tag),
             text: `${b.tag || ''} ${desc || ''}`.toUpperCase(),
         };
     });
@@ -1750,7 +1765,7 @@ const _valveSpecExport = r => ({
 
 const TAG_STOCK_TABS = {
     valve:      { key: 'stockValve',      cols: 18, file: 'Valve',      load: () => _loadValveSpecStockRows('Valve'),
-                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'line', 'tag'], cascade: ['system', 'iso', 'line', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
+                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'tag'], cascade: ['system', 'iso', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
     speciality: { key: 'stockSpeciality', cols: 18, file: 'Speciality', load: () => _loadValveSpecStockRows('Speciality'),
                   filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'line', 'tag'], cascade: ['system', 'iso', 'line', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport },
     support:    { key: 'stockSupport',    cols: 17, file: 'Support',    load: _loadSupportStockRows,
