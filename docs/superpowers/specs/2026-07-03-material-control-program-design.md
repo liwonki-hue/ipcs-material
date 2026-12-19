@@ -442,6 +442,7 @@ ipcs-control의 "공정 관리 관점 개선"과 같은 형식(1절 로직 높�
 - 필터는 왼쪽부터 연동(chain), Line No 필터는 제거.
 
 ### 현재 상태 / 다음 할 일
-- N Valve 164건 P&ID 대조: `scratch/VALVE_N_PID_CHECK_20261219.xlsx`. 미발견 27건(BOM 17)은 설계팀 확인, 31·27번대 37건은 P&ID 확보 필요.
+- N Valve 164건 P&ID 대조: `Raw File/Valve/VALVE_N_PID_CHECK_20261219.xlsx`. 미발견 27건(BOM 17)은 설계팀 확인, 31·27번대 37건은 P&ID 확보 필요.
+- (2026-12-20 사용자 결정) 위 P&ID 대조 결과의 처리·갱신은 보류. **모든 Valve 검증을 끝낸 뒤** 한 번에 갱신한다.
 - Support BOM 6,172행은 Tag는 PL에 있는데 Part No가 맞지 않음 — 확인 필요.
 - Valve BOM이나 검토 파일이 갱신되면 `iso_check`를 다시 반영한다.
