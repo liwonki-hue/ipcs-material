@@ -326,3 +326,4 @@
 - 시드니 삭제 전 점검(2026-12-19): 코드에 시드니 참조 없음, API 오류는 시험 쿼리뿐, ID 순번 정상, VACUUM ANALYZE 28표, control 테스트 265개 통과. testpkg_pid_links 실패는 도면 서비스 재배포 중 일시 실패(회복 확인). 데이터 백업 c:/Users/PCLOVE/Downloads/ipcs-db-backup-20261219(28표 172,650행). .env의 SYD_DB_URL 제거. 시드니 삭제는 사용자가 화면에서 실행.
 - 검토 의견: Render 서비스(싱가포르)와 DB(프랑크푸르트)가 떨어져 control·PMS의 서버 조회는 왕복이 길어짐. 화면에서 직접 조회하는 material은 해당 없음.
 - 2026-12-19 시드니 프로젝트 삭제 확인(Supabase 목록에 ipcs-frankfurt, ccgt-trukistan만 존재). 서비스 응답 정상.
+- finish(2026-12-19): 임시 파일 정리, tools/backup_db.py 추가(백업 도구), 문법 검사 통과.
