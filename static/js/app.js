@@ -6011,11 +6011,31 @@ document.addEventListener('click', e => {
         _printFrom = null;
     }
 });
-const _xlsxWriteFile = XLSX.writeFile;
+// Excel 기본 서식(맑은 고딕 10, 가로·세로 가운데 정렬) — SheetJS 무료판은 셀 서식을 쓰지 않아 저장한 파일의 서식 정의를 고친다. 숫자·날짜 형식은 그대로다
+function _styledXlsx(wb) {
+    const zip = XLSX.CFB.read(new Uint8Array(XLSX.write(wb, { bookType: 'xlsx', type: 'array' })), { type: 'array' });
+    const file = XLSX.CFB.find(zip, '/xl/styles.xml');
+    const xml = new TextDecoder().decode(new Uint8Array(file.content))
+        .replace(/<fonts[\s\S]*?<\/fonts>/, f => f.replace(/<sz val="\d+"\/>/g, '<sz val="10"/>')
+            .replace(/<name val="[^"]*"\/>/g, '<name val="맑은 고딕"/>').replace(/<scheme val="[^"]*"\/>/g, ''))
+        .replace(/<cellXfs[\s\S]*?<\/cellXfs>/, x => x.replace(/<xf ([^>]*?)(?:\/>|>[\s\S]*?<\/xf>)/g,
+            (_, attrs) => `<xf ${attrs.replace(/ applyAlignment="\d"/, '')} applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`));
+    file.content = new TextEncoder().encode(xml);
+    file.size = file.content.length;
+    return new Uint8Array(XLSX.CFB.write(zip, { fileType: 'zip', type: 'array', compression: true }));
+}
+function _saveStyledXlsx(wb, name) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([_styledXlsx(wb)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+const _xlsxWriteFile = _saveStyledXlsx;
 XLSX.writeFile = (wb, name, opts) => {
     const from = _printFrom;
     _printFrom = null;
-    if (!from || Date.now() - from.at > 60000) return _xlsxWriteFile(wb, name, opts);
+    if (!from || Date.now() - from.at > 60000) return _xlsxWriteFile(wb, name);
     const [head = [], ...rows] = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
     // 화면에서 숨기는 MatCode는 인쇄에서도 제외(MatCode Master는 예외)
     const hide = from.id === 'btnExportMaster' ? [] : name.startsWith('Stock_') ? ['MatCode', 'Mat Code', 'Full Description'] : ['MatCode', 'Mat Code'];

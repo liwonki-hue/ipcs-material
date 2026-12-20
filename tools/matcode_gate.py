@@ -12,6 +12,7 @@
 
 등록 스크립트에서 직접 쓸 때는 Gate(conn).suggest(desc) / Gate(conn).review(desc, code) 를 사용한다.
 """
+from copy import copy
 import os, re, sys, argparse
 from collections import defaultdict
 import psycopg2
@@ -142,6 +143,17 @@ def learn(conn):
     return conflicts
 
 
+def apply_default_style(wb):
+    """Excel 기본 서식(맑은 고딕 10, 가로·세로 가운데 정렬). 굵게·글자색·줄 바꿈은 그대로 둔다."""
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for cell in row:
+                font, align = copy(cell.font), copy(cell.alignment)
+                font.name, font.sz, font.scheme = "맑은 고딕", 10, None
+                align.horizontal, align.vertical = "center", "center"
+                cell.font, cell.alignment = font, align
+
+
 def check_file(conn, path, sheet=None, desc_col='Description', code_col=None, header_row=1):
     from openpyxl import load_workbook, Workbook
     from openpyxl.styles import Font, PatternFill
@@ -171,6 +183,7 @@ def check_file(conn, path, sheet=None, desc_col='Description', code_col=None, he
             n_ok += 1
     for col, w in zip('ABCDEFGH', [6, 60, 28, 28, 14, 28, 9, 70]): o.column_dimensions[col].width = w
     dst = re.sub(r'\.xlsx?$', '', path, flags=re.I) + '_MATCODE_CHECK.xlsx'
+    apply_default_style(out)
     out.save(dst)
     print(f'OK {n_ok}  REVIEW {n_rev}  -> {dst}')
     return dst
