@@ -365,3 +365,4 @@
 - (사용자) 설계 List Ball Rating 600#→150# 66개는 설계 List가 별도 변경 예정이라 검토에서 제외.
 - PL 0391 원본의 오타 A127-C12A → A217-C12A 수정 완료(Detail PL, VALVELIST_BOP). 백업 scratch/BACKUP_PL0391_before_typo_20261221.xlsx. DB·BOM은 원래 A217-C12A.
 - 발견: PL 0391 VALVELIST_BOP 시트의 SAMSHIN DEVIATION 열에 A216-WCB=>A105, A217-C12A=>A182-F91, 비고 "단조로제작"이 있음. 도면 146005의 A105/F91 표기는 제작사 단조 변경을 반영한 것으로 보임. 앞의 "도면 표기 오류" 판단은 재검토 필요(실물 각인·MTR, Deviation 승인 여부).
+- (사용자) 단조 변경 승인. 28 Tag(3" Gate 24는 A105, 26101·26439는 F91)를 입고 DB, BOM, PL 0391 Detail PL, 설계 List에 반영. 옛 Tag 35108/35109/35113/35114는 30112/30113/31112/31113. 앞의 "도면 표기 오류" 판단은 폐기.
