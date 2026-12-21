@@ -170,3 +170,6 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] 2026-12-17 Support BOM(Supply List 20261215) 전체 교체(16,206행), VOID ISO 254행 재삭제
 - [ ] Support 미등록 Packing List 등록(0523-SUR-016~019, 0615-SUR-001~010, 0626-SUR-001~005) — PL 파일 수령 후
 - [ ] Others(GSKT/STB) BOM 갱신 — 신규 BOM의 Bolt&Gasket 시트가 비어 있어 이번에 미변경, 설계팀 재송부 확인
+- [x] 2026-12-21 LO 1" Ball Valve 18개 BOM CL150 정정, 0474 SPARE에 Tag 배정
+- [ ] 배정한 SPARE 18개의 명판 150# 현장 확인
+- [ ] B1/B2-MV-32491 Globe(CL600, SW) 미입고 — PL 누락 여부·납품 예정 확인

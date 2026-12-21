@@ -447,3 +447,4 @@ ipcs-control의 "공정 관리 관점 개선"과 같은 형식(1절 로직 높�
 - (2026-12-20) ISO 4,043장 검색 결과(N Valve 164건 중 확인 1, 번호만 같은 것 13)도 같은 엑셀에 추가. **Valve Verification 완료 후 P&ID 결과와 함께 다시 검토.** OCR 결과는 `scratch/iso_ocr/`에 있어 재사용한다.
 - Support BOM 6,172행은 Tag는 PL에 있는데 Part No가 맞지 않음 — 확인 필요.
 - Valve BOM이나 검토 파일이 갱신되면 `iso_check`를 다시 반영한다.
+- (2026-12-21) LO 1" Ball Valve 18개는 ISO 플랜지 근거로 CL150 확정, 0474 SPARE에 Tag 배정. Retag Check는 Globe 2건(B1/B2-MV-32491)만 남음.
