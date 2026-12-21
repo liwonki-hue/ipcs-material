@@ -361,3 +361,4 @@
 - 보고서 Raw File/Valve/VALVE_DRAWING_SPEC_REVIEW_20261221.xlsx, 스크립트 scratch/valve_dwg/(ocr, ocr_hi, parse, report).
 - (사용자 지시) 입고 DB 74행을 도면 기준으로 정정(Globe→Check 42, End 27, Size 4"→3" 5). 백업 scratch/BACKUP_receiving_valve_dwg_spec_20261221.xlsx, 스크립트 scratch/fix_valve_dwg_spec_20261221.py. B1/B2-MV-34318은 End만 RF로 정정, Class(도면 CL150 / DB·BOM CL600)는 설계 확인 대기.
 - List만 CL600인 Ball 66개는 원본 PL 0474도 150#로 확인. 설계 List 정정 대상.
+- (사용자 확정) 3" 이상 대구경 밸브 Body는 A216-WCB 또는 WCC. 30104~07·31104~07 16개는 PL(PGU-DE-0391)의 WCB가 맞고 도면 146005의 A105 표기가 오류. DB·BOM 변경 없음.
