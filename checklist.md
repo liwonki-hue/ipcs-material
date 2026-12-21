@@ -185,5 +185,5 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 
 ## 2026-12-21 Valve 도면 규격 대조
 - [x] 제작 도면 146001~146007과 입고·BOM·설계 List 대조 보고서
-- [ ] 입고 DB 정정 여부 결정(Check 밸브 형식 42, End 27, Size 5)
+- [x] 입고 DB 74행 정정(Check 밸브 형식 42, End 27, Size 5)
 - [ ] 설계 확인: Ball CL150(List CL600) 66, A105/WCB 16, F91/C12A 4, 형식·Class 상이

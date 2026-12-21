@@ -359,3 +359,5 @@
 - 불일치 162 Tag. 입고 DB만 다른 것(Check 밸브가 Globe 42, End 27, 3"가 4"로 5), 설계 List만 CL600인 Ball 66(도면·입고·BOM CL150), 도면과 설계가 다른 것(A105/WCB 16, F91/C12A 4 등).
 - 도면에서 못 찾은 Tag 582(그중 PL 0562 입고 357, 146001 개정본 필요).
 - 보고서 Raw File/Valve/VALVE_DRAWING_SPEC_REVIEW_20261221.xlsx, 스크립트 scratch/valve_dwg/(ocr, ocr_hi, parse, report).
+- (사용자 지시) 입고 DB 74행을 도면 기준으로 정정(Globe→Check 42, End 27, Size 4"→3" 5). 백업 scratch/BACKUP_receiving_valve_dwg_spec_20261221.xlsx, 스크립트 scratch/fix_valve_dwg_spec_20261221.py. B1/B2-MV-34318은 End만 RF로 정정, Class(도면 CL150 / DB·BOM CL600)는 설계 확인 대기.
+- List만 CL600인 Ball 66개는 원본 PL 0474도 150#로 확인. 설계 List 정정 대상.
