@@ -338,3 +338,8 @@
 - PGU-DE-0572 Tag & Name Plate 1→36 EA 정정(원본 기준). 명판에는 Tag 번호가 없음. Tag 교체 후보는 BOM 미입고 1" LO Ball Valve 18개와 0474 1" SPARE 53개(사용자 지정 대기). 확인 대기. 0586 TAG PLATE 66 EA(DB 1), 다른 Valve PL의 부속 수량 차이.
 - Valve PL 수량 대조 정정. 누락 SPARE 42건(0191 1, 0390 9, 0454 10, 0540 22) 추가, 0536 부속 29행 수량, 0586 명판 66 EA·Valve 8개 CL150 RF(BOM 포함). 0562는 명판 Tag를 SPARE에 붙인 문서라 유지(Valve 행이 원본보다 13 많음, 확인 대기). 검토 Excel에 Retag Check 시트 추가. 백업 scratch/BACKUP_valve_pl_diff_20261219.xlsx.
 - 최적화·재검증(2026-12-19). 무결성(중복 id·Tag, 수량 0, 필수값) 0건, 전 화면 JS 오류 0건(favicon 404만). 미입고 Valve 20건은 LO Ball 18 + B1/B2-MV-32491 Globe 2(Retag Check에 추가). 코드 변경 없음.
+
+## 2026-12-21 LO 1" Ball Valve Retag
+- BOM CL600 18개(B1-MV-52451~453·465~468, B2-MV-52454~456·465~468·561~564)를 CL150으로 정정. 근거는 ISO 18장의 상대 플랜지 CL150 SWRF. P&ID(CCP-PW-B052-PR-007 C01E)에는 압력 등급 표기를 찾지 못함.
+- PGU-DE-0474 1" CL150 SPARE 18개에 위 Tag 배정. Ball Shortage 18→0, Spare 67→49. 현장에서 SPARE 명판 150# 확인 필요.
+- 검토 파일 Retag Check에 18건 `CL150 확정` 기록, Globe 2건(B1/B2-MV-32491)만 남음. 백업 scratch/BACKUP_retag_lo_ball_20261221.xlsx, 스크립트 scratch/retag_lo_ball_cl150_20261221.py.
