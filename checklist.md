@@ -175,3 +175,15 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [ ] B1/B2-MV-32491 Globe(CL600, SW) 미입고 — PL 누락 여부·납품 예정 확인
 - [x] 2026-12-21 32490 명판을 B1/B2-MV-32491로 배정(위 Globe 미입고 항목 종결)
 - [ ] 0562 밸브 본체 실물 수량 확인(원본 344 / DB 359)
+
+## 2026-12-21 최종 Valve List
+- [x] 삭제 Tag Remark "Deleted" 기입
+- [x] Spare 전용 확인
+- [x] Valve List vs PL 종합 보고서
+- [ ] 설계 확인: Ball 1"·2" Rating, 목록 외 입고 Tag 6개
+- [ ] DB 확인: NV Type, 1500# Globe 6건
+
+## 2026-12-21 Valve 도면 규격 대조
+- [x] 제작 도면 146001~146007과 입고·BOM·설계 List 대조 보고서
+- [ ] 입고 DB 정정 여부 결정(Check 밸브 형식 42, End 27, Size 5)
+- [ ] 설계 확인: Ball CL150(List CL600) 66, A105/WCB 16, F91/C12A 4, 형식·Class 상이

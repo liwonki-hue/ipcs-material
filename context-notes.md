@@ -347,3 +347,15 @@
 - finish(2026-12-21): 앱 코드 변경 없음, 문법 검사 통과(테스트 없음), 무결성 확인(중복 id·오늘 배정 Tag 중복 0, 미입고 Valve BOM 0건), push.
 - Ball Valve 도면 재확인(146003·146006): BOM 189 전부 입고. 146003 1" 150# 109 = Tag 56 + SPARE 53이고 LO 18개 Tag는 도면에 없음. 사용자 결정(2026-12-21): 지정 SPARE 18개를 설치용으로 쓰는 배정을 유지(1" 예비 35).
 - finish(2026-12-21, 2차): 앱 코드·DB 추가 변경 없음, 문법 검사·무결성 확인 후 push.
+
+## 2026-12-21 설계 최종 Valve List 대조
+- 기준은 CCP-W-B000-PI-SPC-0003_C01_20261103의 VALVELIST_BOP 시트(개정 2026-10-13까지). (2) 시트는 구판, RUSSIAN 시트는 미갱신.
+- 삭제 = 빨간 취소선 행 130개. REMARKS(AH)에 Deleted 기입(셀 XML만 수정). 백업 scratch/BACKUP_ValveList_C01_20261103_before_deleted.xlsx.
+- SPARE 활용 576건: 0562 명판+Spare 본체 296, 당사 지정 20, Tag 본체 입고 219, 미입고 41.
+- 보고서 Raw File/Valve/VALVE_FINAL_LIST_vs_PL_Report_20261221.xlsx. DB는 조회만 했고 변경 없음.
+
+## 2026-12-21 Valve 제작 도면 규격 대조
+- ipcs-drawing valve_master의 수동 밸브 도면 146001~146007 GA 페이지를 OCR해 Tag별 규격표(2,294 Tag)를 만들고 입고·BOM·설계 List와 대조. DB·원본 파일 변경 없음.
+- 불일치 162 Tag. 입고 DB만 다른 것(Check 밸브가 Globe 42, End 27, 3"가 4"로 5), 설계 List만 CL600인 Ball 66(도면·입고·BOM CL150), 도면과 설계가 다른 것(A105/WCB 16, F91/C12A 4 등).
+- 도면에서 못 찾은 Tag 582(그중 PL 0562 입고 357, 146001 개정본 필요).
+- 보고서 Raw File/Valve/VALVE_DRAWING_SPEC_REVIEW_20261221.xlsx, 스크립트 scratch/valve_dwg/(ocr, ocr_hi, parse, report).
