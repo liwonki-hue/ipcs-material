@@ -448,3 +448,4 @@ ipcs-control의 "공정 관리 관점 개선"과 같은 형식(1절 로직 높�
 - Support BOM 6,172행은 Tag는 PL에 있는데 Part No가 맞지 않음 — 확인 필요.
 - Valve BOM이나 검토 파일이 갱신되면 `iso_check`를 다시 반영한다.
 - (2026-12-21) LO 1" Ball Valve 18개는 ISO 플랜지 근거로 CL150 확정, 0474 SPARE에 Tag 배정. Retag Check는 Globe 2건(B1/B2-MV-32491)만 남음.
+- (2026-12-21) Globe B1/B2-MV-32491은 0562의 32490 명판(번호 오기 추정)을 배정. Retag Check 20건 모두 처리.

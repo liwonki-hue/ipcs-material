@@ -173,3 +173,5 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] 2026-12-21 LO 1" Ball Valve 18개 BOM CL150 정정, 0474 SPARE에 Tag 배정
 - [ ] 배정한 SPARE 18개의 명판 150# 현장 확인
 - [ ] B1/B2-MV-32491 Globe(CL600, SW) 미입고 — PL 누락 여부·납품 예정 확인
+- [x] 2026-12-21 32490 명판을 B1/B2-MV-32491로 배정(위 Globe 미입고 항목 종결)
+- [ ] 0562 밸브 본체 실물 수량 확인(원본 344 / DB 359)

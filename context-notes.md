@@ -343,3 +343,4 @@
 - BOM CL600 18개(B1-MV-52451~453·465~468, B2-MV-52454~456·465~468·561~564)를 CL150으로 정정. 근거는 ISO 18장의 상대 플랜지 CL150 SWRF. P&ID(CCP-PW-B052-PR-007 C01E)에는 압력 등급 표기를 찾지 못함.
 - PGU-DE-0474 1" CL150 SPARE 18개에 위 Tag 배정. Ball Shortage 18→0, Spare 67→49. 현장에서 SPARE 명판 150# 확인 필요.
 - 검토 파일 Retag Check에 18건 `CL150 확정` 기록, Globe 2건(B1/B2-MV-32491)만 남음. 백업 scratch/BACKUP_retag_lo_ball_20261221.xlsx, 스크립트 scratch/retag_lo_ball_cl150_20261221.py.
+- 32490 명판(PGU-DE-0562)을 B1/B2-MV-32491로 배정(사용자 지시). 입고 2행 추가, Remark에 명판 번호 기록. 0562 Valve DB 359행(원본 본체 344) — 실물 확인 필요. 백업 scratch/BACKUP_VALVE_REVIEW_PL_20261221_32491.xlsx, 스크립트 scratch/assign_32491_20261221.py.
