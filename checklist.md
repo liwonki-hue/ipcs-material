@@ -189,3 +189,5 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] 단조 변경 승인 반영(28 Tag, 입고 DB·BOM·PL 0391·설계 List)
 - [x] Ball CL150(List CL600) 66 제외(설계 List 별도 변경 예정)
 - [ ] 설계 확인: 형식·Class 상이 6
+- [x] 보고서에 Summary·설계 확인 시트 추가
+- [ ] 사용자 최종 검증 후 DB 업데이트
