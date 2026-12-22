@@ -1,7 +1,7 @@
 /* global Chart */
 // Supabase 설정
-const SUPABASE_URL = 'https://qlcvatdgvvuoflsxhjfq.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_C7jzN4-47QdKv72THhVhGA_pPIUJSct';
+const SUPABASE_URL = 'https://xgciguxqufueiyksjwvq.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_gYCbMSjL4HKPlGaBkCFgTw_tmPNFob7';
 // 조회(GET/HEAD) 공용 재시도: 500(anon 3초 시간 초과)·게이트웨이 오류·네트워크 끊김이면 1초·3초 쉬고 다시 보냄.
 // 바로 다시 보내면 느려진 DB에 같은 조회가 겹침. 20초 넘게 응답이 없으면 끊음(화면이 Loading에 멈추지 않도록). 저장 요청은 재시도 안 함
 async function _fetchRetry(input, init = {}) {
