@@ -1772,7 +1772,7 @@ const TAG_STOCK_TABS = {
                   filters: ['item', 'matl', 'size', 'rating', 'conn', 'system'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport,
                   chain: ['Doc', 'Pkg', 'Status', 'Item', 'Size', 'Matl', 'Rating', 'Conn', 'Short', 'System'] },
     support:    { key: 'stockSupport',    cols: 17, file: 'Support',    load: _loadSupportStockRows,
-                  filters: ['item', 'matl', 'size', 'system', 'iso', 'tag'], chain: ['Doc', 'Pkg', 'Status', 'Tag', 'Item', 'Size', 'Matl', 'Short', 'System', 'Iso'],
+                  filters: ['item', 'matl', 'size', 'system'], chain: ['Doc', 'Pkg', 'Status', 'Item', 'Size', 'Matl', 'Short', 'System'],
                   rowHtml: r => `<tr>
             <td style="text-align:center;font-weight:600;">${esc(r.tag)}</td>
             <td style="text-align:center;">${esc(r.partNo)}</td>
