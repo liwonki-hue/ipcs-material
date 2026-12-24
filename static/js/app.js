@@ -3107,7 +3107,7 @@ function _applyBomTabFilters(q) {
 async function renderBomTable() {
     let tbody = document.querySelector('#bomTable tbody');
     if(!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
     const applyFilters = _applyBomTabFilters;
 
@@ -3126,7 +3126,7 @@ async function renderBomTable() {
 
     const [dataRes, countRes] = await Promise.all([dataQ, countQ]);
     if (dataRes.error) {
-        tbody.innerHTML = `<tr><td colspan="14" style="color:red;text-align:center;">Error: ${dataRes.error.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13" style="color:red;text-align:center;">Error: ${dataRes.error.message}</td></tr>`;
         return;
     }
 
@@ -3172,7 +3172,6 @@ async function renderBomTable() {
         const codeDisplay = b.mat_code || b.tag || '-';
         return `<tr>
             <td style="text-align:center;white-space:nowrap;"><span class="status-badge ${badgeClass}">${codeDisplay}</span></td>
-            <td style="text-align:center;white-space:nowrap;">${b.category || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${b.iso_dwg_no || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${b.line_no || '-'}</td>
@@ -3642,19 +3641,18 @@ async function _fetchBomSpoolRows({ page = 1, forExport = false } = {}) {
 async function renderBomSpoolTable() {
     const tbody = document.querySelector('#bomSpoolTable tbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
     let rows, count;
     try {
         ({ rows, count } = await _fetchBomSpoolRows({ page: currentBomSpoolPage }));
     } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="13" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="12" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
         return;
     }
 
     tbody.innerHTML = rows.map(b => `<tr>
         <td style="text-align:center;font-weight:600;white-space:nowrap;">${b.tag_no || '-'}</td>
-        <td style="text-align:center;white-space:nowrap;">Spool</td>
         <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.iso_dwg_no || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.line_no || '-'}</td>
@@ -3666,7 +3664,7 @@ async function renderBomSpoolTable() {
         <td style="text-align:center;white-space:nowrap;">${window.connType(null, b.description)}</td>
         <td style="text-align:center;white-space:nowrap;">${b.uom || 'EA'}</td>
         <td style="text-align:center;white-space:nowrap;">${_qty(parseFloat(b.qty || 0))}</td>
-    </tr>`).join('') || '<tr><td colspan="13" style="text-align:center;color:#888;">No Spool BOM items found.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="12" style="text-align:center;color:#888;">No Spool BOM items found.</td></tr>';
 
     _setRecvCount('bomSpoolCountLabel', count);
     const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
@@ -3815,18 +3813,17 @@ async function _fetchBomSupportRows({ page = 1, forExport = false } = {}) {
 async function renderBomSupportTable() {
     const tbody = document.querySelector('#bomSupportTable tbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
     let rows, count;
     try {
         ({ rows, count } = await _fetchBomSupportRows({ page: currentBomSupportPage }));
     } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="11" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
         return;
     }
 
     tbody.innerHTML = rows.map(b => `<tr>
-        <td style="text-align:center;white-space:nowrap;">Support</td>
         <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
         <td style="text-align:center;white-space:nowrap;" title="${b.iso_dwg_no || ''}">${b.iso_dwg_no || '-'}</td>
         <td style="text-align:center;font-weight:600;white-space:nowrap;">${b.support_tag || '-'}</td>
@@ -3837,7 +3834,7 @@ async function renderBomSupportTable() {
         <td style="text-align:center;white-space:nowrap;">${window.connType(null, b.size_or_type)}</td>
         <td style="text-align:center;white-space:nowrap;">${_qty(parseFloat(b.qty || 0))}</td>
         <td style="text-align:center;white-space:nowrap;">${b.package_no || '-'}</td>
-    </tr>`).join('') || '<tr><td colspan="11" style="text-align:center;color:#888;">No Support BOM items found.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="10" style="text-align:center;color:#888;">No Support BOM items found.</td></tr>';
 
     _setRecvCount('bomSupportCountLabel', count);
     const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
