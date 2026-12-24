@@ -1766,13 +1766,13 @@ const _valveSpecExport = r => ({
 
 const TAG_STOCK_TABS = {
     valve:      { key: 'stockValve',      cols: 18, file: 'Valve',      load: () => _loadValveSpecStockRows('Valve'),
-                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport,
-                  chain: ['Doc', 'Pkg', 'Status', 'Item', 'Size', 'Matl', 'Rating', 'Conn', 'Short', 'System'] },  // 화면의 필터 순서
+                  filters: ['item', 'matl', 'mat2', 'size', 'rating', 'conn', 'system'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport,
+                  chain: ['System', 'Doc', 'Pkg', 'Item', 'Size', 'Matl', 'Mat2', 'Rating', 'Conn', 'Status', 'Short'] },  // 화면의 필터 순서
     speciality: { key: 'stockSpeciality', cols: 18, file: 'Speciality', load: () => _loadValveSpecStockRows('Speciality'),
-                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport,
-                  chain: ['Doc', 'Pkg', 'Status', 'Item', 'Size', 'Matl', 'Rating', 'Conn', 'Short', 'System'] },
+                  filters: ['item', 'matl', 'mat2', 'size', 'rating', 'conn', 'system'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport,
+                  chain: ['System', 'Doc', 'Pkg', 'Item', 'Size', 'Matl', 'Mat2', 'Rating', 'Conn', 'Status', 'Short'] },
     support:    { key: 'stockSupport',    cols: 17, file: 'Support',    load: _loadSupportStockRows,
-                  filters: ['item', 'matl', 'size', 'system'], chain: ['Doc', 'Pkg', 'Status', 'Item', 'Size', 'Matl', 'Short', 'System'],
+                  filters: ['item', 'matl', 'size', 'system'], chain: ['System', 'Doc', 'Pkg', 'Item', 'Size', 'Matl', 'Status', 'Short'],
                   rowHtml: r => `<tr>
             <td style="text-align:center;font-weight:600;">${esc(r.tag)}</td>
             <td style="text-align:center;">${esc(r.partNo)}</td>
@@ -1825,7 +1825,7 @@ const TAG_STOCK_TABS = {
 // 필드 → [요소 id 조각, All 옵션 문구]  (예: stockValve + Matl + Filter)
 const TAG_FILTER_META = {
     cat: ['Cat', 'All Categories'], item: ['Item', 'All Items'], matl: ['Matl', 'All Materials'], size: ['Size', 'All Sizes'],
-    rating: ['Rating', 'All Ratings'], system: ['System', 'All Systems'], conn: ['Conn', 'All Conn. Types'], iso: ['Iso', 'All ISO Drawings'], tag: ['Tag', 'All Tags'],
+    mat2: ['Mat2', 'All Mat 2'], rating: ['Rating', 'All Ratings'], system: ['System', 'All Systems'], conn: ['Conn', 'All Conn. Types'], iso: ['Iso', 'All ISO Drawings'], tag: ['Tag', 'All Tags'],
 };
 
 // 필터 드롭다운 옵션은 첫 로드 성공 후 1회 채움(실패 시 다음 진입에서 재시도)
@@ -1841,7 +1841,7 @@ function _fillTagStockFilters(tab, rows) {
     const recv = rows.flatMap(r => r.recv);
     fill(key + 'DocFilter', uniq(recv.map(x => x.doc)), 'All DOCs');
     fill(key + 'PkgFilter', uniq(recv.map(x => x.pkg)), 'All PKGs');
-    filters.forEach(f => fill(key + TAG_FILTER_META[f][0] + 'Filter', uniq(rows.map(r => r[f])), TAG_FILTER_META[f][1],
+    filters.forEach(f => fill(key + TAG_FILTER_META[f][0] + 'Filter', uniq(rows.map(r => r[f])), f === 'matl' && (tab === 'valve' || tab === 'speciality') ? 'All Mat 1' : TAG_FILTER_META[f][1],
         f === 'item' && (tab === 'valve' || tab === 'spare') ? _valveItemLabel : undefined));
     if (TAG_STOCK_TABS[tab].chain) _bindTagChain(tab, rows);
     _tagStockFilled[tab] = true;
