@@ -382,3 +382,8 @@
 ## 2026-12-24 화면 수정 (Material Status·Receiving·BOM)
 - Material Status Valve/Speciality/Support: Tag·ISO Drawing 드롭다운 삭제, Search에서 Tag·ISO 부분 일치. 필터 순서 System → PKG … Status → Shortage/Surplus. Valve/Speciality Material을 Mat 1·Mat 2로 분리.
 - Receiving Valve/Speciality/Spare, BOM 메인·Spool·Support 표 제목 옆에 "(N items)"(필터 적용 후 행 수) 표시. BOM 탭 표의 Category 열 삭제(탭이 이미 카테고리별).
+
+## 2026-12-25 32490 명판 재배정
+- (사용자 지시) PL 0562의 32490 명판을 B1/B2-MV-32490에 다시 배정. 12-21에 32491로 넣은 입고 2행(id 15898, 15899)의 tag·parent_tag를 32490으로 바꾸고 Remark 삭제. 최신 Valve List에 32490(CCW SUPPLY HDR TO ST LO COOLER #B DRAIN)과 32491(ST COOLER #A TO CCW RETURN HDR DRAIN)이 별개 밸브로 있어 "번호 오기" 전제를 폐기.
+- 영향: DB BOM에 있는 B1/B2-MV-32491은 미입고(앱 Valve Shortage +2), 32490은 BOM에 없는 Tag라 앱 Valve 화면에는 안 보임. 엑셀 최종 정리에서는 32491을 GLOBE 1" Spare로 대체(Tag Plate 필요), 미입고·대체·추가 구매 수는 그대로(52/43/9).
+- 백업 scratch/BACKUP_receiving_32491_before_reassign_20261225.csv, 스크립트 scratch/reassign_32490_20261225.py. 12-21 도면 대조 보고서(VALVE_DRAWING_SPEC_REVIEW_20261221)의 32491 표기는 당시 기록이라 그대로 둠.
