@@ -3965,6 +3965,7 @@ async function _renderRecvCore(cfg) {
     const hideMatCode = !!cfg.hideMatCode;
 
     const { data, masterMap, mat12Map, splitMat } = await _computeRecvCoreData(cfg);
+    _setRecvCount(cfg.countId, data.length);
 
     const page = cfg.getPage();
     const rows = data.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(r => {
@@ -4170,6 +4171,12 @@ function _filterValveSpareRows(cfg) {
     }).sort((a, b) => a.docNo.localeCompare(b.docNo) || a.plNo.localeCompare(b.plNo));
 }
 
+// Receiving 표 제목 옆의 "(N items)" — 필터 적용 후 행 수 (Material Status와 동일 형식)
+function _setRecvCount(id, n) {
+    const label = id && document.getElementById(id);
+    if (label) label.textContent = `(${n.toLocaleString()} items)`;
+}
+
 // Valve/Spare Receiving 테이블 공용 렌더러 — 컬럼 레이아웃이 동일하고 행 predicate·TAG 컬럼
 // 표시만 다름(id는 idPrefix로 일괄 유도, val*/spr* 네이밍이 서로 대응됨)
 function _renderValveSpareCore(cfg) {
@@ -4177,6 +4184,7 @@ function _renderValveSpareCore(cfg) {
     if (!tbody) return;
 
     const data = _filterValveSpareRows(cfg);
+    _setRecvCount(cfg.countId, data.length);
     const page = cfg.getPage();
     const rows = data.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(r => {
         const item = r.item || window.extractItemFromDesc(r.valveType);
@@ -4205,7 +4213,7 @@ function _renderValveSpareCore(cfg) {
 
 // Valve/Spare 화면 렌더러·Export가 공유하는 설정 (필터 id 접두사, 행 predicate, TAG 컬럼 표시)
 const VALVE_CFG = {
-    tableId: 'valTable', idPrefix: 'val',
+    tableId: 'valTable', idPrefix: 'val', countId: 'valCountLabel',
     rowFilter: r => r.category === 'Valve' && !isSpareBodyRow(r) && !isAccessoryRow(r), // Spare 본체/부속 자재는 각자의 탭에서 관리
     includeTagInSearch: true,
     tagCell: r => (r.tag && r.tag !== '-' ? r.tag : '-'),
@@ -4213,7 +4221,7 @@ const VALVE_CFG = {
     paginationId: 'valPagination', goPageFn: '_valGoPage'
 };
 const SPARE_CFG = {
-    tableId: 'sprTable', idPrefix: 'spr',
+    tableId: 'sprTable', idPrefix: 'spr', countId: 'sprCountLabel',
     rowFilter: r => isSpareBodyRow(r),
     includeTagInSearch: false,
     tagCell: () => 'Spare',
@@ -4297,7 +4305,7 @@ function renderTagValveTable() {
 
 function renderTagSpecialityTable() {
     _renderRecvCore({
-        tableId: 'splTable', searchId: 'splItemSearch',
+        tableId: 'splTable', countId: 'splCountLabel', searchId: 'splItemSearch',
         docId: 'splDocFilter', pkgId: 'splPkgFilter', statusId: 'splStatusFilter',
         itemId: 'splItemFilter', sizeId: 'splSizeFilter',
         forcedCats: ['Speciality'],
