@@ -1628,7 +1628,7 @@ async function _loadValveSpecStockRows(cat) {
             matl: b.mat1 || '-', mat2: b.mat2 || '-', size: size || '-', rating: rating || '-', conn: window.connType(null, desc),
             bom: parseFloat(b.qty) || 0, recv: recvByTag[b.tag] || [],
             isoCheck: isoCheck[b.tag], noPl: !plTags.has(b.tag),
-            text: `${b.tag || ''} ${desc || ''}`.toUpperCase(),
+            text: `${b.tag || ''} ${b.iso_dwg_no || ''} ${desc || ''}`.toUpperCase(),
         };
     });
 }
@@ -1766,11 +1766,11 @@ const _valveSpecExport = r => ({
 
 const TAG_STOCK_TABS = {
     valve:      { key: 'stockValve',      cols: 18, file: 'Valve',      load: () => _loadValveSpecStockRows('Valve'),
-                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport,
-                  chain: ['Doc', 'Pkg', 'Status', 'Tag', 'Item', 'Size', 'Matl', 'Rating', 'Conn', 'Short', 'System', 'Iso'] },  // 화면의 필터 순서
+                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport,
+                  chain: ['Doc', 'Pkg', 'Status', 'Item', 'Size', 'Matl', 'Rating', 'Conn', 'Short', 'System'] },  // 화면의 필터 순서
     speciality: { key: 'stockSpeciality', cols: 18, file: 'Speciality', load: () => _loadValveSpecStockRows('Speciality'),
-                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system', 'iso', 'tag'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport,
-                  chain: ['Doc', 'Pkg', 'Status', 'Tag', 'Item', 'Size', 'Matl', 'Rating', 'Conn', 'Short', 'System', 'Iso'] },
+                  filters: ['item', 'matl', 'size', 'rating', 'conn', 'system'], rowHtml: _valveSpecRowHtml, exportRow: _valveSpecExport,
+                  chain: ['Doc', 'Pkg', 'Status', 'Item', 'Size', 'Matl', 'Rating', 'Conn', 'Short', 'System'] },
     support:    { key: 'stockSupport',    cols: 17, file: 'Support',    load: _loadSupportStockRows,
                   filters: ['item', 'matl', 'size', 'system', 'iso', 'tag'], chain: ['Doc', 'Pkg', 'Status', 'Tag', 'Item', 'Size', 'Matl', 'Short', 'System', 'Iso'],
                   rowHtml: r => `<tr>
