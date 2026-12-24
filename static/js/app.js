@@ -1825,7 +1825,7 @@ const TAG_STOCK_TABS = {
 // 필드 → [요소 id 조각, All 옵션 문구]  (예: stockValve + Matl + Filter)
 const TAG_FILTER_META = {
     cat: ['Cat', 'All Categories'], item: ['Item', 'All Items'], matl: ['Matl', 'All Materials'], size: ['Size', 'All Sizes'],
-    mat2: ['Mat2', 'All Mat 2'], rating: ['Rating', 'All Ratings'], system: ['System', 'All Systems'], conn: ['Conn', 'All Conn. Types'], iso: ['Iso', 'All ISO Drawings'], tag: ['Tag', 'All Tags'],
+    mat2: ['Mat2', 'All Mat 2'], rating: ['Rating', 'All Ratings'], system: ['System', 'All Systems'], conn: ['Conn', 'All Conn. Types'], tag: ['Tag', 'All Tags'],
 };
 
 // 필터 드롭다운 옵션은 첫 로드 성공 후 1회 채움(실패 시 다음 진입에서 재시도)

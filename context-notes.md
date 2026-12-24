@@ -367,3 +367,18 @@
 - 발견: PL 0391 VALVELIST_BOP 시트의 SAMSHIN DEVIATION 열에 A216-WCB=>A105, A217-C12A=>A182-F91, 비고 "단조로제작"이 있음. 도면 146005의 A105/F91 표기는 제작사 단조 변경을 반영한 것으로 보임. 앞의 "도면 표기 오류" 판단은 재검토 필요(실물 각인·MTR, Deviation 승인 여부).
 - (사용자) 단조 변경 승인. 28 Tag(3" Gate 24는 A105, 26101·26439는 F91)를 입고 DB, BOM, PL 0391 Detail PL, 설계 List에 반영. 옛 Tag 35108/35109/35113/35114는 30112/30113/31112/31113. 앞의 "도면 표기 오류" 판단은 폐기.
 - 대조 보고서에 Summary(Type×Size: BOM·입고·Surplus), Summary 상세, 설계 확인 시트 추가(scratch/valve_dwg/summary.py). BOM 2,963 / 입고 3,154 / Surplus 191(Spare 160, BOM에 없는 Tag 31) / 미입고 0. 사용자 최종 검증 후 DB 업데이트 예정. report.py를 다시 돌리면 summary.py도 다시 실행해야 함.
+
+## 2026-12-24 최신 Valve List(CCP-W-B000-PI-SPC-0003 C01) 정리와 BOM·입고 대조
+- 원본 Raw File/Valve/CCP-W-B000-PI-SPC-0003_C01_20261103.xlsx는 변경하지 않음. 결과 엑셀 4개는 Raw File/Valve/에, 재생성 스크립트는 scratch/valve_list_20261224/(build → linefix → diff → status → final 순서, verify2로 원본 대조).
+- 취소선 행: 행 안의 값 있는 셀 절반 넘게 취소선이면 삭제. BOP 134행, RUSSIAN 숨김+취소선 25행. Tag 매칭은 공백·괄호 무시. RUSSIAN 병기 값은 첫 줄(영문)만 사용(둘째 줄은 모두 러시아어로 확인).
+- (사용자) BOP vs RUSSIAN 비교에서 INSTALLATION, REV, P&ID DESCRIPTION, LIMIT SWITCH, VALVE DESCRIPTION, REMARKS, BODY MAT'L 차이는 무시. 남는 차이는 Tag 유무뿐(BOP Only 26, Russian Only 6, 그중 4개는 BOP에서 취소선 삭제된 Tag).
+- 총괄(Master) = BOP 정리본 + Russian Only 6 = 2,761 Tag. (사용자) B2 Tag에 B1 라인 번호가 들어간 324건은 DB BOM 값으로 교정(주황색). B1-MV-27506, B0-MV-46145의 호기 차이 2건은 미교정, 설계 확인 대기.
+- (사용자) MOV/PSV/TCV/PCV/FV/PV/FCV/LCV/TUBE/DE 270개는 특수 밸브로 별도 납품 — Valve 검토 대상에서 제외.
+- DB Valve BOM 2,693(특수 제외) vs Valve List 2,761: Valve List에만 있는 Tag 68(BOM 누락인지 설계 추가인지 미확인), 값 차이는 Line No.뿐(770).
+- 입고(Temporary 제외) 2,709 / 미입고 52. 대체 후보는 BOM·List에 배정 안 된 SPARE(사양 완전 132, 불완전 32는 미사용). 같은 종류·사이즈·재질·등급(플랜지 밸브는 플랜지 등급)·끝단이면 Same spec, 1:1 배정 → 대체 40(설계 승인 필요, 4개는 끝단 확인 필요), 추가 구매 12.
+- 수정 BOM의 SYSTEM: DB 값 우선, 빈 곳은 (Tag 번호 앞 2자리, 라인 코드, P&ID 시스템명)이 95% 이상 한 값일 때만 보완(DB 값으로 검증 99.5%). 255개 보완, 46개 미확정(비움). DB bom.system은 변경 안 함.
+- 변환 오류 점검: 숫자가 텍스트로 저장되던 문제와 원문 이중 공백 축소를 수정해 재생성. 원본·DB와 칸 단위 대조 불일치 0.
+
+## 2026-12-24 화면 수정 (Material Status·Receiving·BOM)
+- Material Status Valve/Speciality/Support: Tag·ISO Drawing 드롭다운 삭제, Search에서 Tag·ISO 부분 일치. 필터 순서 System → PKG … Status → Shortage/Surplus. Valve/Speciality Material을 Mat 1·Mat 2로 분리.
+- Receiving Valve/Speciality/Spare, BOM 메인·Spool·Support 표 제목 옆에 "(N items)"(필터 적용 후 행 수) 표시. BOM 탭 표의 Category 열 삭제(탭이 이미 카테고리별).
