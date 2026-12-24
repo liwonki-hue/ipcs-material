@@ -3188,6 +3188,7 @@ async function renderBomTable() {
         </tr>`;
     }).join('');
 
+    _setRecvCount('bomCountLabel', totalCount);
     const bomTotalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
     renderPagination('bomPagination', currentBomPage, bomTotalPages, '_bomGoPage');
 }
@@ -3667,6 +3668,7 @@ async function renderBomSpoolTable() {
         <td style="text-align:center;white-space:nowrap;">${_qty(parseFloat(b.qty || 0))}</td>
     </tr>`).join('') || '<tr><td colspan="13" style="text-align:center;color:#888;">No Spool BOM items found.</td></tr>';
 
+    _setRecvCount('bomSpoolCountLabel', count);
     const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
     renderPagination('bomSpoolPagination', currentBomSpoolPage, totalPages, '_bomSpoolGoPage');
 }
@@ -3837,6 +3839,7 @@ async function renderBomSupportTable() {
         <td style="text-align:center;white-space:nowrap;">${b.package_no || '-'}</td>
     </tr>`).join('') || '<tr><td colspan="11" style="text-align:center;color:#888;">No Support BOM items found.</td></tr>';
 
+    _setRecvCount('bomSupportCountLabel', count);
     const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
     renderPagination('bomSupportPagination', currentBomSupportPage, totalPages, '_bomSupportGoPage');
 }
@@ -4174,7 +4177,7 @@ function _filterValveSpareRows(cfg) {
 // Receiving 표 제목 옆의 "(N items)" — 필터 적용 후 행 수 (Material Status와 동일 형식)
 function _setRecvCount(id, n) {
     const label = id && document.getElementById(id);
-    if (label) label.textContent = `(${n.toLocaleString()} items)`;
+    if (label && n != null) label.textContent = `(${n.toLocaleString()} items)`;
 }
 
 // Valve/Spare Receiving 테이블 공용 렌더러 — 컬럼 레이아웃이 동일하고 행 predicate·TAG 컬럼
