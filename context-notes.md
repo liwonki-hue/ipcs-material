@@ -388,3 +388,11 @@
 - 영향: DB BOM에 있는 B1/B2-MV-32491은 미입고(앱 Valve Shortage +2), 32490은 BOM에 없는 Tag라 앱 Valve 화면에는 안 보임. 엑셀 최종 정리에서는 32491을 GLOBE 1" Spare로 대체(Tag Plate 필요), 미입고·대체·추가 구매 수는 그대로(52/43/9).
 - 백업 scratch/BACKUP_receiving_32491_before_reassign_20261225.csv, 스크립트 scratch/reassign_32490_20261225.py. 12-21 도면 대조 보고서(VALVE_DRAWING_SPEC_REVIEW_20261221)의 32491 표기는 당시 기록이라 그대로 둠.
 - (사용자 지시) B1/B2-MV-32490을 Valve BOM에 추가(2,963→2,965). Valve List RUSSIAN 시트 값(CCW, `1"-WD-B1/B2-32/490-GB1-PP`, GLOBE VALVE, A105, DN 25, CL600, SW). 32/490 라인 ISO는 ipcs-drawing·Joint Master 모두 없음 → iso_dwg_no 비움, iso_check=R. 입고(0562)와 Tag 매칭 확인. 스크립트 scratch/add_bom_32490_20261225.py, 등록 규칙 문서에 재적용 항목 추가. 엑셀 재생성: 당초 BOM 2,695, Valve List에만 있는 Tag 66, 나머지 숫자 동일.
+
+## 2026-12-25 Valve 신규 BOM 확정 작업 (엑셀만, DB 미반영)
+- 사용자 지시: 새 BOM 셋팅 중에는 기존 DB BOM·등록 규칙을 적용하지 않음. 32490 정리로 바꿨던 DB(BOM 삭제·0562 입고 재배정)는 백업으로 복구(scratch/restore_32490_32495_20261225.py), 관련 문서 커밋은 revert.
+- master 파일 `Raw File/Valve/BOP_BOM_vs_Verification_20261225.xlsx` — 사용자가 Summary 시트를 지우고 BOP 시트 열을 재배치함. Compare는 make_live.py로 만든 수식(시트별 6,000행까지, B열 Tag 연속 입력 필요). 수정은 이 파일에서 직접 하고 Excel COM으로 재계산·검증.
+- 스크립트 scratch/valve_bom_3d_20261225/: 현재 쓰는 것은 make_live·apply_ver_line·fix_ver_size·fix_29510_type·fix_last3·excel_32490_35161·delete_russian_only·add_speciality_sheet·format_fix·size21_*·query. build.py·verify_list.py·compare_verify.py는 사용자가 지운 중간 파일(BOP_BOM_vs_3D*, Verification_Valve_List_20261225.xlsx)을 쓰거나 읽으므로 다시 실행하지 말 것.
+- ISO Review 파일의 Valve Size 칸은 Line size가 적힌 경우가 많아 신뢰 낮음(21건 중 15건 오류). ISO PDF 공개 링크는 scratch/iso_ocr/todo.json, OCR 색인은 scratch/iso_ocr/json.
+- 주의: openpyxl로 다른 파일의 셀 `_style`을 복사하면 저장 중 실패하고 파일이 깨짐(1회 발생, 백업으로 복구). 저장은 임시 파일에 먼저 한 뒤 교체.
+- 백업: Raw File/Backup/BOP_BOM_vs_Verification_20261225_before_*.xlsx(단계별).

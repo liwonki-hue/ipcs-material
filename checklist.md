@@ -191,3 +191,15 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [ ] 설계 확인: 형식·Class 상이 6
 - [x] 보고서에 Summary·설계 확인 시트 추가
 - [ ] 사용자 최종 검증 후 DB 업데이트
+
+
+## 2026-12-25 Valve 신규 BOM 확정 (진행 중)
+- [x] BOP Valve List vs 3D Model 대조, ISO Review N 대조
+- [x] Verification Valve List 작성(ISO Review - N + 3D only, MV/NV만, Steam Blowing 제외)
+- [x] BOP BOM vs Verification 통합 파일, Compare 수식 자동 갱신
+- [x] Size·Type 차이 21건 ISO 도면 확인 → 차이 0
+- [x] 32490(옛 번호)·RUSSIAN only FO 4개 BOP BOM에서 삭제
+- [x] Speciality 시트 추가, 산출 엑셀 서식 점검(맑은 고딕 10·가운데)
+- [ ] 설계 질의 회신(삭제 후보 241) 반영
+- [ ] 추가 후보 87 처리 방향 결정
+- [ ] BOM 확정 후 DB 반영
