@@ -222,7 +222,26 @@ BOM 화면에서 Material 정보가 MAT1(재질 등급)/MAT2(실제 규격)로 �
 - [ ] 원본 Excel의 ISO Drawing No. 공란 471행 처리 방침 확인 (원본 재확인 필요한 건인지, 무시 가능한 건인지) — Piping&Fitting 쪽 이슈, 이번 GSKT/STB 작업과 별개
 - [ ] `Raw File/PMC_Class_Mapping_Request.xlsx` — FK1/GL1/FM1은 사용자 확답으로 이미 해소(FK1=CL300, FM1=CL150, GL1=GM1 오타로 CL150) — 파일 자체는 정리/삭제 검토 가능
 
-### 관련 메모리
+### 12. Valve 신규 BOM 확정 (진행 중, 2026-12-25 시작)
+
+새 자료만으로 Permanent Valve BOM을 다시 확정한다. 기존 DB BOM(`public.bom`)·등록 규칙 문서의 보정 규칙은 적용하지 않고, DB 반영은 BOM 확정 후에 한다(사용자 지시).
+
+- 원본(master): `Raw File/Valve/BOP_BOM_vs_Verification_20261225.xlsx`
+  - `BOP BOM (Line Fixed)`: 최신 Valve List(C01) VALVELIST_BOP 기준 BOP BOM, 2,755 Tag(MV/NV). 같은 Tag는 Line No를 Verification 값으로 맞춤(주황).
+  - `Verification Valve List`: ISO Review 파일 Valve 시트(MV/NV)에서 Approval N 삭제 + 3D Model에만 있는 Valve 추가, 2,601 Tag. Tag에 MV/NV가 없는 것(Control Valve 표기·FH·일반명, Steam Blowing 임시 Valve 22)은 `Excluded` 시트.
+  - `Compare`: 수식 기반, 위 두 시트를 고치면 자동 재계산(숨김 `Calc` 시트 필요). 판정은 Size·Type만, Line No는 참고.
+  - `Speciality`: ISO Review 파일 Speciality 시트 사본(참고용, Compare 미연결).
+- 결정 사항: Steam Blowing 임시 Valve 제외(Permanent만), Valve List 번호 변경(옛 32490→32495, 옛 32495→32491)으로 32490 삭제, RUSSIAN 시트에만 있던 FO 4개(B0-MV-46119/46122/46125/46160)는 ISO·3D에 없어 삭제, B0-MV-35151/37174는 ISO·3D Tag 표기 뒤바뀜(BOP 사양 유지), B2-MV-29510~12·B1-MV-12002는 3D Type 오류(GLOBE 적용).
+- 근거 자료: Size/Type 차이 ISO 확인 `Size_Type_Diff_ISO_Check_20261225.xlsx`, 설계 질의 `Design_Query_Valve_Not_in_ISO_3D_20261225.xlsx`.
+
+### 현재 상태 / 다음 할 일 (마지막 갱신: 2026-12-25)
+- [x] Compare 일치 2,514, Size·Type 차이 0
+- [ ] 삭제 후보 241(ISO N·3D 없음 239 + B0-MV-35161/35162) — 설계 질의 회신 대기(Delete면 BOP 시트에서 삭제, Keep이면 Verification에 추가)
+- [ ] 추가 후보 87(3D Model에만 있는 Tag, ISO Review 미등재) — 처리 방향 미정
+- [ ] Speciality를 BOP BOM과 비교할지 결정
+- [ ] BOM 확정 후 DB 반영(이때 기존 등록 규칙과 충돌하는 항목 정리)
+
+## 관련 메모리
 - `project_bom_not_mto_cleanup.md` — 이전 Not-MTO 정리 이력 (이번 작업으로 대체 완료)
 - `project_stb_matcode_redesign.md` — STB matcode 재설계 이슈, 이번 새 Bolt&Gasket 시트의 실측 BoltSize/BoltLength로 재적재하며 사실상 해소됨(B16=ALLOY 포함 전체 4종 마감 라벨 확정)
 - `project_lb_sb_bom_verification.md` — 이번 세션 전체 작업 상세 기록
