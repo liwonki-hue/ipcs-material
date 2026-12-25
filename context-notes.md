@@ -388,3 +388,8 @@
 - 영향: DB BOM에 있는 B1/B2-MV-32491은 미입고(앱 Valve Shortage +2), 32490은 BOM에 없는 Tag라 앱 Valve 화면에는 안 보임. 엑셀 최종 정리에서는 32491을 GLOBE 1" Spare로 대체(Tag Plate 필요), 미입고·대체·추가 구매 수는 그대로(52/43/9).
 - 백업 scratch/BACKUP_receiving_32491_before_reassign_20261225.csv, 스크립트 scratch/reassign_32490_20261225.py. 12-21 도면 대조 보고서(VALVE_DRAWING_SPEC_REVIEW_20261221)의 32491 표기는 당시 기록이라 그대로 둠.
 - (사용자 지시) B1/B2-MV-32490을 Valve BOM에 추가(2,963→2,965). Valve List RUSSIAN 시트 값(CCW, `1"-WD-B1/B2-32/490-GB1-PP`, GLOBE VALVE, A105, DN 25, CL600, SW). 32/490 라인 ISO는 ipcs-drawing·Joint Master 모두 없음 → iso_dwg_no 비움, iso_check=R. 입고(0562)와 Tag 매칭 확인. 스크립트 scratch/add_bom_32490_20261225.py, 등록 규칙 문서에 재적용 항목 추가. 엑셀 재생성: 당초 BOM 2,695, Valve List에만 있는 Tag 66, 나머지 숫자 동일.
+
+## 2026-12-25 32490 옛 번호 정리
+- 최신 Valve List(C01) VALVELIST_BOP의 AJ열(기존 Valve No.)로 번호 변경 확인: 옛 32490→현 32495(LO COOLER #B DRAIN), 옛 32495→현 32491(ST COOLER #A DRAIN). RUSSIAN 시트가 갱신되지 않아 32490이 별개 밸브로 보였던 것 → 12-25 오전 "별개 밸브" 전제와 BOM 추가를 되돌림.
+- (사용자 승인) DB: Valve BOM에서 B1/B2-MV-32490 삭제(2,965→2,963). 입고 재배정 — id 15898·15899(32490 명판)→B1/B2-MV-32495, id 15344·15465(32495 명판)→B1/B2-MV-32491, Remark에 명판 번호. 결과 32491·32495 모두 입고 1:1, 32491 미입고 해소. 백업 scratch/BACKUP_bom_32490_20261225.csv, scratch/BACKUP_receiving_32490_32495_20261225.csv, 스크립트 scratch/renumber_32490_32495_20261225.py.
+- 엑셀: BOP_BOM_vs_Verification 통합 파일 BOP BOM 시트에서 32490 2행 삭제, 설계 질의 파일에 B0-MV-35161/35162 추가(같은 Line ISO DW-043-1에는 B0-MV-35142 Butterfly만 있음).
