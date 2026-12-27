@@ -438,3 +438,6 @@
 - 재생성: scratch/valve_review_20261228/run.sh check | bom. check는 답이 입력돼 있으면 중단됨.
 - (사용자 승인 2026-12-28) 중복 Tag 10건 모두 제안대로 반영(answer_dup.py): Tag 변경 4(B0-52565→B1-52565, B1-24107→34107, B2-36044→36131, B2-40083→40183), 제외 4(B1/B2-35405, B2-42434·42435), 설계 확인으로 이동 2(B2-35401·35402). Confirmed BOM 2,832, Pending Design 238, iso_check R 0. master의 Verification 시트는 그대로 두고 확인 파일의 답으로만 적용됨. 확인 파일을 다시 만들면 이 답이 필요하므로 삭제 금지.
 - (사용자 지시 2026-12-28) Steam Blowing Drain Valve 2" 14건은 PL 0611 공급품 기준으로 확정 → GATE. PL 원본에는 종류·Size 표기가 없고(단조 수동 밸브 600# 이하, ST-BLOWING 15개), C01 2890행 GATE 2" A105 600# SW 15개와 수량이 일치해 GATE로 판단. BOM 14, 공급 15(1개 여유). 1" 4건은 GLOBE 유지(C01 2891행).
+- (사용자 승인 2026-12-28) 설계 List에 없는 30건은 모두 ISO 도면에서 Tag 직접 확인. 이 중 B1/B2-MV-34409·34410·34411·34412·34499는 도면에 BY VENDOR 표기 → By Vendor(확인 파일 답으로 적용).
+- (사용자 승인 2026-12-28) ST-481 도면의 27421~27424는 LS 27011A/B Root Valve로, C01의 27324~27327(입고 완료)과 같은 Valve. master Verification에서 B2 4건 Tag 변경, B1 4건 추가(B1 27421~27424는 ST-422~424의 다른 Valve라 유지). fix_st481.py, 백업 *_before_st481*. 결과 Confirmed BOM 2,826, By Vendor 57, Pending 230. make_check.py는 이제 기존 답을 이어받아 재생성함.
+- 교훈: 시트 3의 "도면에 없음"은 Tag 기준이라, 도면 Tag 오기 때문에 실제로는 도면에 있는 Valve가 더 있을 수 있음(특히 계기 Root Valve).
