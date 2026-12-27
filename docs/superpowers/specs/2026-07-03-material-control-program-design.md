@@ -232,7 +232,7 @@ BOM 화면에서 Material 정보가 MAT1(재질 등급)/MAT2(실제 규격)로 �
   - `Compare`: 수식 기반, 위 두 시트를 고치면 자동 재계산(숨김 `Calc` 시트 필요). 판정은 Size·Type만, Line No는 참고.
   - `Speciality`: ISO Review 파일 Speciality 시트 사본(참고용, Compare 미연결).
   - `Special Valve List`(2026-12-27): ISO Review 파일 Valve 시트의 특수 밸브(MOV/PSV/TCV/PCV/FV/PV/FCV/LCV, HP/LP TBS D-TUBE) 270 − Approval N 3 = 267. 열 구성은 Verification과 같음. C01 Valve List에는 특수 밸브가 없음.
-- 확정 BOM(2026-12-27): `Raw File/Valve/Valve Data/Valve_Confirmed_BOM_20261227.xlsx` = Verification Valve List + Special Valve List(외부 링크 수식, master와 같은 폴더에 둘 것, 숨김 `Link` 시트). master를 고치면 열 때 링크 갱신으로 따라옴. 재생성 `scratch/valve_confirmed_20261227/build_confirmed.py`, 검증 `verify_confirmed.py`.
+- 확정 BOM(2026-12-27): `Raw File/Valve/Report/Fixed BOP Valve List (261026).xlsx`(사용자 지정 폴더·이름) = Verification Valve List + Special Valve List(외부 링크 수식, 숨김 `Link` 시트, Report와 Valve Data 폴더 구조를 유지할 것). master를 고치면 열 때 링크 갱신으로 따라옴. 재생성 `scratch/valve_confirmed_20261227/build_confirmed.py`, 검증 `verify_confirmed.py`.
 - 결정 사항: Steam Blowing 임시 Valve 제외(Permanent만), Valve List 번호 변경(옛 32490→32495, 옛 32495→32491)으로 32490 삭제, RUSSIAN 시트에만 있던 FO 4개(B0-MV-46119/46122/46125/46160)는 ISO·3D에 없어 삭제, B0-MV-35151/37174는 ISO·3D Tag 표기 뒤바뀜(BOP 사양 유지), B2-MV-29510~12·B1-MV-12002는 3D Type 오류(GLOBE 적용).
 - 근거 자료: Size/Type 차이 ISO 확인 `Size_Type_Diff_ISO_Check_20261225.xlsx`, 설계 질의 `Design_Query_Valve_Not_in_ISO_3D_20261225.xlsx`.
 

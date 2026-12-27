@@ -405,3 +405,4 @@
 - 특수 밸브: C01 VALVELIST_BOP에는 MOV/PSV 등이 없음(예전 270은 DB BOM 숫자였음). 새 자료 원칙에 따라 ISO Review 파일 Valve 시트의 특수 밸브 270(262 + HP/LP TBS D-TUBE 8)을 쓰고, Verification과 같은 규칙으로 Approval N 3(B1-MOV-26002, B2-MOV-26001, B2-PSV-32006)은 뺌 → 267. Approval 빈칸 2(B0-MOV-38001/38002, INTEGRA SCOPE)는 Remark에 표시하고 포함. 데이터가 빈 HSB-MOV-00001·LSB-MOV-00002는 제외. TYPE은 Tag 접두어(MOV, PSV…, TUBE).
 - master에 `Special Valve List` 시트를 추가하고(Verification 다음), 확정 BOM `Valve_Confirmed_BOM_20261227.xlsx`는 두 시트를 외부 링크로 이어 붙임(Verification 4,000행·특수 1,000행·합계 5,000행까지). Verification 시트 중간에 빈 Tag 행이 있으면 그 뒤가 밀리므로 행을 연속으로 둘 것. 검증: 값 2,886행 일치, master 닫힌 상태 링크 갱신, master 수정 즉시 반영(저장 안 함) 확인.
 - Excel COM 주의: 한국어 Excel에서 NumberFormat='General'은 실패함. 첫 실행에서 ClearContents가 반영 안 된 적이 있어 저장 후 openpyxl로 다시 확인할 것.
+- (사용자 지시) 확정 BOM을 `Raw File/Valve/Report/Fixed BOP Valve List (261026).xlsx`로 옮김(Excel SaveAs로 링크 경로 재설정, 새 위치에서 링크 갱신·값 2,886행 일치 확인, 이전 파일 삭제). 재생성 시 build_confirmed.py 출력 경로를 이 파일로 줄 것.
