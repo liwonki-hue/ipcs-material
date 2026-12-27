@@ -207,9 +207,11 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [ ] Type·Size 빈칸 11행 사용자 추가 검증
 - [ ] BOM 확정 후 DB 반영
 - [x] (12-28) By Vendor 23 별도 시트, ISO Check 'Review' 결과 → BOM 자동 반영, 검토 PDF 46건
-- [ ] Review 시트 1·2순위 46건 사용자 검토
+- [x] Review 시트 미검증 건 → 도면 직접 확인으로 종결(사용자 검토 불필요)
 - [x] (12-28) Confirmed BOM을 DB bom 형식으로 변경, Valve 정보는 BOP Valve List에서 링크
 - [x] (12-28) 특수 밸브 263 DB 값 반영, C01 Deleted 24건 By Vendor 이동
-- [ ] Valve 정보 없는 60행(MV 38·Drain 18·MOV 4) 자료 확보
+- [x] Valve 정보 없는 60행 → 확인 파일 시트 1·2·4로 이관
 - [x] (12-28) 특수 밸브 Size 9·재질 4 정정, Pending Design 시트 240, 설계 질의 파일 갱신(240+38)
-- [ ] 설계 질의(Design_Query_Valve_20261228.xlsx) 발송·회신 반영
+- [x] 설계 질의 파일 → 확인 파일 시트 3으로 통합
+- [x] (12-28) 확인 사항을 Fixed BOM Check List (261228).xlsx 한 파일로 통합(4개 시트, 답 자동 반영)
+- [ ] 확인 파일 답변(시트 1: 10, 시트 2: 30, 시트 3: 238 설계팀, 시트 4: 5)
