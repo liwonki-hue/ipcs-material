@@ -396,3 +396,12 @@
 - ISO Review 파일의 Valve Size 칸은 Line size가 적힌 경우가 많아 신뢰 낮음(21건 중 15건 오류). ISO PDF 공개 링크는 scratch/iso_ocr/todo.json, OCR 색인은 scratch/iso_ocr/json.
 - 주의: openpyxl로 다른 파일의 셀 `_style`을 복사하면 저장 중 실패하고 파일이 깨짐(1회 발생, 백업으로 복구). 저장은 임시 파일에 먼저 한 뒤 교체.
 - 백업: Raw File/Backup/BOP_BOM_vs_Verification_20261225_before_*.xlsx(단계별).
+
+## 2026-12-27 Verification 갱신 재검토와 확정 Valve BOM 파일
+- master가 `Raw File/Valve/Valve Data/`로 이동됨. 사용자가 Verification 시트를 갱신함(2,601→2,619행). Source·3D LINE 열 삭제, SYSTEM·ISO DRAWING 168건 보완, 열 이름 TYPE·SIZE, Remark 새 값(By Vendor 23, ISO 없음 20, Steam Blowing 18, Tag 명기 오류·ISO 표기 오류 각 1). Steam Blowing 'Drain Valve' 18행(Tag 없음, 같은 이름 반복)을 추가함.
+- Compare 보정: M열(VER SOURCE)은 지워진 Source 열을 가리켜 #REF! → 비우고 숨김. T열은 Verification only 행을 Calc 순번으로 찾게 바꿈(같은 Tag 반복 행이 모두 첫 행을 가리키던 문제). 백업 Raw File/Backup/BOP_BOM_vs_Verification_20261225_before_20261227.xlsx.
+- 결과: 일치 2,512, 차이 2, 삭제 후보 241, 추가 후보 105(이전 87 + Drain Valve 18. By Vendor 23은 BOP에 없음).
+- 확인 필요(데이터는 손대지 않음): B2-MV-343443은 B2-MV-34433 오타로 보임(Line 34/433, BOP에 34433 있음). B1-MV-32/435는 B1-MV-32435와 Line·ISO가 같은 중복 행. B0-MV-35151/37174는 12-25에 BOP 기준으로 맞바꿨던 값이 ISO 값으로 되돌아가 차이 2가 다시 생김. Type·Size 빈칸 11행(B2-MV-30318~25, 42401/02, B1-MV-33401)은 비교 안 됨.
+- 특수 밸브: C01 VALVELIST_BOP에는 MOV/PSV 등이 없음(예전 270은 DB BOM 숫자였음). 새 자료 원칙에 따라 ISO Review 파일 Valve 시트의 특수 밸브 270(262 + HP/LP TBS D-TUBE 8)을 쓰고, Verification과 같은 규칙으로 Approval N 3(B1-MOV-26002, B2-MOV-26001, B2-PSV-32006)은 뺌 → 267. Approval 빈칸 2(B0-MOV-38001/38002, INTEGRA SCOPE)는 Remark에 표시하고 포함. 데이터가 빈 HSB-MOV-00001·LSB-MOV-00002는 제외. TYPE은 Tag 접두어(MOV, PSV…, TUBE).
+- master에 `Special Valve List` 시트를 추가하고(Verification 다음), 확정 BOM `Valve_Confirmed_BOM_20261227.xlsx`는 두 시트를 외부 링크로 이어 붙임(Verification 4,000행·특수 1,000행·합계 5,000행까지). Verification 시트 중간에 빈 Tag 행이 있으면 그 뒤가 밀리므로 행을 연속으로 둘 것. 검증: 값 2,886행 일치, master 닫힌 상태 링크 갱신, master 수정 즉시 반영(저장 안 함) 확인.
+- Excel COM 주의: 한국어 Excel에서 NumberFormat='General'은 실패함. 첫 실행에서 ClearContents가 반영 안 된 적이 있어 저장 후 openpyxl로 다시 확인할 것.

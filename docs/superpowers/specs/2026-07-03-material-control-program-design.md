@@ -226,16 +226,21 @@ BOM 화면에서 Material 정보가 MAT1(재질 등급)/MAT2(실제 규격)로 �
 
 새 자료만으로 Permanent Valve BOM을 다시 확정한다. 기존 DB BOM(`public.bom`)·등록 규칙 문서의 보정 규칙은 적용하지 않고, DB 반영은 BOM 확정 후에 한다(사용자 지시).
 
-- 원본(master): `Raw File/Valve/BOP_BOM_vs_Verification_20261225.xlsx`
+- 원본(master): `Raw File/Valve/Valve Data/BOP_BOM_vs_Verification_20261225.xlsx`(2026-12-27 폴더 이동)
   - `BOP BOM (Line Fixed)`: 최신 Valve List(C01) VALVELIST_BOP 기준 BOP BOM, 2,755 Tag(MV/NV). 같은 Tag는 Line No를 Verification 값으로 맞춤(주황).
   - `Verification Valve List`: ISO Review 파일 Valve 시트(MV/NV)에서 Approval N 삭제 + 3D Model에만 있는 Valve 추가, 2,601 Tag. Tag에 MV/NV가 없는 것(Control Valve 표기·FH·일반명, Steam Blowing 임시 Valve 22)은 `Excluded` 시트.
   - `Compare`: 수식 기반, 위 두 시트를 고치면 자동 재계산(숨김 `Calc` 시트 필요). 판정은 Size·Type만, Line No는 참고.
   - `Speciality`: ISO Review 파일 Speciality 시트 사본(참고용, Compare 미연결).
+  - `Special Valve List`(2026-12-27): ISO Review 파일 Valve 시트의 특수 밸브(MOV/PSV/TCV/PCV/FV/PV/FCV/LCV, HP/LP TBS D-TUBE) 270 − Approval N 3 = 267. 열 구성은 Verification과 같음. C01 Valve List에는 특수 밸브가 없음.
+- 확정 BOM(2026-12-27): `Raw File/Valve/Valve Data/Valve_Confirmed_BOM_20261227.xlsx` = Verification Valve List + Special Valve List(외부 링크 수식, master와 같은 폴더에 둘 것, 숨김 `Link` 시트). master를 고치면 열 때 링크 갱신으로 따라옴. 재생성 `scratch/valve_confirmed_20261227/build_confirmed.py`, 검증 `verify_confirmed.py`.
 - 결정 사항: Steam Blowing 임시 Valve 제외(Permanent만), Valve List 번호 변경(옛 32490→32495, 옛 32495→32491)으로 32490 삭제, RUSSIAN 시트에만 있던 FO 4개(B0-MV-46119/46122/46125/46160)는 ISO·3D에 없어 삭제, B0-MV-35151/37174는 ISO·3D Tag 표기 뒤바뀜(BOP 사양 유지), B2-MV-29510~12·B1-MV-12002는 3D Type 오류(GLOBE 적용).
 - 근거 자료: Size/Type 차이 ISO 확인 `Size_Type_Diff_ISO_Check_20261225.xlsx`, 설계 질의 `Design_Query_Valve_Not_in_ISO_3D_20261225.xlsx`.
 
-### 현재 상태 / 다음 할 일 (마지막 갱신: 2026-12-25)
-- [x] Compare 일치 2,514, Size·Type 차이 0
+### 현재 상태 / 다음 할 일 (마지막 갱신: 2026-12-27)
+- [x] (12-25) Compare 일치 2,514, Size·Type 차이 0
+- [x] (12-27) 사용자가 Verification 시트 갱신(2,619행, Source·3D LINE 열 삭제, SYSTEM·ISO 보완, Drain Valve 18행 추가) → Compare M열 #REF! 정리, 같은 Tag 반복 행 대응. 결과 일치 2,512 / 차이 2(35151·37174, Verification이 ISO 값으로 되돌아감) / 삭제 후보 241 / 추가 후보 105
+- [x] (12-27) 확정 BOM 파일 생성 — Valve 2,619 + 특수 267 = 2,886
+- [ ] (12-27 확인 필요) B2-MV-343443 오타(→B2-MV-34433 추정), B1-MV-32/435 중복(B1-MV-32435와 같은 Line·ISO), 35151/37174 어느 쪽 값이 맞는지, Type·Size 빈칸 11행
 - [ ] 삭제 후보 241(ISO N·3D 없음 239 + B0-MV-35161/35162) — 설계 질의 회신 대기(Delete면 BOP 시트에서 삭제, Keep이면 Verification에 추가)
 - [ ] 추가 후보 87(3D Model에만 있는 Tag, ISO Review 미등재) — 처리 방향 미정
 - [ ] Speciality를 BOP BOM과 비교할지 결정
