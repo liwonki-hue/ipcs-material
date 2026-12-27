@@ -240,7 +240,8 @@ BOM 화면에서 Material 정보가 MAT1(재질 등급)/MAT2(실제 규격)로 �
 - [x] (12-25) Compare 일치 2,514, Size·Type 차이 0
 - [x] (12-27) 사용자가 Verification 시트 갱신(2,619행, Source·3D LINE 열 삭제, SYSTEM·ISO 보완, Drain Valve 18행 추가) → Compare M열 #REF! 정리, 같은 Tag 반복 행 대응. 결과 일치 2,512 / 차이 2(35151·37174, Verification이 ISO 값으로 되돌아감) / 삭제 후보 241 / 추가 후보 105
 - [x] (12-27) 확정 BOM 파일 생성 — Valve 2,619 + 특수 267 = 2,886
-- [ ] (12-27 확인 필요) B2-MV-343443 오타(→B2-MV-34433 추정), B1-MV-32/435 중복(B1-MV-32435와 같은 Line·ISO), 35151/37174 어느 쪽 값이 맞는지, Type·Size 빈칸 11행
+- [x] (12-27 사용자 결정) B2-MV-343443→B2-MV-34433 오타 수정, 중복 행 B1-MV-32/435 삭제, B0-MV-35151/37174는 사용자가 검증한 Verification 값 그대로(Compare 차이 2는 BOP 원본 값과의 차이로 남김). 결과 일치 2,513 / 차이 2 / 삭제 후보 240 / 추가 후보 103, 확정 BOM 2,885(Valve 2,618 + 특수 267)
+- [ ] Type·Size 빈칸 11행(B2-MV-30318~25, B2-MV-42401/42402, B1-MV-33401) — 사용자 추가 검증 예정, 그대로 유지
 - [ ] 삭제 후보 241(ISO N·3D 없음 239 + B0-MV-35161/35162) — 설계 질의 회신 대기(Delete면 BOP 시트에서 삭제, Keep이면 Verification에 추가)
 - [ ] 추가 후보 87(3D Model에만 있는 Tag, ISO Review 미등재) — 처리 방향 미정
 - [ ] Speciality를 BOP BOM과 비교할지 결정

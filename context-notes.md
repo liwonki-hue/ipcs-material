@@ -406,3 +406,6 @@
 - master에 `Special Valve List` 시트를 추가하고(Verification 다음), 확정 BOM `Valve_Confirmed_BOM_20261227.xlsx`는 두 시트를 외부 링크로 이어 붙임(Verification 4,000행·특수 1,000행·합계 5,000행까지). Verification 시트 중간에 빈 Tag 행이 있으면 그 뒤가 밀리므로 행을 연속으로 둘 것. 검증: 값 2,886행 일치, master 닫힌 상태 링크 갱신, master 수정 즉시 반영(저장 안 함) 확인.
 - Excel COM 주의: 한국어 Excel에서 NumberFormat='General'은 실패함. 첫 실행에서 ClearContents가 반영 안 된 적이 있어 저장 후 openpyxl로 다시 확인할 것.
 - (사용자 지시) 확정 BOM을 `Raw File/Valve/Report/Fixed BOP Valve List (261026).xlsx`로 옮김(Excel SaveAs로 링크 경로 재설정, 새 위치에서 링크 갱신·값 2,886행 일치 확인, 이전 파일 삭제). 재생성 시 build_confirmed.py 출력 경로를 이 파일로 줄 것.
+- (사용자 결정 2026-12-27) ① B2-MV-343443→B2-MV-34433 오타 수정 ② 중복 행 B1-MV-32/435(1070행) 삭제 ③ B0-MV-35151/37174는 사용자가 검증한 Verification 값을 그대로 씀(12-25의 'BOP 기준·Tag 뒤바뀜' 판단 폐기, BOP 시트는 원본 값이라 Compare 차이 2는 남음) ④ Type·Size 빈칸 11행은 사용자 추가 검증 예정, 유지. 스크립트 fix_typo_dup.py, 백업 Raw File/Backup/BOP_BOM_vs_Verification_20261225_before_typo_dup_20261227.xlsx.
+- 주의: Verification 행을 지우면 숨김 Calc A·B열 수식이 #REF!·한 칸 밀림이 생김 → 삭제 후 A2:A6001, B3:B6001 수식을 다시 채워야 함(fix_typo_dup.py 참고). NO.는 행 번호로 다시 매김. Report 파일은 링크 갱신 후 저장해야 저장 값도 최신이 됨.
+- 결과: 일치 2,513 / 차이 2 / 삭제 후보 240 / 추가 후보 103. 확정 BOM 2,885(Valve 2,618 + 특수 267), Report 파일 값 일치 확인.

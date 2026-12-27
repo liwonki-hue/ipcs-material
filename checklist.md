@@ -204,5 +204,6 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [ ] 추가 후보 처리 방향 결정(12-27 기준 105)
 - [x] (12-27) Compare 수식 보정(M열 #REF!, Drain Valve 반복 행)
 - [x] (12-27) Special Valve List 시트 267 + 확정 BOM 파일(링크 자동 갱신)
-- [ ] (12-27) B2-MV-343443·B1-MV-32/435·35151/37174·Type/Size 빈칸 11행 확인
+- [x] (12-27) B2-MV-343443 오타 수정, B1-MV-32/435 중복 삭제, 35151/37174 Verification 값 유지
+- [ ] Type·Size 빈칸 11행 사용자 추가 검증
 - [ ] BOM 확정 후 DB 반영
