@@ -415,3 +415,10 @@
 - 발견: B1-NV-31202A도 Line 30/007·ISO B130-BWF-007-2로 31202B와 같은 오기 의심 — OCR이 B131-BWF-007-2(6"-BWF-B1-31/007)에서 'B1MV31202A'(NV→MV 오독)를 읽음. B130-BWF-007-2에는 B1-NV-30202A가 있음. 사용자 확인 전이라 미수정.
 - (사용자 지시 2026-12-27) Valve A등급 6건 + B1-NV-31202A 반영(fix_iso7.py, 주황, 기존 Remark 뒤에 'ISO checked 12-27 (was …)'). 백업 …_before_iso_fix7_20261227.xlsx. 결과 OCR Confirmed 2,632, To Check 202(A 22 전부 특수 밸브, B 180). B1-NV-31202A는 OCR이 NV를 MV로 읽어 정확일치 규칙상 B등급(Not found)으로 남음 — 정상.
 - (12-27) ISO Check 파일에 'B - ISO Not Verified' 시트 추가(iso_check.py가 매번 생성): B등급 중 Not in ISO Review·Approval N·blank 24건(전부 Valve), 도면 PDF 링크와 노란 Check Result 칸.
+
+## 2026-12-28 By Vendor 분리, ISO 검토 결과 자동 반영
+- (사용자 지시) Remark에 'By Vendor'가 있는 23행은 ISO에는 있으나 Vendor 공급이라 BOM에서 제외하고 Fixed BOP Valve List의 'By Vendor' 시트로 분리. Confirmed BOM 2,885→2,862(Valve 2,595 + 특수 267). master Remark 기준 수식이라 표시를 넣고 빼면 자동 이동. 'Vendor Bypass V/V'(MOV 4)는 다른 표현이라 BOM에 유지.
+- (사용자 지시) ISO Check 파일의 'Review' 시트(기존 'B - ISO Not Verified' 대체, 201행: Priority 1=24, 2=22, 3=155) 입력값을 BOM이 외부 링크로 Tag 기준 반영. OK→Remark만, Change→ISO/Line 교체+이전 값 기록, Not on ISO→값 유지+Remark. Size는 자동 반영 안 함. master 값은 바꾸지 않음.
+- 스크립트 scratch/valve_review_20261228/(iso_check·build_confirmed·make_pdf·test_link, 실행 경로는 run.sh). valve_confirmed_20261227의 같은 이름 스크립트는 이제 쓰지 말 것(By Vendor·Review가 사라짐). iso_check 재실행 시 Review 입력값은 보존됨(시험 확인).
+- 주의: BOM 링크 중 master 쪽은 절대 경로로 저장되어 다른 PC에서 갱신 안 될 수 있음 → 회사에서는 ISO Check 파일만 입력해 덮어쓰기. Review 시트 B·K·L·M 열 위치와 파일 이름 변경 금지.
+- 검토용 PDF: Report/Valve ISO Review List (261228).pdf(1·2순위 46건). 백업 Raw File/Backup/*_before_review_link_20261228.xlsx.

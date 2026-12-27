@@ -207,3 +207,5 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] (12-27) B2-MV-343443 오타 수정, B1-MV-32/435 중복 삭제, 35151/37174 Verification 값 유지
 - [ ] Type·Size 빈칸 11행 사용자 추가 검증
 - [ ] BOM 확정 후 DB 반영
+- [x] (12-28) By Vendor 23 별도 시트, ISO Check 'Review' 결과 → BOM 자동 반영, 검토 PDF 46건
+- [ ] Review 시트 1·2순위 46건 사용자 검토
