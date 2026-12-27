@@ -436,3 +436,4 @@
 - 중복 10쌍은 도면에 Valve가 1개뿐이고 입고 Tag가 BOP List Tag와 같음. B2-MV-35401/35402는 CH-401/402 도면의 Tag 오기로 보임(암모니아 라인 SS316은 42401/42402). 사용자 답 전에는 BOM을 바꾸지 않음.
 - MOV-34012/34014 4건은 PGU-DE-0364(T-Type Globe Valve 2")로 입고됨, PL에 재질·등급 없음. Steam Blowing Drain Valve는 C01 2890~2891행(2" GATE 15, 1" GLOBE 7, A105 CL600 SW)과 PL 0611(15개) 근거로 사양을 채우고 2" 종류만 질문.
 - 재생성: scratch/valve_review_20261228/run.sh check | bom. check는 답이 입력돼 있으면 중단됨.
+- (사용자 승인 2026-12-28) 중복 Tag 10건 모두 제안대로 반영(answer_dup.py): Tag 변경 4(B0-52565→B1-52565, B1-24107→34107, B2-36044→36131, B2-40083→40183), 제외 4(B1/B2-35405, B2-42434·42435), 설계 확인으로 이동 2(B2-35401·35402). Confirmed BOM 2,832, Pending Design 238, iso_check R 0. master의 Verification 시트는 그대로 두고 확인 파일의 답으로만 적용됨. 확인 파일을 다시 만들면 이 답이 필요하므로 삭제 금지.
