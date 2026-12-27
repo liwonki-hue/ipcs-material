@@ -244,7 +244,8 @@ BOM 화면에서 Material 정보가 MAT1(재질 등급)/MAT2(실제 규격)로 �
 - [ ] Type·Size 빈칸 11행(B2-MV-30318~25, B2-MV-42401/42402, B1-MV-33401) — 사용자 추가 검증 예정, 그대로 유지
 - [x] (12-27) Compare에서 Tag에 MV/NV가 없는 행(Drain Valve 18) 제외(특수 밸브는 원래 미포함) → 추가 후보 85
 - [x] (12-27) Fixed BOP Valve List vs ISO 검증 대조 `Raw File/Valve/Report/Fixed BOP Valve List vs ISO Check (261227).xlsx`(iso_check.py) — ISO Review 값과 차이 0(12-25 Size 정정 15 제외), OCR 확인 2,621, A등급 33(ISO 칸 오기 4·다른 도면 26·ISO 빈칸인데 도면 발견 3), B등급 180(도면에서 못 읽음 146·IA 도면에만 34)
-- [ ] A등급 33건 처리 방향 결정
+- [x] (12-27 사용자 도면 확인) B1-NV-31202B→B131-BWF-008-2(Line 31/008), B2-MV-30103A→B230-BWF-014-1(Line 30/014), B1-MV-12001→B112-IG-034-1, B1-MV-12003→B112-IG-034-5, B2-MV-52165→B222-LO-018-1 반영(주황, Remark 'ISO checked 12-27')
+- [ ] A등급 남은 28건(Valve 6: ISO 칸 오기 4·51102/51201 호기 오기 2, 특수 22) 처리 방향 결정. B1-NV-31202A도 31202B와 같은 오기 의심(OCR이 B131-BWF-007-2에서 'B1MV31202A' 읽음)
 - [ ] 삭제 후보 241(ISO N·3D 없음 239 + B0-MV-35161/35162) — 설계 질의 회신 대기(Delete면 BOP 시트에서 삭제, Keep이면 Verification에 추가)
 - [ ] 추가 후보 87(3D Model에만 있는 Tag, ISO Review 미등재) — 처리 방향 미정
 - [ ] Speciality를 BOP BOM과 비교할지 결정
