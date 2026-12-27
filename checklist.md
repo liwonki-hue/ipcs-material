@@ -210,4 +210,5 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] (12-28) By Vendor 23 별도 시트, ISO Check 'Review' 결과 → BOM 자동 반영, 검토 PDF 46건
 - [ ] Review 시트 1·2순위 46건 사용자 검토
 - [x] (12-28) Confirmed BOM을 DB bom 형식으로 변경, Valve 정보는 BOP Valve List에서 링크
-- [ ] Valve 정보 없는 323행 자료 출처 결정, C01 'Deleted' 24행 BOM 유지 여부 결정
+- [x] (12-28) 특수 밸브 263 DB 값 반영, C01 Deleted 24건 By Vendor 이동
+- [ ] Valve 정보 없는 60행(MV 38·Drain 18·MOV 4) 자료 확보, 특수 밸브 Size 차이 9건 확인

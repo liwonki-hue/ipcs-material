@@ -425,3 +425,5 @@
 - (사용자 지시 2026-12-28) Confirmed BOM 시트를 DB bom 테이블 형식으로 변경: mat_code~iso_check 12열 + Remark(M). Valve 정보(Mat'l·등급·End)는 master 'BOP BOM (Line Fixed)'에서 Tag로 링크. 설명 `TYPE VALVE, MAT, DN n, CLn, END`, 플랜지형은 플랜지 등급. DB에도 있는 2,452 Tag에서 설명·mat1 차이 0. 자체 Type·Size·구분은 숨김 Link 시트 BL~BN(iso_check.py가 읽음).
 - BOP 시트에 없는 24 Tag(By Vendor 제외)는 C01 원본 VALVELIST_BOP의 Deleted 행에서 정보를 가져오고 Remark 'Deleted in BOP Valve List C01'. 35151/37174는 Verification 결정에 맞춰 BOP 정보를 서로 바꿔 읽음(Link BC:BD). Valve 정보 없음 323(특수 267, MV 38, Drain Valve 18)은 '-'와 노란색.
 - iso_check 규칙: ISO 빈칸+'ISO 없음' 또는 Review 'Not on ISO' = N(15), Review Priority 1 미완료 = R(21), 나머지 빈칸. DB는 변경하지 않음(형식 확인·대조용 읽기만).
+- (사용자 지시 2026-12-28) 특수 밸브 263은 현재 DB BOM의 설명·mat1·mat2로 채움(예외적으로 DB 값 사용 승인). 값은 master 'Special Valve List' J~L열에 저장, BOM은 링크. DB에 없는 4건(B1/B2-MOV-34012·34014)은 '-'. 목록 Size와 DB DN이 다른 9건은 Remark 'Size differs: list / DB'.
+- (사용자 지시 2026-12-28) C01 Deleted 24건은 master Remark에 'By Vendor; Deleted in BOP Valve List C01'을 넣어 By Vendor 시트로 이동. Confirmed BOM 2,838(Valve 2,571+특수 267), By Vendor 47, Valve 정보 없음 60. 스크립트 fix_special_vendor.py(1회용), 백업 *_before_special_vendor_20261228.xlsx.
