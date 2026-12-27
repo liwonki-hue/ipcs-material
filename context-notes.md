@@ -441,3 +441,7 @@
 - (사용자 승인 2026-12-28) 설계 List에 없는 30건은 모두 ISO 도면에서 Tag 직접 확인. 이 중 B1/B2-MV-34409·34410·34411·34412·34499는 도면에 BY VENDOR 표기 → By Vendor(확인 파일 답으로 적용).
 - (사용자 승인 2026-12-28) ST-481 도면의 27421~27424는 LS 27011A/B Root Valve로, C01의 27324~27327(입고 완료)과 같은 Valve. master Verification에서 B2 4건 Tag 변경, B1 4건 추가(B1 27421~27424는 ST-422~424의 다른 Valve라 유지). fix_st481.py, 백업 *_before_st481*. 결과 Confirmed BOM 2,826, By Vendor 57, Pending 230. make_check.py는 이제 기존 답을 이어받아 재생성함.
 - 교훈: 시트 3의 "도면에 없음"은 Tag 기준이라, 도면 Tag 오기 때문에 실제로는 도면에 있는 Valve가 더 있을 수 있음(특히 계기 Root Valve).
+- (사용자 지시 2026-12-28 "계기 번호로 도면 대조해서 더 줄여줘") 도면에 그려진 Valve인데 이웃 라인의 Tag가 적힌 16건을 라인·도면 제목·입고 Tag로 확인해 C01 Tag로 정정. 추가 14(B0-38409, B1-31403B·31404B, B2-27401, B1/B2-51103~51106·NV-51202), Tag 변경 2(B1-51143→51142, B2-51144→51141; 시트 2와 시트 3에 같은 Valve가 따로 있었음). B2-51101·51102·NV-51201의 ISO는 LN-204→LN-202, B1-36143은 UW-051-1(도면 Tag 36137). fix_isotag.py, 백업 *_before_isotag_1228*.
+- FIT Root Valve 96건은 도면에 FE만 있고 Root Valve·취출구가 그려져 있지 않아 설계 확인 유지(시트 3에서 별도 묶음). 윤활유 탱크 쪽은 LO-009·LO-026이 LUBE OIL TP(BAZIS)에서 끝남. Sampling 4건은 호기마다 한 조만 도면에 있어 중복으로 보임.
+- 불일치(미수정, 보고함): B2-MV-30318~30325와 B1-MV-33401은 ISO가 없는데 Verification List에 있어 BOM에 포함, 같은 종류의 다른 호기 Tag는 Pending. 설계 답에 맞춰 함께 처리할 것.
+- 교훈: Excel COM으로 master를 연 세션에서 이어서 BOM을 열면 저장 후 닫기에서 멈춤 → master와 BOM은 Excel 세션을 따로 열 것.
