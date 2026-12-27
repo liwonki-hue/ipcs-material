@@ -422,3 +422,6 @@
 - 스크립트 scratch/valve_review_20261228/(iso_check·build_confirmed·make_pdf·test_link, 실행 경로는 run.sh). valve_confirmed_20261227의 같은 이름 스크립트는 이제 쓰지 말 것(By Vendor·Review가 사라짐). iso_check 재실행 시 Review 입력값은 보존됨(시험 확인).
 - 주의: BOM 링크 중 master 쪽은 절대 경로로 저장되어 다른 PC에서 갱신 안 될 수 있음 → 회사에서는 ISO Check 파일만 입력해 덮어쓰기. Review 시트 B·K·L·M 열 위치와 파일 이름 변경 금지.
 - 검토용 PDF: Report/Valve ISO Review List (261228).pdf(1·2순위 46건). 백업 Raw File/Backup/*_before_review_link_20261228.xlsx.
+- (사용자 지시 2026-12-28) Confirmed BOM 시트를 DB bom 테이블 형식으로 변경: mat_code~iso_check 12열 + Remark(M). Valve 정보(Mat'l·등급·End)는 master 'BOP BOM (Line Fixed)'에서 Tag로 링크. 설명 `TYPE VALVE, MAT, DN n, CLn, END`, 플랜지형은 플랜지 등급. DB에도 있는 2,452 Tag에서 설명·mat1 차이 0. 자체 Type·Size·구분은 숨김 Link 시트 BL~BN(iso_check.py가 읽음).
+- BOP 시트에 없는 24 Tag(By Vendor 제외)는 C01 원본 VALVELIST_BOP의 Deleted 행에서 정보를 가져오고 Remark 'Deleted in BOP Valve List C01'. 35151/37174는 Verification 결정에 맞춰 BOP 정보를 서로 바꿔 읽음(Link BC:BD). Valve 정보 없음 323(특수 267, MV 38, Drain Valve 18)은 '-'와 노란색.
+- iso_check 규칙: ISO 빈칸+'ISO 없음' 또는 Review 'Not on ISO' = N(15), Review Priority 1 미완료 = R(21), 나머지 빈칸. DB는 변경하지 않음(형식 확인·대조용 읽기만).

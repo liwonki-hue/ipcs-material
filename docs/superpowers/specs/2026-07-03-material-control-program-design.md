@@ -247,6 +247,8 @@ BOM 화면에서 Material 정보가 MAT1(재질 등급)/MAT2(실제 규격)로 �
 - [x] (12-27 사용자 도면 확인) B1-NV-31202B→B131-BWF-008-2(Line 31/008), B2-MV-30103A→B230-BWF-014-1(Line 30/014), B1-MV-12001→B112-IG-034-1, B1-MV-12003→B112-IG-034-5, B2-MV-52165→B222-LO-018-1 반영(주황, Remark 'ISO checked 12-27')
 - [x] (12-27 사용자 지시) Valve A등급 6건(ISO 칸 '_'·Line 오기 4, 51102/51201 B151→B251) + B1-NV-31202A(→31/007, B131-BWF-007-2) 반영 — Valve A등급 0
 - [x] (12-28 사용자 지시) By Vendor 23건은 Fixed BOP Valve List의 'By Vendor' 시트로 분리(Confirmed BOM 2,862), ISO Check 'Review' 시트 결과를 BOM에 링크로 자동 반영
+- [x] (12-28) Confirmed BOM 시트를 DB bom 형식(12열+Remark)으로 변경, Valve 정보는 BOP Valve List 링크
+- [ ] Valve 정보 없는 323행의 자료 출처, C01 Deleted 24행 유지 여부 결정
 - [ ] Review 시트 1·2순위 46건(미검증 24 + 특수 밸브 22) 사용자 검토. 3순위 155건은 선택
 - [ ] 삭제 후보 241(ISO N·3D 없음 239 + B0-MV-35161/35162) — 설계 질의 회신 대기(Delete면 BOP 시트에서 삭제, Keep이면 Verification에 추가)
 - [ ] 추가 후보 87(3D Model에만 있는 Tag, ISO Review 미등재) — 처리 방향 미정

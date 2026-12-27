@@ -209,3 +209,5 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [ ] BOM 확정 후 DB 반영
 - [x] (12-28) By Vendor 23 별도 시트, ISO Check 'Review' 결과 → BOM 자동 반영, 검토 PDF 46건
 - [ ] Review 시트 1·2순위 46건 사용자 검토
+- [x] (12-28) Confirmed BOM을 DB bom 형식으로 변경, Valve 정보는 BOP Valve List에서 링크
+- [ ] Valve 정보 없는 323행 자료 출처 결정, C01 'Deleted' 24행 BOM 유지 여부 결정
