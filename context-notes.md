@@ -437,3 +437,4 @@
 - MOV-34012/34014 4건은 PGU-DE-0364(T-Type Globe Valve 2")로 입고됨, PL에 재질·등급 없음. Steam Blowing Drain Valve는 C01 2890~2891행(2" GATE 15, 1" GLOBE 7, A105 CL600 SW)과 PL 0611(15개) 근거로 사양을 채우고 2" 종류만 질문.
 - 재생성: scratch/valve_review_20261228/run.sh check | bom. check는 답이 입력돼 있으면 중단됨.
 - (사용자 승인 2026-12-28) 중복 Tag 10건 모두 제안대로 반영(answer_dup.py): Tag 변경 4(B0-52565→B1-52565, B1-24107→34107, B2-36044→36131, B2-40083→40183), 제외 4(B1/B2-35405, B2-42434·42435), 설계 확인으로 이동 2(B2-35401·35402). Confirmed BOM 2,832, Pending Design 238, iso_check R 0. master의 Verification 시트는 그대로 두고 확인 파일의 답으로만 적용됨. 확인 파일을 다시 만들면 이 답이 필요하므로 삭제 금지.
+- (사용자 지시 2026-12-28) Steam Blowing Drain Valve 2" 14건은 PL 0611 공급품 기준으로 확정 → GATE. PL 원본에는 종류·Size 표기가 없고(단조 수동 밸브 600# 이하, ST-BLOWING 15개), C01 2890행 GATE 2" A105 600# SW 15개와 수량이 일치해 GATE로 판단. BOM 14, 공급 15(1개 여유). 1" 4건은 GLOBE 유지(C01 2891행).
