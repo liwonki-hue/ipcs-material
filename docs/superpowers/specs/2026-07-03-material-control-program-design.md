@@ -249,10 +249,10 @@ BOM 화면에서 Material 정보가 MAT1(재질 등급)/MAT2(실제 규격)로 �
 - [x] (12-28 사용자 지시) By Vendor 23건은 Fixed BOP Valve List의 'By Vendor' 시트로 분리(Confirmed BOM 2,862), ISO Check 'Review' 시트 결과를 BOM에 링크로 자동 반영
 - [x] (12-28) Confirmed BOM 시트를 DB bom 형식(12열+Remark)으로 변경, Valve 정보는 BOP Valve List 링크
 - [x] (12-28) 특수 밸브 263은 DB 값, C01 Deleted 24건은 By Vendor로 이동 — Confirmed BOM 2,838 / By Vendor 47
-- [ ] Valve 정보 없는 60행 자료 확보, 특수 밸브 Size 차이 9건 확인
+- [ ] Valve 정보 없는 60행 자료 확보 (특수 밸브 Size 9·재질 4는 12-28 정정 완료)
 - [ ] Review 시트 1·2순위 46건(미검증 24 + 특수 밸브 22) 사용자 검토. 3순위 155건은 선택
-- [ ] 삭제 후보 241(ISO N·3D 없음 239 + B0-MV-35161/35162) — 설계 질의 회신 대기(Delete면 BOP 시트에서 삭제, Keep이면 Verification에 추가)
-- [ ] 추가 후보 87(3D Model에만 있는 Tag, ISO Review 미등재) — 처리 방향 미정
+- [ ] C01에만 있는 240건은 Fixed BOP Valve List의 Pending Design 시트에서 관리(238건 입고 완료) — 설계 질의 Design_Query_Valve_20261228.xlsx 회신 대기(Keep이면 Verification에 추가, Delete면 BOP 시트에서 삭제)
+- [ ] 추가 후보 38(C01에 없는 Tag, By Vendor 제외) — 같은 질의 파일 Q2로 문의
 - [ ] Speciality를 BOP BOM과 비교할지 결정
 - [ ] BOM 확정 후 DB 반영(이때 기존 등록 규칙과 충돌하는 항목 정리)
 

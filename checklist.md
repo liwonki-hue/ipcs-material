@@ -200,7 +200,6 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] Size·Type 차이 21건 ISO 도면 확인 → 차이 0
 - [x] 32490(옛 번호)·RUSSIAN only FO 4개 BOP BOM에서 삭제
 - [x] Speciality 시트 추가, 산출 엑셀 서식 점검(맑은 고딕 10·가운데)
-- [ ] 설계 질의 회신(삭제 후보 241) 반영
 - [ ] 추가 후보 처리 방향 결정(12-27 기준 105)
 - [x] (12-27) Compare 수식 보정(M열 #REF!, Drain Valve 반복 행)
 - [x] (12-27) Special Valve List 시트 267 + 확정 BOM 파일(링크 자동 갱신)
@@ -211,4 +210,6 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [ ] Review 시트 1·2순위 46건 사용자 검토
 - [x] (12-28) Confirmed BOM을 DB bom 형식으로 변경, Valve 정보는 BOP Valve List에서 링크
 - [x] (12-28) 특수 밸브 263 DB 값 반영, C01 Deleted 24건 By Vendor 이동
-- [ ] Valve 정보 없는 60행(MV 38·Drain 18·MOV 4) 자료 확보, 특수 밸브 Size 차이 9건 확인
+- [ ] Valve 정보 없는 60행(MV 38·Drain 18·MOV 4) 자료 확보
+- [x] (12-28) 특수 밸브 Size 9·재질 4 정정, Pending Design 시트 240, 설계 질의 파일 갱신(240+38)
+- [ ] 설계 질의(Design_Query_Valve_20261228.xlsx) 발송·회신 반영
