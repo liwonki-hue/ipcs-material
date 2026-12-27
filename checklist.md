@@ -201,5 +201,8 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] 32490(옛 번호)·RUSSIAN only FO 4개 BOP BOM에서 삭제
 - [x] Speciality 시트 추가, 산출 엑셀 서식 점검(맑은 고딕 10·가운데)
 - [ ] 설계 질의 회신(삭제 후보 241) 반영
-- [ ] 추가 후보 87 처리 방향 결정
+- [ ] 추가 후보 처리 방향 결정(12-27 기준 105)
+- [x] (12-27) Compare 수식 보정(M열 #REF!, Drain Valve 반복 행)
+- [x] (12-27) Special Valve List 시트 267 + 확정 BOM 파일(링크 자동 갱신)
+- [ ] (12-27) B2-MV-343443·B1-MV-32/435·35151/37174·Type/Size 빈칸 11행 확인
 - [ ] BOM 확정 후 DB 반영
