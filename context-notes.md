@@ -465,3 +465,5 @@
 - 'Refer to the PSP ISO' 12건은 우리 ISO가 없는 것으로 확정된 것이라 iso_check=N(No ISO). 나머지는 검토 완료라 R을 모두 해제.
 - 파일 Size가 기존 설명과 다른 22건은 설명을 바꾸지 않음(대부분 Line Size이고 입고 Size는 설명과 일치).
 - Spare 판별은 receiving.remark = 'Spare' / 'By Vendor'(Speciality만, `isMarkedSpare`). 스키마 변경 없음. Material Status Speciality의 SPARE SPECIALITY 서브탭과 TAG Item Spare에 함께 표시되고, 합성 Tag 예비품(0530 Air Trap 1)도 포함.
+- (사용자 요청 2026-12-28) 확인 사항을 `Raw File/Speciality Check List (261228).xlsx`로 작성(1 Size 19, 2 ISO·Line 6, 3 입고 Tag 16). ISO 도면을 직접 대조해 제안을 넣음. 답을 받기 전에는 DB 변경 없음. 생성 make_check.py는 파일이 있으면 중단(답변 보호).
+- 도면 확인 결과: Hose 12건은 도면에 새 Tag로 있고 펌프 연결부 6"/5"가 입고 Size와 같음(4"는 배관 Size). B0-FJ-35005 ISO는 압력계 PG-35005와 혼동된 것 → DW-016-1. B0-STR-46001 ISO는 Drain 배관 → FO-008-1. B1-SG-32008은 CWR-030-1. B1-SP-26491은 도면에 B2 1개뿐이라 설계 확인. B0-FJ-36004/36005는 도면 8", 입고 10". B2-ED-34001은 도면 4"x3", 입고 8".
