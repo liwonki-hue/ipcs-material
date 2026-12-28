@@ -456,3 +456,12 @@
 - PL 0562 원본: 본체 344 = Tag 61 + SPARE 283, 명판 298. DB는 명판 298을 모두 본체로 등록해 359(15 과다). 이 중 4개는 36432~36435의 중복으로 특정, 나머지 11은 미특정. DB는 BOM 확정 후 정정.
 - (사용자 승인 2026-12-28) B2-PSV-32006을 master Special Valve List(269행)에 추가 → 특수 밸브 268, Confirmed 2,830 / By Vendor 69 / Pending 213. ISO는 PSV가 그려진 SV-198-1로 기입(WD-419-1에는 PSV 표시 없음). 도면에 BY VENDOR라고 적혀 있으나 1호기와 같이 우리 PL 0191로 입고되어 BOM에 포함. add_psv.py, 백업 *_before_psv32006_1228*.
 - (사용자 결정 2026-12-28) Steam Blowing Valve는 영구 Valve가 아니므로 Fixed BOM에 `Steam Blowing` 시트를 신설. Remark에 "Steam Blowing"이 있으면 자동으로 이 시트로 분류되고 Total에서 빠짐. 내용은 Confirmed BOM에 있던 Drain Valve 18(2" GATE 14, 1" GLOBE 4), HSB-MOV-00001(16")·LSB-MOV-00002(22"), PL 0611 입고 15개 중 ISO에 없는 여분 1(ST-BLOWING) = 21행. By Vendor와 달리 Packing List에 포함되어 Received Package 열이 있음. 1" GLOBE 4개는 C01에 "SPARE 활용"(수량 7)으로 적혀 있고 전용 입고가 없음. Confirmed 2,812 / By Vendor 69 / Steam Blowing 21 / Pending 213. add_steam.py, 백업 *_before_steam_1228*.
+
+## 2026-12-28 Speciality 최종 검토본 등록, Spare Speciality 탭
+- (사용자 지시) `Raw File/Speciality.xlsx`(420행, 전부 Approval Y)로 bom Speciality를 삭제 후 재등록. BOM 412행, Spare 7 + By Vendor 1은 BOM에서 제외. scratch/speciality_20261228/load_speciality.py, 백업은 같은 폴더 BACKUP_*.csv.
+- 파일에는 Tag·Line·ISO·Size만 있어 설명·재질·단위·수량은 기존 DB 값을 승계. System은 도면 DB 스냅샷, 도면이 없으면 Line의 서비스 코드.
+- Tag 변경 16건: B0-ST-37008/37009/37080/37081 → B0-STR-*, B0-FH-52015~52026 → B1/B2-FH-*(번호 동일). 입고 Tag는 옛 이름 그대로라 'Not in PL'로 표시됨. 입고 Tag 정정은 사용자 확인 대기.
+- 파일 오타 정정: B1/B2-SP-33001 ISO `CP-W-…` → `CCP-W-…`, B0-XJ-46010 ISO 끝의 탭 문자 제거. B1-SG-32008은 시트 번호가 없고 시트가 2장이라 그대로 등록.
+- 'Refer to the PSP ISO' 12건은 우리 ISO가 없는 것으로 확정된 것이라 iso_check=N(No ISO). 나머지는 검토 완료라 R을 모두 해제.
+- 파일 Size가 기존 설명과 다른 22건은 설명을 바꾸지 않음(대부분 Line Size이고 입고 Size는 설명과 일치).
+- Spare 판별은 receiving.remark = 'Spare' / 'By Vendor'(Speciality만, `isMarkedSpare`). 스키마 변경 없음. Material Status Speciality의 SPARE SPECIALITY 서브탭과 TAG Item Spare에 함께 표시되고, 합성 Tag 예비품(0530 Air Trap 1)도 포함.
