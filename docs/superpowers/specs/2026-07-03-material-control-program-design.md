@@ -251,7 +251,7 @@ BOM 화면에서 Material 정보가 MAT1(재질 등급)/MAT2(실제 규격)로 �
 - [x] (12-28) 특수 밸브 263은 DB 값, C01 Deleted 24건은 By Vendor로 이동 — Confirmed BOM 2,838 / By Vendor 47
 - [ ] Valve 정보 없는 60행 자료 확보 (특수 밸브 Size 9·재질 4는 12-28 정정 완료)
 - [ ] Review 시트 1·2순위 46건(미검증 24 + 특수 밸브 22) 사용자 검토. 3순위 155건은 선택
-- [ ] Fixed BOM 확정에 남은 확인은 `Raw File/Valve/Report/Fixed BOM Check List (261228).xlsx` 한 파일에서 관리(시트 1 중복 Tag 10은 제안대로 반영 완료, Confirmed BOM 2,829·By Vendor 69 / 2 BOP List에 없는 Valve 남은 2(P&ID `*` = Vendor 공급 규칙으로 FO 12건 By Vendor, 별표가 있어도 우리 PL로 입고된 13건은 BOM 유지) / 3 설계 Keep·Delete 남은 213(FIT 96 포함, 도면 대조 완료) / 4 사양 MOV 4, Drain Valve 2"는 GATE 확정). 답은 Fixed BOP Valve List에 자동 반영. ISO 미검증 행은 도면 직접 확인으로 종결(12-28)
+- [ ] Fixed BOM 확정에 남은 확인은 `Raw File/Valve/Report/Fixed BOM Check List (261228).xlsx` 한 파일에서 관리(시트 1 중복 Tag 10은 제안대로 반영 완료, Confirmed BOM 2,830·By Vendor 69 / 2 BOP List에 없는 Valve 남은 2(P&ID `*` = Vendor 공급 규칙으로 FO 12건 By Vendor, 별표가 있어도 우리 PL로 입고된 13건은 BOM 유지) / 3 설계 Keep·Delete 남은 213(FIT 96 포함, 도면 대조 완료) / 4 사양 MOV 4, Drain Valve 2"는 GATE 확정). 답은 Fixed BOP Valve List에 자동 반영. ISO 미검증 행은 도면 직접 확인으로 종결(12-28)
 - [ ] 추가 후보 38(C01에 없는 Tag, By Vendor 제외) — 같은 질의 파일 Q2로 문의
 - [ ] Speciality를 BOP BOM과 비교할지 결정
 - [ ] BOM 확정 후 DB 반영(이때 기존 등록 규칙과 충돌하는 항목 정리)
