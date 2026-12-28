@@ -1525,7 +1525,8 @@ function renderActiveStockTab() {
     const isSpareSpec = _stActiveBulkTab === 'spareSpec';
     const isValveVendor = _stActiveBulkTab === 'valveVendor';
     const isValveSteam = _stActiveBulkTab === 'valveSteam';
-    const isTagView = isValve || isSpeciality || isSupport || isSteam || isSpare || isSpareSpec || isValveVendor || isValveSteam;
+    const isValvePending = _stActiveBulkTab === 'valvePending';
+    const isTagView = isValve || isSpeciality || isSupport || isSteam || isSpare || isSpareSpec || isValveVendor || isValveSteam || isValvePending;
     if (defaultFilterPanel) defaultFilterPanel.style.display = isTagView ? 'none' : '';
     if (defaultTablePanel)  defaultTablePanel.style.display  = isTagView ? 'none' : '';
     if (valvePanel)         valvePanel.style.display         = isValve ? '' : 'none';
@@ -1543,8 +1544,10 @@ function renderActiveStockTab() {
     if (valveVendorPanel)   valveVendorPanel.style.display   = isValveVendor ? '' : 'none';
     const valveSteamPanel = document.getElementById('stockValveSteamPanel');
     if (valveSteamPanel)    valveSteamPanel.style.display    = isValveSteam ? '' : 'none';
+    const valvePendingPanel = document.getElementById('stockValvePendingPanel');
+    if (valvePendingPanel)  valvePendingPanel.style.display  = isValvePending ? '' : 'none';
 
-    [['msValveTabs', isValve || isSpare || isValveVendor || isValveSteam], ['msSpecialityTabs', isSpeciality || isSpareSpec]].forEach(([id, show]) => {
+    [['msValveTabs', isValve || isSpare || isValveVendor || isValveSteam || isValvePending], ['msSpecialityTabs', isSpeciality || isSpareSpec]].forEach(([id, show]) => {
         const tabs = document.getElementById(id);
         if (!tabs) return;
         tabs.style.display = show ? '' : 'none';
@@ -1716,7 +1719,7 @@ const _spareRows = cat => db.receiving.filter(r => r.category === cat && isSpare
     };
 });
 
-// 영구 BOM이 아닌 Valve(bom.category 'Valve By Vendor' / 'Valve Steam Blowing') — 행 1개가 Valve 1개.
+// 영구 BOM이 아닌 Valve(bom.category 'Valve By Vendor' / 'Valve Steam Blowing' / 'Valve Pending Design') — 행 1개가 Valve 1개.
 // Steam Blowing은 실제 구매하는 임시 자재라 소요 1로 집계(DB qty 0은 영구자재 집계에서 빼기 위한 값)
 async function _loadValveRefRows(category) {
     await _syncReady;
@@ -1727,13 +1730,13 @@ async function _loadValveRefRows(category) {
     const spare = db.receiving.filter(r => r.category === 'Valve' && r.remark === STEAM_REMARK && isSpareBodyRow(r) && isReceivingActive(r.plNo));
     return bomRows.map(b => {
         const desc = b.full_description, item = window.extractItemFromDesc(desc), size = window.extractDnSizeFromDesc(desc);
-        const steam = category === 'Valve Steam Blowing';
-        const rec = !steam ? null : /MOV/.test(b.tag) ? db.receiving.find(r => r.tag === b.tag && isReceivingActive(r.plNo)) : size === 'DN 50' ? pool.shift() : spare.shift();
+        const steam = category === 'Valve Steam Blowing', pending = category === 'Valve Pending Design';
+        const rec = pending || (steam && /MOV/.test(b.tag)) ? db.receiving.find(r => r.tag === b.tag && isReceivingActive(r.plNo)) : !steam ? null : size === 'DN 50' ? pool.shift() : spare.shift();
         return {
             tag: b.tag, system: b.system || '-', iso: b.iso_dwg_no, line: b.line_no || '-', item, itemLabel: _valveItemLabel(item),
             matl: b.mat1 || '-', mat2: b.mat2 || '-', size: size || '-', rating: getRatingForMatCode(null, null, desc) || '-', conn: window.connType(null, desc) || '-',
             bom: steam ? 1 : 0, recv: rec ? [{ doc: rec.docNo, pkg: rec.plNo, qty: 1 }] : [],
-            remark: !steam ? 'By Vendor' : rec && isSpareBodyRow(rec) ? 'From spare stock' : 'Steam Blowing',
+            remark: pending ? 'Waiting for design reply' : !steam ? 'By Vendor' : rec && isSpareBodyRow(rec) ? 'From spare stock' : 'Steam Blowing',
             text: `${b.tag} ${b.iso_dwg_no || ''} ${desc}`.toUpperCase(),
         };
     }).sort((a, b) => a.tag.localeCompare(b.tag) || (a.iso || '').localeCompare(b.iso || ''));
@@ -1873,6 +1876,10 @@ const _valveRefRow = r => ({ 'Tag': r.tag, 'System': r.system, 'ISO Drawing': r.
 const _valveVendorRow = r => ({ ..._valveRefRow(r), 'Size': r.size, 'Qty': 1, 'Remark': r.remark });
 const _valveSteamRow = r => ({ ..._valveRefRow(r), 'Mat 1': r.matl, 'Mat 2': r.mat2, 'Size': r.size, 'Rating': r.rating, 'Conn. Type': r.conn,
     'PKG NO': r.recv[0]?.pkg || '-', 'BOM': r.bom, 'Received': Math.round(r.rec), 'Shortage': Math.round(r.shortage), 'Remark': r.remark });
+const _valvePendingRow = r => ({ 'Tag': r.tag, 'System': r.system, 'Line No.': r.line, 'Item': r.itemLabel || '-', 'Mat 1': r.matl, 'Mat 2': r.mat2, 'Size': r.size,
+    'Rating': r.rating, 'Conn. Type': r.conn, 'PKG NO': r.recv[0]?.pkg || '-', 'Received': Math.round(r.rec), 'Remark': r.remark });
+TAG_STOCK_TABS.valvePending = { key: 'stockValvePending', cols: 12, file: 'Valve_Pending_Design', load: () => _loadValveRefRows('Valve Pending Design'),
+    filters: ['system', 'item', 'size'], rowHtml: r => _valveRefCells(Object.values(_valvePendingRow(r))), exportRow: _valvePendingRow };
 TAG_STOCK_TABS.valveVendor = { key: 'stockValveVendor', cols: 8, file: 'Valve_By_Vendor', load: () => _loadValveRefRows('Valve By Vendor'),
     filters: ['system', 'item', 'size'], rowHtml: r => _valveRefCells(Object.values(_valveVendorRow(r))), exportRow: _valveVendorRow };
 TAG_STOCK_TABS.valveSteam = { key: 'stockValveSteam', cols: 15, file: 'Valve_Steam_Blowing', load: () => _loadValveRefRows('Valve Steam Blowing'),
@@ -1904,7 +1911,7 @@ function _fillTagStockFilters(tab, rows) {
     fill(key + 'DocFilter', uniq(recv.map(x => x.doc)), 'All DOCs');
     fill(key + 'PkgFilter', uniq(recv.map(x => x.pkg)), 'All PKGs');
     filters.forEach(f => fill(key + TAG_FILTER_META[f][0] + 'Filter', uniq(rows.map(r => r[f])), f === 'matl' && (tab === 'valve' || tab === 'speciality') ? 'All Mat 1' : TAG_FILTER_META[f][1],
-        f === 'item' && ['valve', 'spare', 'valveVendor', 'valveSteam'].includes(tab) ? _valveItemLabel : undefined));
+        f === 'item' && ['valve', 'spare', 'valveVendor', 'valveSteam', 'valvePending'].includes(tab) ? _valveItemLabel : undefined));
     if (TAG_STOCK_TABS[tab].chain) _bindTagChain(tab, rows);
     _tagStockFilled[tab] = true;
 }

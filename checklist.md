@@ -230,3 +230,4 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [ ] Speciality Size 상이 22건 + 5"/6" Hose 12건 사용자 확인
 - [x] (12-28) Valve BOM DB 교체(2,812) + STEAM BLOWING·BY VENDOR 서브탭
 - [ ] Pending Design 213건(입고 211) 설계 회신 후 BOM 추가 또는 제외
+- [x] (12-28) PENDING DESIGN 서브탭(213건)

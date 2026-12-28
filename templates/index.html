@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EPC Piping Material Management System</title>
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261228d">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261228e">
     <!-- FontAwesome for Icons (local) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/fa-all.min.css') }}">
     <!-- Google Fonts: Inter (local) -->
@@ -1557,6 +1557,7 @@
                      <button class="tab-btn tab-btn-sub" data-ms-sub-tab="valve" onclick="switchMsSubTab('valve')">VALVE</button>
                      <button class="tab-btn tab-btn-sub" data-ms-sub-tab="valveSteam" onclick="switchMsSubTab('valveSteam')">STEAM BLOWING</button>
                      <button class="tab-btn tab-btn-sub" data-ms-sub-tab="valveVendor" onclick="switchMsSubTab('valveVendor')">BY VENDOR</button>
+                     <button class="tab-btn tab-btn-sub" data-ms-sub-tab="valvePending" onclick="switchMsSubTab('valvePending')">PENDING DESIGN</button>
                      <button class="tab-btn tab-btn-sub" data-ms-sub-tab="spare" onclick="switchMsSubTab('spare')">SPARE VALVE</button>
                  </div>
                  <!-- Speciality 화면 서브탭 (Speciality / Spare Speciality) -->
@@ -2146,6 +2147,69 @@
                          </table>
                      </div>
                      <div id="stockValveVendorPagination"></div>
+                 </div>
+                 </div>
+
+                 <!-- Stock Filter Panel + Table (Pending Design Valve — 설계 회신 대기, 영구 BOM 아님) -->
+                 <div id="stockValvePendingPanel" style="display:none;">
+                 <div class="panel filter-panel" style="margin-bottom: 20px;">
+                     <div style="display: flex; align-items: flex-end; justify-content: space-between; width: 100%;">
+                         <div style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; flex: 1 1 0; min-width: 0;">
+                             <div class="form-group" style="flex: 2; min-width: 160px;">
+                                 <label>Search</label>
+                                 <input type="text" id="stockValvePendingSearch" class="form-control" placeholder="Tag / Description...">
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>System</label>
+                                 <select id="stockValvePendingSystemFilter" class="form-control"><option value="All">All Systems</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 110px;">
+                                 <label>Item</label>
+                                 <select id="stockValvePendingItemFilter" class="form-control"><option value="All">All Items</option></select>
+                             </div>
+                             <div class="form-group" style="flex: 1; min-width: 100px;">
+                                 <label>Size</label>
+                                 <select id="stockValvePendingSizeFilter" class="form-control"><option value="All">All Sizes</option></select>
+                             </div>
+                             <div style="padding-bottom: 1px;">
+                                 <button class="btn btn-primary" id="btnStockValvePendingSearch" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:8px;">
+                                     <i class="fas fa-search"></i> Search
+                                 </button>
+                             </div>
+                         </div>
+                         <div class="filter-actions" style="display: flex; gap: 8px; align-items: flex-end; padding-bottom: 1px;">
+                             <button class="btn btn-outline" id="btnStockValvePendingExport" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Excel</button>
+                             <button class="btn btn-outline" id="btnStockValvePendingPrint" data-print-of="btnStockValvePendingExport" style="height:38px; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fas fa-print"></i> Print</button>
+                         </div>
+                     </div>
+                 </div>
+                 <div class="panel data-panel">
+                     <div class="panel-header">
+                         <h3><i class="fas fa-warehouse"></i> Valve — Pending Design</h3>
+                         <span id="stockValvePendingCountLabel" style="font-size:11px; color:#666;"></span>
+                     </div>
+                     <div class="table-responsive">
+                         <table class="data-table tag-stock-table" id="stockValvePendingTable" style="width:100%;font-size:0.85em;">
+                                     <thead>
+                                 <tr>
+                                     <th style="text-align:center;">Tag</th>
+                                     <th style="text-align:center;">System</th>
+                                     <th style="text-align:center;">Line No.</th>
+                                     <th style="text-align:center;">Item</th>
+                                     <th style="text-align:center;">Mat 1</th>
+                                     <th style="text-align:center;">Mat 2</th>
+                                     <th style="text-align:center;">Size</th>
+                                     <th style="text-align:center;">Rating</th>
+                                     <th style="text-align:center;">Conn. Type</th>
+                                     <th style="text-align:center;">PKG NO</th>
+                                     <th style="text-align:center;">Received</th>
+                                     <th style="text-align:center;">Remark</th>
+                                 </tr>
+                             </thead>
+                             <tbody></tbody>
+                         </table>
+                     </div>
+                     <div id="stockValvePendingPagination"></div>
                  </div>
                  </div>
 
@@ -2931,7 +2995,7 @@
 
     <!-- Scripts -->
     <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261211c"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261228d"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261228e"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;
