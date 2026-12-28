@@ -483,3 +483,10 @@
 - (2026-12-28) Valve 미입고 48건 엑셀: `Raw File/Valve/Report/Valve Not Received List (261228).xlsx`(make_not_received.py). BALL 1" CL150 36(같은 사양 Spare 35, 1 부족), Spare 사양 확인 2(35163·40185), 구매 필요 4, 현장 구매 이력 4(32194~32197), 사양 없음 2(38434·42506). Spare 배정은 사용자 결정 대기.
 - (사용자 지시 2026-12-28) 1" Ball Valve(A105 CL150 RF) 미입고 35건에 PGU-DE-0474-BOP-MBV-001 Spare 35개 배정. 입고 행의 tag·parent_tag를 BOM Tag로 바꾸고 remark에 'From spare stock (원래 SPARE Tag)' 기록. 용접 완료·진행 15건 우선, B2-MV-52474 1건은 부족으로 남김. Valve 미입고 48→13, SPARE VALVE 156→121. assign_spare_ball.py, 백업 BACKUP_receiving_spare_ball.csv. 엑셀 목록에도 결과 기입.
 - (2026-12-28) 사용자가 Speciality Check List를 직접 정리함('1 Size' 시트에 남은 4건만 두고 나머지 시트 삭제). 여기에 '2 Valve 미입고' 시트(남은 13건, 구분별 답 선택지)를 추가. 답 대기. add_not_received_sheet.py.
+
+## 2026-12-28 Support 항차 있는데 Shortage로 나오는 문제
+- 원인: Support는 Tag+Part No로 BOM과 입고를 맞추는데 원본 PL에는 Part No가 없어 입고 4,658행이 빈칸이거나 BOM과 달랐음. 입고 수량 자체는 원본 PL 8건과 일치(0603-006의 PSS-C-DN50 1,411 EA는 이번 PL 파일에서 확인되지 않음).
+- 변경안: Tag 안에서 품목·규격이 맞는 BOM 행의 Part No로 연결, 0523·0533 무태그 PL 행은 Supply List의 Tag로 분할, 0373의 BULK-00n은 HP #1-BULK-00n으로 정정. BOM에 1.1·1-1이 있어 support_receiving.part_no를 integer에서 text로 변경.
+- (사용자 설명) 항차번호 '선납 자재'는 부속 제작에 이미 쓰여 해당 Support와 함께 입고된 것. 32행 260 EA를 같은 Support의 패키지로 입고 처리하고 규격 끝에 'PREPAID WK-n' 표시.
+- 시험 실행 결과 Shortage 6,414건 8,102 EA → 1,572건 2,709 EA(BULK 제외 기준). 남는 것은 항차번호 없는 H-Beam 등 1,525건과 확인 필요 50건.
+- 스크립트 scratch/support_partno_20261228 (build.py → apply.py). **DB 확정 반영은 checklist 참고.**

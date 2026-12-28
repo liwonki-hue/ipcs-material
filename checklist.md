@@ -233,3 +233,5 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] (12-28) PENDING DESIGN 서브탭(213건)
 - [x] (12-28) Speciality Check List 답 43건 반영
 - [ ] 남은 4건: B0-FJ-36004·36005, B2-ED-34001 실물 Size / B1-SP-26491 설계 확인
+- [ ] Support 입고 Part No 재연결·선납 자재 DB 반영 (시험 실행 완료, scratch/support_partno_20261228/apply.py --commit 대기)
+- [ ] Support Voyage Check List (261228) '1 확인 필요' 50건 답 (Snubber 관련 34건 등)
