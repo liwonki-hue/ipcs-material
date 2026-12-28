@@ -489,4 +489,4 @@
 - 변경안: Tag 안에서 품목·규격이 맞는 BOM 행의 Part No로 연결, 0523·0533 무태그 PL 행은 Supply List의 Tag로 분할, 0373의 BULK-00n은 HP #1-BULK-00n으로 정정. BOM에 1.1·1-1이 있어 support_receiving.part_no를 integer에서 text로 변경.
 - (사용자 설명) 항차번호 '선납 자재'는 부속 제작에 이미 쓰여 해당 Support와 함께 입고된 것. 32행 260 EA를 같은 Support의 패키지로 입고 처리하고 규격 끝에 'PREPAID WK-n' 표시.
 - 시험 실행 결과 Shortage 6,414건 8,102 EA → 1,572건 2,709 EA(BULK 제외 기준). 남는 것은 항차번호 없는 H-Beam 등 1,525건과 확인 필요 50건.
-- 스크립트 scratch/support_partno_20261228 (build.py → apply.py). **DB 확정 반영은 checklist 참고.**
+- 2026-12-28 DB 반영 완료. scratch/support_partno_20261228 (build.py → apply.py), 백업 BACKUP_support_receiving_20261228.csv(변경 전 14,586행).
