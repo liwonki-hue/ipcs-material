@@ -231,3 +231,5 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] (12-28) Valve BOM DB 교체(2,812) + STEAM BLOWING·BY VENDOR 서브탭
 - [ ] Pending Design 213건(입고 211) 설계 회신 후 BOM 추가 또는 제외
 - [x] (12-28) PENDING DESIGN 서브탭(213건)
+- [x] (12-28) Speciality Check List 답 43건 반영
+- [ ] 남은 4건: B0-FJ-36004·36005, B2-ED-34001 실물 Size / B1-SP-26491 설계 확인

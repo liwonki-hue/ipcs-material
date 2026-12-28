@@ -73,3 +73,4 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 - **By Vendor·Steam Blowing Valve**: `bom.category`를 `Valve By Vendor` / `Valve Steam Blowing`, `qty`를 0으로 등록. qty를 1로 넣으면 ISO Readiness와 Overview가 틀어진다. Steam Blowing은 실제 구매하는 임시 자재이므로 화면에서는 행당 소요 1로 집계하고, 입고 행은 `purpose=Temporary`·`remark=Steam Blowing`으로 등록한다.
 - **Spare를 Steam Blowing에 배정**: 해당 Spare 입고 행의 `remark`를 `Steam Blowing`, `purpose`를 `Temporary`로 바꾼다. Tag는 그대로 두며, SPARE VALVE 재고에서 자동으로 빠진다.
 - **Pending Design Valve**: `bom.category`를 `Valve Pending Design`, `qty` 0으로 등록(`load_pending.py`). 설계 회신이 Keep이면 category `Valve`·qty 1로 바꾸고, Delete면 행을 삭제한다. 전체를 다시 등록할 때는 `load_valve.py` 전에 이 category를 먼저 정리해 Tag가 겹치지 않게 한다.
+- **Speciality.xlsx를 다시 등록할 때**: 파일에는 2026-12-28 확인 답이 들어 있지 않다. 등록 뒤 `scratch/speciality_20261228/apply_answers.py`의 BOM 정정 6건(B1-ED-34001 Size, ISO·Line 5건)을 다시 적용한다. 0562·0542·0361·0505 패키지를 다시 등록하면 입고 Tag 22건도 `BACKUP_receiving_retag.csv`를 참고해 다시 바꾼다.
