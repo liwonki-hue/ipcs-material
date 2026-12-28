@@ -491,3 +491,4 @@
 - 시험 실행 결과 Shortage 6,414건 8,102 EA → 1,572건 2,709 EA(BULK 제외 기준). 남는 것은 항차번호 없는 H-Beam 등 1,525건과 확인 필요 50건.
 - 2026-12-28 DB 반영 완료. scratch/support_partno_20261228 (build.py → apply.py), 백업 BACKUP_support_receiving_20261228.csv(변경 전 14,586행).
 - (사용자 확인 2026-12-28) 항차번호 없는 H-Beam·Channel·Angle은 10M로 입고된 Bulk 형강을 현장에서 잘라 쓰는 자재. support_bom 1,521행 2,620 EA에 remark='Cut from Bulk'를 넣어 Shortage·KPI에서 제외. C-200 채널 4행은 입고된 Bulk가 없어 Shortage로 유지. 길이 비교: L100x100x10은 필요 16.9 m, 입고 16.0 m로 0.9 m 부족. mark_cut_from_bulk.py, 백업 BACKUP_support_bom_cut_rows_20261228.csv.
+- (2026-12-28) v_support_kpi 입고량을 Tag+Part No별 BOM 한도로 변경(초과 입고 제외). 25,112 / 25,201 EA. scratch/support_partno_20261228/v_support_kpi.sql, 이전 정의 BACKUP_v_support_kpi.sql.
