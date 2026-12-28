@@ -445,3 +445,8 @@
 - FIT Root Valve 96건은 도면에 FE만 있고 Root Valve·취출구가 그려져 있지 않아 설계 확인 유지(시트 3에서 별도 묶음). 윤활유 탱크 쪽은 LO-009·LO-026이 LUBE OIL TP(BAZIS)에서 끝남. Sampling 4건은 호기마다 한 조만 도면에 있어 중복으로 보임.
 - 불일치(미수정, 보고함): B2-MV-30318~30325와 B1-MV-33401은 ISO가 없는데 Verification List에 있어 BOM에 포함, 같은 종류의 다른 호기 Tag는 Pending. 설계 답에 맞춰 함께 처리할 것.
 - 교훈: Excel COM으로 master를 연 세션에서 이어서 BOM을 열면 저장 후 닫기에서 멈춤 → master와 BOM은 Excel 세션을 따로 열 것.
+- (사용자 규칙 2026-12-28) P&ID에서 Valve Tag 옆 `*`는 Vendor 공급분(범례: MARKED ITEMS ARE TO BE SUPPLIED BY VENDOR/SUB SUPPLIER, 네모 안 별표는 TURBINE SUPPLIER). 도면 21종을 별표 도형으로 검출한 뒤 BOM·Pending에 있는 후보는 확대해 눈으로 확인.
+- 반영 12건: B0-MV-46303~46308·46314~46317·46324·46326(펌프 PG Root Valve 등, C01·입고 기록 없음) → 시트 2 By Vendor. Confirmed 2,828, By Vendor 69, Pending 214, 시트 2 남은 2(38434·42506은 별표 없음). make_check.py STAR 목록, 백업 *_before_star_1228*.
+- 보류 13건: 별표가 있으나 C01에 있거나 특수 밸브이고 우리 PL로 입고됨 → B0-MV-37427~37434·37515·37516(PL 0562), 37416(PL 0542, Pending), B1/B2-PSV-32007(PL 0191). 사용자 결정 대기, BOM은 그대로.
+- 별표 오인 주의: 35322·34301·34302는 별표 붙은 Valve와 Tag 번호만 같은 다른 Valve, 36421·38145의 별표는 탱크 오버플로 배관 것, 30415는 배관 부속 것, 52145는 화살표 오검출, MOV의 별표는 구동부 옆.
+- 미확인: LP(B127)·HRSG(B114) P&ID는 공개 링크로 받지 못함.
