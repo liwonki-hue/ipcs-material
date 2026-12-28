@@ -235,3 +235,5 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [ ] 남은 4건: B0-FJ-36004·36005, B2-ED-34001 실물 Size / B1-SP-26491 설계 확인
 - [x] (12-28) Support 입고 Part No 재연결·선납 자재 DB 반영 (Shortage 6,414→1,572건)
 - [ ] Support Voyage Check List (261228) '1 확인 필요' 50건 답 (Snubber 관련 34건 등)
+- [x] (12-28) Bulk 절단 형강 1,521행 Shortage 제외 (remark='Cut from Bulk')
+- [ ] v_support_kpi 입고량을 품목별 BOM 한도로 변경 (현재 초과 입고 포함으로 100% 초과)

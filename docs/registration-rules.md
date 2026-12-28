@@ -53,6 +53,7 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 - `SPARE-n`은 BOM에 Tag로 등록돼 있으므로 입고도 같은 `support_tag`로 등록(PL에 Tag가 비어 있어도 BOM의 SPARE-n에 맞춤).
 - **Part No(2026-12-28)**: PL에는 Part No가 없으므로 등록할 때 같은 Tag의 `support_bom`에서 품목·규격이 맞는 행의 `part_no`를 반드시 채운다. 비어 있으면 입고돼도 Shortage로 나온다. PL의 무태그 행이 Supply List에서 Tag에 지정돼 있으면 그 Tag로 나눠 등록.
 - **선납 자재(2026-12-28)**: Supply List 항차번호가 `선납 자재`인 행은 부속 제작에 이미 사용돼 해당 Support와 함께 입고된 것이다. PL에 없어도 같은 Support의 패키지로 입고 등록하고 `size_or_type` 끝에 `/ PREPAID WK-n`을 붙인다.
+- **Bulk 절단 형강(2026-12-28)**: 항차번호·Package No가 없는 Tag 행의 H-BEAM·CHANNEL·ANGLE·CLIP ANGLE은 Bulk 형강을 현장에서 잘라 쓰는 자재다. `support_bom.remark='Cut from Bulk'`로 표시해 Shortage에서 제외한다. **Support BOM을 교체하면 다시 적용**하고, 규격별 필요 길이와 Bulk 입고 길이를 비교해 Bulk가 없는 규격은 표시하지 않는다.
 
 ## 2. BOM 등록 (전체 교체)
 - **ISO 유효성 기준: ipcs-control(Joint Master) 또는 ipcs-drawing(최신 Rev)에 있는 ISO가 정답.**
