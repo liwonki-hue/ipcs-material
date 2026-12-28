@@ -511,7 +511,7 @@ async function syncFromSupabase() {
         });
         db.bomTagMap = {};
         bomTagRaw.forEach(b => {
-            if (!b.tag || b.category.startsWith('Valve ')) return;   // By Vendor·Steam Blowing Valve는 영구 BOM이 아님
+            if (!b.tag || (b.category || '').startsWith('Valve ')) return;   // By Vendor·Steam Blowing·Pending Design Valve는 영구 BOM이 아님
             const key = b.tag.trim().toUpperCase();
             if (!db.bomTagMap[key]) {
                 db.bomTagMap[key] = {

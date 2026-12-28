@@ -236,7 +236,10 @@ BOM 화면에서 Material 정보가 MAT1(재질 등급)/MAT2(실제 규격)로 �
 - 결정 사항: Steam Blowing 임시 Valve 제외(Permanent만), Valve List 번호 변경(옛 32490→32495, 옛 32495→32491)으로 32490 삭제, RUSSIAN 시트에만 있던 FO 4개(B0-MV-46119/46122/46125/46160)는 ISO·3D에 없어 삭제, B0-MV-35151/37174는 ISO·3D Tag 표기 뒤바뀜(BOP 사양 유지), B2-MV-29510~12·B1-MV-12002는 3D Type 오류(GLOBE 적용).
 - 근거 자료: Size/Type 차이 ISO 확인 `Size_Type_Diff_ISO_Check_20261225.xlsx`, 설계 질의 `Design_Query_Valve_Not_in_ISO_3D_20261225.xlsx`.
 
-### 현재 상태 / 다음 할 일 (마지막 갱신: 2026-12-27)
+### 현재 상태 / 다음 할 일 (마지막 갱신: 2026-12-28)
+
+- (2026-12-28) 확정 BOM을 DB에 반영: Valve 2,812, Speciality 412. Material Status Valve 서브탭은 VALVE / STEAM BLOWING 21 / BY VENDOR 69 / PENDING DESIGN 213 / SPARE VALVE 156, Speciality는 SPECIALITY / SPARE SPECIALITY 9. 영구가 아닌 Valve는 별도 category·qty 0으로 저장해 집계에서 제외.
+- 다음: Pending Design 213건 설계 회신(Keep/Delete) 반영, B0-FJ-36004·36005·B2-ED-34001 실물 Size, B1-SP-26491 설계 확인, Valve 미입고 48건.
 - [x] (12-25) Compare 일치 2,514, Size·Type 차이 0
 - [x] (12-27) 사용자가 Verification 시트 갱신(2,619행, Source·3D LINE 열 삭제, SYSTEM·ISO 보완, Drain Valve 18행 추가) → Compare M열 #REF! 정리, 같은 Tag 반복 행 대응. 결과 일치 2,512 / 차이 2(35151·37174, Verification이 ISO 값으로 되돌아감) / 삭제 후보 241 / 추가 후보 105
 - [x] (12-27) 확정 BOM 파일 생성 — Valve 2,619 + 특수 267 = 2,886
