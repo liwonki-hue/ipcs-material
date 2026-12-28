@@ -2122,7 +2122,7 @@ async function loadSupportBomTagRows() {
     if (_mssSupportBomCache) return _mssSupportBomCache;
     const all = await _fetchTableParallel('support_bom', 'support_tag, part_no, system, iso_dwg_no, type, item, matl, size_or_type, qty, remark');
     // 실패 시 예외가 올라가 캐시되지 않으므로 다음 호출에서 재시도됨
-    _mssSupportBomCache = all.filter(r => !r.remark && r.support_tag && r.support_tag.trim() !== '' && r.support_tag !== '-');   // 임시자재는 Steam Blowing 탭에서 관리
+    _mssSupportBomCache = all.filter(r => !r.remark && r.support_tag && r.support_tag.trim() !== '' && r.support_tag !== '-' && r.support_tag !== 'BULK');   // BULK는 Bulk 탭, 임시자재는 Steam Blowing 탭에서 관리
     return _mssSupportBomCache;
 }
 
