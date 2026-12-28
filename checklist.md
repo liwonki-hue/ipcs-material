@@ -220,4 +220,5 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] (12-28) 시트 3 도면 대조 — 도면 Tag 오기 16건 정정(230 → 214, 시트 2 남은 14)
 - [x] (12-28) P&ID `*` 표기 대조 — FO 12건 By Vendor 이동
 - [x] (12-28) P&ID `*`가 있으나 우리 PL로 입고된 13건 — 12건 BOM 유지, 37416은 Confirmed BOM으로 이동
+- [x] (12-28) Pending Design·시트 3에 Received Size 열 추가
 - [ ] 확인 파일 답변(시트 2: 2, 시트 3: 213 설계팀, 시트 4: MOV 4)

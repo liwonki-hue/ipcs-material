@@ -451,3 +451,4 @@
 - 별표 오인 주의: 35322·34301·34302는 별표 붙은 Valve와 Tag 번호만 같은 다른 Valve, 36421·38145의 별표는 탱크 오버플로 배관 것, 30415는 배관 부속 것, 52145는 화살표 오검출, MOV의 별표는 구동부 옆.
 - 미확인: LP(B127)·HRSG(B114) P&ID는 공개 링크로 받지 못함.
 - (사용자 결정 2026-12-28) 별표가 있어도 우리 PL로 입고된 13건은 BOM 유지. 37416은 시트 3에 Keep을 넣어 Pending → Confirmed(2,829 / 69 / 213). BOM Remark는 공용 문구 "Keep (design)"로 나오지만 실제로는 사용자 결정이며 시트 3 Remark에 적어 둠. 백업 *_before_37416_1228*.
+- (사용자 요청 2026-12-28) 설계팀 질의용으로 Fixed BOM Pending Design(P열)과 확인 파일 시트 3(J열)에 Received Size 추가. DB receiving.size 기준(pending_size.json), 213건 중 211건 입고이고 모두 설계 Size와 같음, 미입고는 B0-MV-35161·35162. 시트 3은 Answer K·Result L·Remark M으로 한 칸씩 밀렸고 make_check.py는 기존 답을 제목으로 찾음. B2-MV-35401·35402는 비어 있던 P&ID·입고 Package도 보완. 검증 check_size.py.
