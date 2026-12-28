@@ -112,10 +112,14 @@ const ITEM_PREFIX_MAP = {
 // (Overview 집계는 2026-09-27부터 BOM Tag 매칭 기준으로 통일되어 더 이상 쓰지 않음)
 const ACCESSORY_RE = /STUD BOLT|SUTD BOLT|NUT |GASKET|FLANGE|BODY |PACKING SET|PACKING GUIDE|STEM PACKING|SPARE PARTS|SPECIAL TOOLS|BLIND FLANGE|BONNET GASKET|TRIM PARTS|SCREW|WASHER|SLEEVE|SPACER|O-RING|PLUG M|SPRING |SEAT COVER|COVER HOLDER|SLOTTED NUT|LOCK WASHER|STUD :|PIPE |B16\.5|GASKET KIT|PRESSURE SEAL|STEM GUIDE|BALANCE SEAL|PISTON RING|WAVE SPRING|DUMMY BONNET|DUMMY CAGE|DUMMY SEAT|FLUSHING|HYDRO TEST|EYE BOLT|BLOW OUT|BLOW THROUGH|TEST PRESSURE|HINGE PIN|SEAL RING| RING FOR|PIN RING/;
 
+// 정식 Tag가 있지만 검토 결과 예비품·Vendor 공급분으로 확정된 Speciality(receiving.remark, BOM에는 없음)
+const isMarkedSpare = r => r.category === 'Speciality' && (r.remark === 'Spare' || r.remark === 'By Vendor');
+
 // Valve/Speciality Receiving 중 "SPARE" 합성 태그가 붙은 예비 밸브/기기 본체 판별
 // (Accessory/Fitting 부속품은 false — 기존 탭 제외 필터 및 Spare 탭 분류에서 공유)
 function isSpareBodyRow(r) {
     if (r.category !== 'Valve' && r.category !== 'Speciality') return false;
+    if (isMarkedSpare(r)) return true;
     if (!/SPARE/i.test(r.tag || '')) return false;
     return !ACCESSORY_RE.test((r.desc || '').toUpperCase());
 }
@@ -1391,9 +1395,9 @@ function renderMsKpi(tab, rows) {
         + card('Installed', q(sum('inst')), unit)
         + card('Ongoing', q(sum('ong')), unit)
         + card('Stock', q(sum('stock')), unit)
-        // Spare Valve는 BOM에 없는 예비품이라 위 수치와 별도 — 누르면 Spare Valve 탭으로 이동
-        + (tab === 'valve' ? card('Spare', q(rows && _spareValveRows().reduce((s, r) => s + r.recv[0].qty, 0)), `${unit} · View list <i class="fas fa-arrow-right"></i>`,
-            ` style="cursor:pointer;" onclick="switchMsValveTab('spare')"`) : '');
+        // Spare는 BOM에 없는 예비품이라 위 수치와 별도 — 누르면 해당 Spare 서브탭으로 이동
+        + (tab === 'valve' || tab === 'speciality' ? card('Spare', q(rows && _spareRows(tab === 'valve' ? 'Valve' : 'Speciality').reduce((s, r) => s + r.recv[0].qty, 0)), `${unit} · View list <i class="fas fa-arrow-right"></i>`,
+            ` style="cursor:pointer;" onclick="switchMsSubTab('${tab === 'valve' ? 'spare' : 'spareSpec'}')"`) : '');
     grid.style.gridTemplateColumns = `repeat(${grid.children.length},1fr)`;
 }
 
@@ -1500,7 +1504,7 @@ function _setStockMatCodeCol(visible) {
     }
 }
 
-window.switchMsValveTab = function(tab) {
+window.switchMsSubTab = function(tab) {
     _stActiveBulkTab = tab;
     _stockPage = 1;
     renderActiveStockTab();
@@ -1518,7 +1522,8 @@ function renderActiveStockTab() {
     const isSupport = _stActiveBulkTab === 'support';
     const isSteam = _stActiveBulkTab === 'steam';
     const isSpare = _stActiveBulkTab === 'spare';
-    const isTagView = isValve || isSpeciality || isSupport || isSteam || isSpare;
+    const isSpareSpec = _stActiveBulkTab === 'spareSpec';
+    const isTagView = isValve || isSpeciality || isSupport || isSteam || isSpare || isSpareSpec;
     if (defaultFilterPanel) defaultFilterPanel.style.display = isTagView ? 'none' : '';
     if (defaultTablePanel)  defaultTablePanel.style.display  = isTagView ? 'none' : '';
     if (valvePanel)         valvePanel.style.display         = isValve ? '' : 'none';
@@ -1529,11 +1534,15 @@ function renderActiveStockTab() {
     const sparePanel = document.getElementById('stockSparePanel');
     if (sparePanel)         sparePanel.style.display         = isSpare ? '' : 'none';
 
-    const valveTabs = document.getElementById('msValveTabs');
-    if (valveTabs) {
-        valveTabs.style.display = isValve || isSpare ? '' : 'none';
-        valveTabs.querySelectorAll('[data-ms-valve-tab]').forEach(b => b.classList.toggle('active', b.dataset.msValveTab === _stActiveBulkTab));
-    }
+    const spareSpecPanel = document.getElementById('stockSpareSpecPanel');
+    if (spareSpecPanel)     spareSpecPanel.style.display     = isSpareSpec ? '' : 'none';
+
+    [['msValveTabs', isValve || isSpare], ['msSpecialityTabs', isSpeciality || isSpareSpec]].forEach(([id, show]) => {
+        const tabs = document.getElementById(id);
+        if (!tabs) return;
+        tabs.style.display = show ? '' : 'none';
+        tabs.querySelectorAll('[data-ms-sub-tab]').forEach(b => b.classList.toggle('active', b.dataset.msSubTab === _stActiveBulkTab));
+    });
 
     renderMsKpi(_stActiveBulkTab, null);
     if (isTagView) {
@@ -1680,16 +1689,17 @@ async function _loadSteamStockRows() {
         a.size.localeCompare(b.size, undefined, { numeric: true }) || a.tag.localeCompare(b.tag)));
 }
 
-// Spare Valve — BOM에 없는 예비 밸브 본체(SPARE 합성 Tag). 입고 1행이 1행, Stock = Received
-const _spareValveRows = () => db.receiving.filter(r => r.category === 'Valve' && isSpareBodyRow(r) && isCountableReceiving(r)).map(r => {
+// Spare — BOM에 없는 예비 본체(SPARE 합성 Tag, Speciality는 Remark가 Spare/By Vendor인 Tag 포함). 입고 1행이 1행, Stock = Received
+const _spareRows = cat => db.receiving.filter(r => r.category === cat && isSpareBodyRow(r) && isCountableReceiving(r)).map(r => {
     // 일부 입고 행은 Valve Type이 'SPARE'/'-'라 Description에서 종류를 뽑고, 대소문자는 통일
     const type = /^(SPARE|-)?$/i.test(r.valveType || '') ? r.desc : r.valveType;
     const item = window.extractItemFromDesc(type).toUpperCase();
+    const tag = isMarkedSpare(r) ? r.tag : '-';   // 합성 Tag는 정식 Tag가 아니라 표시하지 않음
     return {
-        item, itemLabel: _valveItemLabel(item), desc: r.desc || '-', matl: r.mat1 || '-', mat2: r.mat2 || '-', size: r.size || '-',
+        tag, item, itemLabel: _valveItemLabel(item), desc: r.desc || '-', matl: r.mat1 || '-', mat2: r.mat2 || '-', size: r.size || '-',
         rating: r.rating || '-', conn: window.connType(r.matCode, r.desc) || '-', remark: r.remark || '-',
         iso: null, bom: 0, recv: [{ doc: r.docNo, pkg: r.plNo, qty: r.qty || 0 }],
-        text: `${item} ${r.desc || ''} ${r.remark || ''}`.toUpperCase(),
+        text: `${tag} ${item} ${r.desc || ''} ${r.remark || ''}`.toUpperCase(),
     };
 });
 
@@ -1789,7 +1799,7 @@ const TAG_STOCK_TABS = {
                       'Tag': r.tag, 'Part No': r.partNo, 'System': r.system, 'ISO Drawing': r.iso || '-', 'Type': r.type,
                       'Item': r.item, 'Matl': r.matl, 'Size/Type': r.size, 'Conn. Type': r.conn, ..._qtyExport(r),
                   }) },
-    spare:      { key: 'stockSpare',      cols: 10, file: 'Spare_Valve', load: async () => { await _syncReady; return _spareValveRows(); },
+    spare:      { key: 'stockSpare',      cols: 10, file: 'Spare_Valve', load: async () => { await _syncReady; return _spareRows('Valve'); },
                   filters: ['item', 'matl', 'size', 'rating', 'conn'],
                   rowHtml: r => `<tr>
             <td style="text-align:center;">${esc(r.recv[0].pkg)}</td>
@@ -1821,6 +1831,13 @@ const TAG_STOCK_TABS = {
                   exportRow: r => ({
                       'Category': r.cat, 'Tag': r.tag, 'Item': r.item, 'Matl': r.matl, 'Size/Type': r.size, 'Conn. Type': r.conn, ..._qtyExport(r),
                   }) },
+};
+// Spare Speciality — Spare Valve 표 앞에 Tag 열만 추가
+TAG_STOCK_TABS.spareSpec = {
+    ...TAG_STOCK_TABS.spare, key: 'stockSpareSpec', cols: 11, file: 'Spare_Speciality',
+    load: async () => { await _syncReady; return _spareRows('Speciality'); },
+    rowHtml: r => TAG_STOCK_TABS.spare.rowHtml(r).replace('<tr>', `<tr><td style="text-align:center;font-weight:600;">${esc(r.tag)}</td>`),
+    exportRow: r => ({ 'Tag': r.tag, ...TAG_STOCK_TABS.spare.exportRow(r) }),
 };
 // 필드 → [요소 id 조각, All 옵션 문구]  (예: stockValve + Matl + Filter)
 const TAG_FILTER_META = {
@@ -4224,7 +4241,7 @@ const SPARE_CFG = {
     tableId: 'sprTable', idPrefix: 'spr', countId: 'sprCountLabel',
     rowFilter: r => isSpareBodyRow(r),
     includeTagInSearch: false,
-    tagCell: () => 'Spare',
+    tagCell: r => isMarkedSpare(r) ? r.tag : 'Spare',
     getPage: () => currentSprPage,
     paginationId: 'sprPagination', goPageFn: '_sprGoPage'
 };
