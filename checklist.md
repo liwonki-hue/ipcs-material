@@ -222,5 +222,6 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] (12-28) P&ID `*`가 있으나 우리 PL로 입고된 13건 — 12건 BOM 유지, 37416은 Confirmed BOM으로 이동
 - [x] (12-28) Pending Design·시트 3에 Received Size 열 추가
 - [x] (12-28) 누락된 B2-PSV-32006을 특수 밸브·Confirmed BOM에 추가
+- [x] (12-28) Steam Blowing 시트 신설 — Drain Valve 18 이동, HSB·LSB-MOV와 여분 1 추가(총 21)
 - [ ] BOM 확정 후 입고 Tag 정정(34567·34568, 32490·32495, 36432~36435 중복, 29109, 0562 과다 15)
 - [ ] 확인 파일 답변(시트 2: 2, 시트 3: 213 설계팀, 시트 4: MOV 4)
