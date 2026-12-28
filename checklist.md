@@ -225,3 +225,6 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] (12-28) Steam Blowing 시트 신설 — Drain Valve 18 이동, HSB·LSB-MOV와 여분 1 추가(총 21)
 - [ ] BOM 확정 후 입고 Tag 정정(34567·34568, 32490·32495, 36432~36435 중복, 29109, 0562 과다 15)
 - [ ] 확인 파일 답변(시트 2: 2, 시트 3: 213 설계팀, 시트 4: MOV 4)
+- [x] (12-28) Speciality 최종본 등록(BOM 412) + SPARE SPECIALITY 서브탭(Spare 7, By Vendor 1)
+- [ ] Speciality 입고 Tag 16건 정정(ST→STR 4, B0-FH→B1/B2-FH 12) — 사용자 확인 대기
+- [ ] Speciality Size 상이 22건 + 5"/6" Hose 12건 사용자 확인

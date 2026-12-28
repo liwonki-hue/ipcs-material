@@ -36,6 +36,8 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 - `mat_code`는 항상 NULL, Tag로만 BOM과 매칭.
 - Tag 없는 부속품은 `{PKG NO}-ACC-{nnn}` 유니크 Tag, `parent_tag`=PKG NO.
 - Speciality의 Tagged/Untagged 구분은 `parent_tag IS NULL` 기준.
+- **Speciality 예비품·Vendor 공급분(2026-12-28)**: BOM에 넣지 않고 입고 행의 `remark`를 `Spare` 또는 `By Vendor`로 표시(8개 Tag). 해당 PL을 다시 등록하면 remark도 다시 넣는다.
+- **Speciality BOM 기준 파일은 `Raw File/Speciality.xlsx`(2026-12-28 최종)**: BOM 교체 후 이 파일의 Tag·Line·ISO를 다시 적용한다(`scratch/speciality_20261228/load_speciality.py` 참고).
 - Manual Valve PL의 `ST-BLOWING`처럼 개별 Tag가 없는 밸브 본체는 PL 표기를 그대로 tag·parent_tag에 사용(`-ACC-` 합성 금지 — 부속으로 분류됨).
 - Shortage가 이상하면 Tag 오류보다 Packing List 누락부터 패키지 단위로 대조.
 
