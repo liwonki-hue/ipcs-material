@@ -467,3 +467,11 @@
 - Spare 판별은 receiving.remark = 'Spare' / 'By Vendor'(Speciality만, `isMarkedSpare`). 스키마 변경 없음. Material Status Speciality의 SPARE SPECIALITY 서브탭과 TAG Item Spare에 함께 표시되고, 합성 Tag 예비품(0530 Air Trap 1)도 포함.
 - (사용자 요청 2026-12-28) 확인 사항을 `Raw File/Speciality Check List (261228).xlsx`로 작성(1 Size 19, 2 ISO·Line 6, 3 입고 Tag 16). ISO 도면을 직접 대조해 제안을 넣음. 답을 받기 전에는 DB 변경 없음. 생성 make_check.py는 파일이 있으면 중단(답변 보호).
 - 도면 확인 결과: Hose 12건은 도면에 새 Tag로 있고 펌프 연결부 6"/5"가 입고 Size와 같음(4"는 배관 Size). B0-FJ-35005 ISO는 압력계 PG-35005와 혼동된 것 → DW-016-1. B0-STR-46001 ISO는 Drain 배관 → FO-008-1. B1-SG-32008은 CWR-030-1. B1-SP-26491은 도면에 B2 1개뿐이라 설계 확인. B0-FJ-36004/36005는 도면 8", 입고 10". B2-ED-34001은 도면 4"x3", 입고 8".
+
+## 2026-12-28 Valve BOM 교체(Fixed BOP Valve List), STEAM BLOWING·BY VENDOR 탭
+- (사용자 지시) DB Valve BOM 2,965행을 삭제하고 Fixed BOP Valve List의 Confirmed BOM 2,812행으로 교체. By Vendor 69·Steam Blowing 21은 `bom.category`를 'Valve By Vendor' / 'Valve Steam Blowing'으로, qty 0으로 등록(우리 영구 소요가 아님). 모든 집계가 qty > 0만 쓰므로 Readiness·입고율에 영향 없음. 새 테이블·RLS 변경 없음. scratch/valve_bom_20261228/load_valve.py, 백업 BACKUP_*.csv.
+- System은 규칙대로 도면 DB 값 우선(파일과 다른 84행은 도면 값: CD→WWT 36, FW→FGH 22 등).
+- Pending Design 213건은 사용자가 지정한 시트가 아니라 등록하지 않음. 이 중 211건은 이미 입고되어 있어 Material Status Valve에서 사라짐(TAG Item Valve에는 남음).
+- HSB-MOV-00001·LSB-MOV-00002 입고 행 remark='Steam Blowing' 표시. Drain Valve 2" 14개와 여분 1은 ST-BLOWING 입고 15개를 화면에서 1개씩 배정(purpose=Temporary라 isCountableReceiving을 쓰면 0이 됨).
+- 대시보드 도넛은 total_bom_qty > 0인 도면만 집계(소요 0 도면 22장이 CRITICAL로 잡히는 것 방지).
+- 결과: BOM 2,812 / 입고 2,760 / 미입고 52. 미입고에는 입고 Tag가 옛 번호인 B1-34467·34468(입고 34567·34568), 32491(입고 32490) 포함 — 입고 Tag 정정은 대기.

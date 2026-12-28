@@ -228,3 +228,5 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] (12-28) Speciality 최종본 등록(BOM 412) + SPARE SPECIALITY 서브탭(Spare 7, By Vendor 1)
 - [ ] Speciality 입고 Tag 16건 정정(ST→STR 4, B0-FH→B1/B2-FH 12) — 사용자 확인 대기
 - [ ] Speciality Size 상이 22건 + 5"/6" Hose 12건 사용자 확인
+- [x] (12-28) Valve BOM DB 교체(2,812) + STEAM BLOWING·BY VENDOR 서브탭
+- [ ] Pending Design 213건(입고 211) 설계 회신 후 BOM 추가 또는 제외
