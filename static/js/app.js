@@ -1723,15 +1723,17 @@ async function _loadValveRefRows(category) {
     const bomRows = await loadTagStockBom(category);
     // 개별 Tag 없이 입고된 Steam Blowing 2" Valve(Tag 'ST-BLOWING')는 2" 행에 1개씩 배정
     const pool = db.receiving.filter(r => r.category === 'Valve' && r.tag === 'ST-BLOWING' && isReceivingActive(r.plNo));   // 임시자재(Temporary)라 isCountableReceiving은 쓰지 않음
+    // 1" Valve는 전용 입고가 없어 Steam Blowing으로 배정한 Spare(remark 표시)를 1개씩 사용
+    const spare = db.receiving.filter(r => r.category === 'Valve' && r.remark === STEAM_REMARK && isSpareBodyRow(r) && isReceivingActive(r.plNo));
     return bomRows.map(b => {
         const desc = b.full_description, item = window.extractItemFromDesc(desc), size = window.extractDnSizeFromDesc(desc);
         const steam = category === 'Valve Steam Blowing';
-        const rec = !steam ? null : /MOV/.test(b.tag) ? db.receiving.find(r => r.tag === b.tag && isReceivingActive(r.plNo)) : size === 'DN 50' ? pool.shift() : null;
+        const rec = !steam ? null : /MOV/.test(b.tag) ? db.receiving.find(r => r.tag === b.tag && isReceivingActive(r.plNo)) : size === 'DN 50' ? pool.shift() : spare.shift();
         return {
             tag: b.tag, system: b.system || '-', iso: b.iso_dwg_no, line: b.line_no || '-', item, itemLabel: _valveItemLabel(item),
             matl: b.mat1 || '-', mat2: b.mat2 || '-', size: size || '-', rating: getRatingForMatCode(null, null, desc) || '-', conn: window.connType(null, desc) || '-',
             bom: steam ? 1 : 0, recv: rec ? [{ doc: rec.docNo, pkg: rec.plNo, qty: 1 }] : [],
-            remark: !steam ? 'By Vendor' : rec ? 'Steam Blowing' : 'Use spare valve',
+            remark: !steam ? 'By Vendor' : rec && isSpareBodyRow(rec) ? 'From spare stock' : 'Steam Blowing',
             text: `${b.tag} ${b.iso_dwg_no || ''} ${desc}`.toUpperCase(),
         };
     }).sort((a, b) => a.tag.localeCompare(b.tag) || (a.iso || '').localeCompare(b.iso || ''));
