@@ -475,3 +475,4 @@
 - HSB-MOV-00001·LSB-MOV-00002 입고 행 remark='Steam Blowing' 표시. Drain Valve 2" 14개와 여분 1은 ST-BLOWING 입고 15개를 화면에서 1개씩 배정(purpose=Temporary라 isCountableReceiving을 쓰면 0이 됨).
 - 대시보드 도넛은 total_bom_qty > 0인 도면만 집계(소요 0 도면 22장이 CRITICAL로 잡히는 것 방지).
 - 결과: BOM 2,812 / 입고 2,760 / 미입고 52. 미입고에는 입고 Tag가 옛 번호인 B1-34467·34468(입고 34567·34568), 32491(입고 32490) 포함 — 입고 Tag 정정은 대기.
+- (사용자 정정 2026-12-28) Steam Blowing Valve는 임시 Valve로 입고되는 **실제 구매 자재**. STEAM BLOWING 탭과 사이드바 Steam Blowing 화면에 소요 21 / 입고 17 / 부족 4(1" GLOBE)로 집계. DB qty 0은 영구자재 집계(Readiness·입고율)에서 빼는 용도로만 유지. HSB-MOV-00001·LSB-MOV-00002 입고 행도 purpose='Temporary'로 통일.

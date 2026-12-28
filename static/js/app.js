@@ -1650,7 +1650,7 @@ async function _loadValveSpecStockRows(cat) {
 }
 
 // Steam Blowing 임시자재(remark='Steam Blowing') — Support BOM·입고와 receiving(Valve·Others)을 한 표로 집계.
-// Tag 있는 것은 Tag별, 없는 것(Bulk 구조재)은 Item+Matl+Size별. Valve·Target Plate는 BOM이 없어 BOM 0.
+// Tag 있는 것은 Tag별, 없는 것(Bulk 구조재)은 Item+Matl+Size별. Valve는 Steam Blowing Valve BOM 기준, Target Plate는 BOM이 없어 BOM 0.
 const STEAM_REMARK = 'Steam Blowing';
 let _steamRowsCache = null;
 async function _loadSteamStockRows() {
@@ -1661,7 +1661,8 @@ async function _loadSteamStockRows() {
         if (res.error) throw res.error;
         return res.data || [];
     };
-    const [bomRows, recvRows] = await Promise.all([
+    const [valveRows, bomRows, recvRows] = await Promise.all([
+        _loadValveRefRows('Valve Steam Blowing'),
         fetchMarked('support_bom', 'support_tag, item, matl, size_or_type, qty'),
         fetchMarked('support_receiving', 'support_tag, item, matl, size_or_type, qty, package_no'),
     ]);
@@ -1675,22 +1676,27 @@ async function _loadSteamStockRows() {
     const support = r => row('Support', r.support_tag || '-', r.item || '-', r.matl || '-', r.size_or_type || '-');
     bomRows.forEach(r => { support(r).bom += parseFloat(r.qty) || 0; });
     recvRows.forEach(r => support(r).recv.push(_tagRecvEntry(r.package_no, parseFloat(r.qty) || 0)));
+    valveRows.forEach(v => {
+        const m = row('Valve', v.tag, v.itemLabel || '-', v.matl, v.size, v.conn);
+        m.bom += v.bom;
+        m.recv.push(...v.recv);
+    });
     // MatCode가 있는 배관·피팅은 Piping 화면과 같은 규칙으로 Item/Matl/Size 유도(Rating은 Size에 붙임)
     const masterMap = {};
     db.matCodeMaster.forEach(m => { masterMap[m.matCode] = m; });
-    db.receiving.filter(r => r.remark === STEAM_REMARK && isReceivingActive(r.plNo)).forEach(r => {
-        let item = r.category === 'Valve' ? _valveItemLabel(window.extractItemFromDesc(r.desc)) : r.desc;
+    db.receiving.filter(r => r.remark === STEAM_REMARK && r.category !== 'Valve' && isReceivingActive(r.plNo)).forEach(r => {
+        let item = r.desc;
         let matl = r.mat1, size = r.size;
         const mat = (r.matCode || '').trim().toUpperCase();
-        if (r.category !== 'Valve' && mat && mat !== 'NONE') {
+        if (mat && mat !== 'NONE') {
             const m = masterMap[mat] || {}, { mat1, mat2 } = _stockMat12(mat, masterMap);
             const rating = getRatingForMatCode(mat, masterMap);
             item = m.itemDesc || r.desc;
             matl = mat2 && mat2 !== '-' ? mat2 : mat1;
             size = [window.getEffectiveSize(mat, db.bomDesc[mat] || r.desc || '-', m.size1), rating].filter(v => v && v !== '-').join(' ');
         }
-        row(r.category, r.category === 'Valve' ? r.tag : '-', item || '-', matl || '-', size || '-',
-            r.category !== 'Valve' && window.connType(mat, db.bomDesc[mat] || r.desc)).recv.push({ doc: r.docNo, pkg: r.plNo, qty: r.qty });
+        row(r.category, '-', item || '-', matl || '-', size || '-',
+            window.connType(mat, db.bomDesc[mat] || r.desc)).recv.push({ doc: r.docNo, pkg: r.plNo, qty: r.qty });
     });
     return (_steamRowsCache = [...map.values()].sort((a, b) => a.cat.localeCompare(b.cat) || a.item.localeCompare(b.item) ||
         a.size.localeCompare(b.size, undefined, { numeric: true }) || a.tag.localeCompare(b.tag)));
@@ -1710,7 +1716,8 @@ const _spareRows = cat => db.receiving.filter(r => r.category === cat && isSpare
     };
 });
 
-// 영구 BOM이 아닌 Valve(bom.category 'Valve By Vendor' / 'Valve Steam Blowing', 소요 수량 0) — 행 1개가 Valve 1개
+// 영구 BOM이 아닌 Valve(bom.category 'Valve By Vendor' / 'Valve Steam Blowing') — 행 1개가 Valve 1개.
+// Steam Blowing은 실제 구매하는 임시 자재라 소요 1로 집계(DB qty 0은 영구자재 집계에서 빼기 위한 값)
 async function _loadValveRefRows(category) {
     await _syncReady;
     const bomRows = await loadTagStockBom(category);
@@ -1723,7 +1730,7 @@ async function _loadValveRefRows(category) {
         return {
             tag: b.tag, system: b.system || '-', iso: b.iso_dwg_no, line: b.line_no || '-', item, itemLabel: _valveItemLabel(item),
             matl: b.mat1 || '-', mat2: b.mat2 || '-', size: size || '-', rating: getRatingForMatCode(null, null, desc) || '-', conn: window.connType(null, desc) || '-',
-            bom: 0, recv: rec ? [{ doc: rec.docNo, pkg: rec.plNo, qty: 1 }] : [],
+            bom: steam ? 1 : 0, recv: rec ? [{ doc: rec.docNo, pkg: rec.plNo, qty: 1 }] : [],
             remark: !steam ? 'By Vendor' : rec ? 'Steam Blowing' : 'Use spare valve',
             text: `${b.tag} ${b.iso_dwg_no || ''} ${desc}`.toUpperCase(),
         };
@@ -1863,10 +1870,10 @@ const _valveRefCells = vals => `<tr>${vals.map((v, i) => `<td style="text-align:
 const _valveRefRow = r => ({ 'Tag': r.tag, 'System': r.system, 'ISO Drawing': r.iso || '-', 'Line No.': r.line, 'Item': r.itemLabel || '-' });
 const _valveVendorRow = r => ({ ..._valveRefRow(r), 'Size': r.size, 'Qty': 1, 'Remark': r.remark });
 const _valveSteamRow = r => ({ ..._valveRefRow(r), 'Mat 1': r.matl, 'Mat 2': r.mat2, 'Size': r.size, 'Rating': r.rating, 'Conn. Type': r.conn,
-    'Qty': 1, 'PKG NO': r.recv[0]?.pkg || '-', 'Received': Math.round(r.rec), 'Remark': r.remark });
+    'PKG NO': r.recv[0]?.pkg || '-', 'BOM': r.bom, 'Received': Math.round(r.rec), 'Shortage': Math.round(r.shortage), 'Remark': r.remark });
 TAG_STOCK_TABS.valveVendor = { key: 'stockValveVendor', cols: 8, file: 'Valve_By_Vendor', load: () => _loadValveRefRows('Valve By Vendor'),
     filters: ['system', 'item', 'size'], rowHtml: r => _valveRefCells(Object.values(_valveVendorRow(r))), exportRow: _valveVendorRow };
-TAG_STOCK_TABS.valveSteam = { key: 'stockValveSteam', cols: 14, file: 'Valve_Steam_Blowing', load: () => _loadValveRefRows('Valve Steam Blowing'),
+TAG_STOCK_TABS.valveSteam = { key: 'stockValveSteam', cols: 15, file: 'Valve_Steam_Blowing', load: () => _loadValveRefRows('Valve Steam Blowing'),
     filters: ['item', 'size'], rowHtml: r => _valveRefCells(Object.values(_valveSteamRow(r))), exportRow: _valveSteamRow };
 // Spare Speciality — Spare Valve 표 앞에 Tag 열만 추가
 TAG_STOCK_TABS.spareSpec = {
