@@ -242,3 +242,10 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] (12-29) 현장 확인: 32192·32193 GATE, 29109 GLOBE 제자리 설치 (사용자 확인)
 - [x] (12-29) Valve 구매 필요 3건 재확인·배정 (미입고 11→8), 0542 SPARE 규격 19개 정정
 - [ ] 현장 확인: 0611의 37174 이름표 Valve가 2" GLOBE인지, 0542-BOP-VLV-003 SPARE의 F316 각인 2개
+
+## BOM 탭 필터 개편 (2026-12-29)
+- [x] Valve Item의 "VALVE" 생략, MOV·TCV·PV 등 Tag 코드 우선 표기
+- [x] Size 필터 동작, Excel에 Size 열 (VENDOR Excel은 Item·Size)
+- [x] Category 필터 삭제 (MATCODE MASTER는 유지)
+- [x] 왼쪽→오른쪽 연동 필터 (BOM 5개 탭, VENDOR, SUPPORT)
+- [x] 로컬 브라우저 확인

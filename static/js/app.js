@@ -89,25 +89,6 @@ function _mapReceivingRow(r) {
 // 전체 테이블 공통 페이지 크기
 const PAGE_SIZE = 25;
 
-// Item명 → MatCode prefix 역매핑 (extractItemFromMatCode와 동일 기준) — BOM 탭과 Material Summary 탭이 공유
-const ITEM_PREFIX_MAP = {
-    'PIPE':['PIS','PIW'], 'NIPPLE':['PIN'],
-    'ELBOW 90D':['EL9L','EL9S'], 'ELBOW 45D':['EL4L','ELS','ELB'],
-    'FLANGE':['FLN','FLS','FLO','FLR'], 'BLIND FLANGE':['FLB'],
-    'TEE':['TEE'], 'TEE-RED':['TER'],
-    'RED-CON':['RDC'], 'RED-ECC':['RDE'],
-    'CAP':['CAP'],
-    'COUPLING-FULL':['CPF'], 'COUPLING-HALF':['CPH'], 'COUPLING':['CPU'],
-    'SWAGE-CON':['SWC'], 'SWAGE-ECC':['SWE'],
-    'WELDOLET':['WOL'], 'SOCKOLET':['SOL'], 'THREADOLET':['TOL'],
-    'NOZZLE':['NOZ'],
-    'GATE VALVE':['GTV'], 'GLOBE VALVE':['GLV'], 'CHECK VALVE':['CHV'],
-    'BUTTERFLY VALVE':['BFV'], 'BALL VALVE':['BAV'], 'PLUG VALVE':['PLV'],
-    'SAFETY VALVE':['PSV','PRV'], 'VALVE':['GTV','GLV','CHV','BFV','BAV','PLV','PSV','PRV'],
-    'GASKET':['GSKT','GSK'], 'STUD BOLT':['STB'], 'NUT':['NUT'], 'BOLT':['BOL'],
-    'UNION':['UNI'], 'PLUG':['PLG'], 'BUSHING':['BUS'],
-};
-
 // Valve/Speciality 부속품/스페어파트 판별 정규식 — Spare 탭 분류에서 사용
 // (Overview 집계는 2026-09-27부터 BOM Tag 매칭 기준으로 통일되어 더 이상 쓰지 않음)
 const ACCESSORY_RE = /STUD BOLT|SUTD BOLT|NUT |GASKET|FLANGE|BODY |PACKING SET|PACKING GUIDE|STEM PACKING|SPARE PARTS|SPECIAL TOOLS|BLIND FLANGE|BONNET GASKET|TRIM PARTS|SCREW|WASHER|SLEEVE|SPACER|O-RING|PLUG M|SPRING |SEAT COVER|COVER HOLDER|SLOTTED NUT|LOCK WASHER|STUD :|PIPE |B16\.5|GASKET KIT|PRESSURE SEAL|STEM GUIDE|BALANCE SEAL|PISTON RING|WAVE SPRING|DUMMY BONNET|DUMMY CAGE|DUMMY SEAT|FLUSHING|HYDRO TEST|EYE BOLT|BLOW OUT|BLOW THROUGH|TEST PRESSURE|HINGE PIN|SEAL RING| RING FOR|PIN RING/;
@@ -542,7 +523,7 @@ async function syncFromSupabase() {
         _mssItemAggCache = null;
         _stockMat12Map = null;   // Material Status Mat 1/Mat 2 캐시(bom_mat12_agg 기반)
         _steamRowsCache = null;  // db.receiving을 쓰므로 로딩 전에 만들어진 결과를 버림
-        invalidateBomFilterOpts();
+        invalidateBomRows();
         ['plMat1Filter','plMat2Filter','plRatingFilter','plConnFilter',
          'fitMat1Filter','fitMat2Filter','fitRatingFilter','fitConnFilter',
          'othMat1Filter','othMat2Filter','othRatingFilter','othConnFilter'].forEach(id => {
@@ -2207,20 +2188,7 @@ function getRatingForMatCode(matCode, masterMap, fullDescription) {
     return specRating || '-';
 }
 
-// 카테고리(Pipe/Fitting/Others) 내 Rating 값 → 해당 MatCode 목록. BOM 탭의 Rating
-// 필터 드롭다운 채우기와, 서버 쿼리에 .in('mat_code', [...]) 로 넘길 후보 산출에 공용.
-function getRatingMatCodesForCat(cat) {
-    const masterMap = _buildMasterMap();
-    const src = (cat === 'All' || cat === 'ALL') ? db.bom : db.bom.filter(b => b.category === cat);
-    const map = {};
-    src.forEach(b => {
-        const rating = getRatingForMatCode(b.matCode, masterMap);
-        if (rating === '-') return;
-        if (!map[rating]) map[rating] = new Set();
-        map[rating].add(b.matCode);
-    });
-    return map;
-}
+
 
 // Data Health Card ①: db.bomTagMap(Valve/Speciality Tag 전체, bom_detail 기준)에는 있는데
 // db.receiving에는 없는(=아직 입고 안 됐거나 Tag 불일치) 것을 찾는다.
@@ -2777,12 +2745,6 @@ function _valveBomDescs() {
 function getValveItems() {
     return [...new Set(_valveBomDescs().map(d => window.extractItemFromDesc(d)).filter(v => v && v !== '-'))].sort();
 }
-// CL 숫자 순 정렬(CL150 < CL300 < CL600 < CL900 < CL1500 < CL3000)
-function getValveRatings() {
-    return [...new Set(_valveBomDescs().map(d => getRatingForMatCode(null, null, d)).filter(v => /^CL\d+$/.test(v)))]
-        .sort((a, b) => parseInt(a.slice(2), 10) - parseInt(b.slice(2), 10));
-}
-
 // Category/Item/Size 필터 공통 헬퍼
 function getBomItemsForCat(cat) {
     if (cat === 'Speciality') return db.specialityItems.slice();
@@ -2841,28 +2803,6 @@ function ensureSrecFilters() {
 }
 
 function initFilterOptions() {
-    // BOM Filters
-    const bomSys = document.getElementById('bomSystemFilter');
-    const bomItemF = document.getElementById('bomItemFilter');
-    const bomSizeF = document.getElementById('bomSizeFilter');
-
-    if(bomSys) {
-        const systems = [...new Set(db.bom.map(b => b.system).filter(Boolean))].sort();
-
-        bomSys.innerHTML = '<option value="All">All Systems</option>' + systems.map(s => `<option value="${s}">${s}</option>`).join('');
-
-        // 탭 기반 Item → Size 연동 (Category는 _bomActiveTab이 결정)
-        if (bomItemF) {
-            bomItemF.addEventListener('change', () => {
-                const TAB_CAT = { piping: 'Pipe', fitting: 'Fitting', others: 'Others' };
-                const cat = TAB_CAT[_bomActiveTab] || 'Pipe';
-                const sizes = getBomSizesForCatItem(cat, bomItemF.value);
-                if (bomSizeF) bomSizeF.innerHTML = '<option value="All">All Sizes</option>'
-                    + sizes.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
-            });
-        }
-    }
-
     // Support Receiving 필터 — pkg / package_no / system / support_tag 동적 로드
     // 14,000행을 읽어야 해서 시작 시가 아니라 Support Receiving 탭을 처음 열 때 1회 실행(ensureSrecFilters)
     _srecFiltersLoaded = false;
@@ -3095,148 +3035,118 @@ function _bomTabCategory() {
     return TAB_CAT[_bomActiveTab] || 'Pipe';
 }
 
-// BOM 탭(Piping/Fitting/Valve/Speciality/Others) 공용 필터 — 화면 렌더러와 Export 버튼이
-// 동일하게 사용해 "화면엔 필터 걸었는데 Export는 전체가 나오는" 불일치를 원천 차단
-function _applyBomTabFilters(q) {
-    const search  = _pgOrSafe((document.getElementById('bomIsoSearch')?.value || '').trim());
-    const sys     = document.getElementById('bomSystemFilter')?.value || 'All';
-    const cat     = _bomTabCategory();
-    const item    = document.getElementById('bomItemFilter')?.value || 'All';
-    const mat1    = document.getElementById('bomMat1Filter')?.value || 'All';
-    const mat2    = document.getElementById('bomMat2Filter')?.value || 'All';
-    const size    = document.getElementById('bomSizeFilter')?.value || 'All';
-    const rating  = document.getElementById('bomRatingFilter')?.value || 'All';
-    const iso     = document.getElementById('bomIsoFilter')?.value || 'All';
-    const line    = document.getElementById('bomLineFilter')?.value || 'All';
-
-    if (sys  !== 'All') q = q.eq('system', sys);
-    if (iso  !== 'All') q = q.eq('iso_dwg_no', iso);
-    if (line !== 'All') q = q.eq('line_no', line);
-    if (search) q = q.or(`iso_dwg_no.ilike.%${search}%,mat_code.ilike.%${search}%,category.ilike.%${search}%,full_description.ilike.%${search}%,tag.ilike.%${search}%`);
-    if (cat  !== 'All') q = q.eq('category', cat);
-    if (mat1 !== 'All') q = q.eq('mat1', mat1);
-    if (mat2 !== 'All') q = q.eq('mat2', mat2);
-    if (item !== 'All') {
-        if (item === 'CONTROL VALVE') {
-            q = q.or('tag.ilike.%-TCV-%,tag.ilike.%-LCV-%,tag.ilike.%-FCV-%,tag.ilike.%-PCV-%,tag.ilike.%-FV-%');
-        } else if (item === 'SAFETY VALVE') {
-            q = q.or('tag.ilike.%-PSV%,tag.ilike.%-PRV%,mat_code.ilike.PSV-*,mat_code.ilike.PRV-*');
-        } else {
-            const prefixes = ITEM_PREFIX_MAP[item];
-            // Valve/Speciality는 mat_code가 없어(Tag로만 매칭) prefix 검색이 항상 무효 — Description으로 대체
-            if (cat !== 'Valve' && cat !== 'Speciality' && prefixes && prefixes.length > 0) {
-                q = q.or(prefixes.map(p => `mat_code.ilike.${p}-*`).join(','));
-            } else {
-                q = q.ilike('full_description', `%${item}%`);
-            }
-        }
-    }
-    if (size !== 'All') {
-        if (cat === 'Others') {
-            // GSKT/STB는 D-code가 없고 MatCode에 사이즈(볼트는 Size+길이)가 그대로 박혀있음
-            const m = size.match(/^([\d\/\-]+)"(?:x(\d+)mm)?$/);
-            if (m) q = q.ilike('mat_code', m[2] ? `%-${m[1]}"x${m[2]}%` : `%-${m[1]}"%`);
-        } else {
-            const toD = v => 'D' + Math.round(parseFloat(v) * 10).toString().padStart(3, '0');
-            const dualMatch = size.match(/([\d.]+)"×([\d.]+)"/);
-            if (dualMatch) {
-                q = q.ilike('mat_code', `%${toD(dualMatch[1])}${toD(dualMatch[2])}%`);
-            } else {
-                const single = size.match(/([\d.]+)"/);
-                if (single) q = q.ilike('mat_code', `%-${toD(single[1])}-%`);
-            }
-        }
-    }
-    if (rating !== 'All') {
-        // Valve/Speciality는 mat_code가 없어 Rating이 mat_code 세그먼트가 아닌 Description(CL150, 300# 등)에만 존재
-        if (cat === 'Valve') {
-            // 부분일치(ilike)는 CL150 선택 시 CL1500, CL300 선택 시 CL3000까지 섞임 — 숫자 경계까지 정확히 일치
-            q = q.filter('full_description', 'imatch', `(^|[^0-9A-Z])${rating}([^0-9]|$)`);
-        } else if (cat === 'Speciality') {
-            q = q.ilike('full_description', `%${rating}%`);
-        } else {
-            const codes = [...(getRatingMatCodesForCat(cat)[rating] || [])];
-            q = q.in('mat_code', codes.length ? codes : ['__NONE__']);
-        }
-    }
-    const conn = document.getElementById('bomConnFilter')?.value || 'All';
-    if (conn !== 'All') {
-        if (cat === 'Valve' || cat === 'Speciality') {
-            conn.split('/').forEach(c => {
-                q = q.filter('full_description', 'match', `(^|[^0-9A-Z])${c === 'TH' ? '(TH|THD|THRD|NPT|SCRD)' : c}([^0-9A-Z]|$)`);
-            });
-        } else {
-            const codes = _bomConnCodes[conn] || [];
-            q = q.in('mat_code', codes.length ? codes : ['__NONE__']);
-        }
-    }
-    return q;
+// BOM 탭 공용 연동 필터 — 왼쪽부터 차례로, 앞에서 걸러진 행에 있는 값만 다음 필터 목록에 노출. 걸러진 행을 반환
+function _chainFilter(rows, defs) {
+    let out = rows;
+    defs.forEach(([id, key, allLabel, sort]) => {
+        const values = _uniqSorted(out.map(r => r[key]));
+        if (sort) values.sort(sort);
+        _fillSelect(id, values, allLabel);
+        const v = document.getElementById(id)?.value || 'All';
+        if (v !== 'All') out = out.filter(r => r[key] === v);
+    });
+    return out;
 }
+const _bySize = (a, b) => parseSizeSortKey(a) - parseSizeSortKey(b);
+const _searchRows = (rows, inputId) => {
+    const q = (document.getElementById(inputId)?.value || '').trim().toLowerCase();
+    return q ? rows.filter(r => r.text.includes(q)) : rows;
+};
+
+// 여러 청크로 나눠 전체 행 조회(PostgREST row cap). 청크 경계에서 행이 중복·누락되지 않도록 모든 컬럼으로 정렬
+async function _fetchBomRows(table, cols, category) {
+    const data = [], CHUNK = 5000;
+    while (true) {
+        let q = supabaseClient.from(table).select(cols);
+        if (category) q = q.eq('category', category);
+        cols.split(', ').forEach(c => { q = q.order(c, { ascending: true, nullsFirst: false }); });
+        const { data: chunk, error } = await q.range(data.length, data.length + CHUNK - 1);
+        if (error) throw error;
+        data.push(...(chunk || []));
+        if (!chunk || chunk.length < CHUNK) return data;
+    }
+}
+
+// Valve Tag의 구동 코드(MOV, TCV, PV 등)가 있으면 Item에 우선 표기, 없으면(MV·NV) 밸브 종류(끝의 "VALVE" 생략)
+const VALVE_OP_TAG_RE = /-(MOV|AOV|SOV|HOV|TCV|PCV|FCV|LCV|FV|PV|XV|PSV|PRV)-/i;
+function _bomItemLabel(b, desc) {
+    const item = window.extractItemFromDesc(desc);
+    if (b.category !== 'Valve') return item;
+    const op = (b.tag || '').match(VALVE_OP_TAG_RE);
+    return op ? op[1].toUpperCase() : _valveItemLabel(item).toUpperCase();
+}
+
+// 화면·필터·Excel이 같은 값을 쓰도록 표시값을 한 번만 계산
+function _bomViewRow(b, masterMap) {
+    const desc = (b.full_description || '-').replace(/_/g, '-');
+    // GSKT/STB는 D-code가 없고 Line No(배관 사이즈)도 실제 자재 사이즈와 다르므로
+    // MatCode에 박힌 사이즈(볼트는 Size+길이)를 직접 사용 — 그래야 품목을 정확히 구분 가능
+    const matUpper = (b.mat_code || '').toUpperCase();
+    let size = (matUpper.startsWith('GSKT') || matUpper.startsWith('STB'))
+        ? window.extractSizeLengthFromMatCode(b.mat_code)
+        : window.extractSizeFromMatCode(b.mat_code);
+    // Valve는 Line No가 밸브 자체 규격이 아니라 설치된 호스트 배관 사이즈일 수 있어
+    // (예: 6" 라인의 1" 드레인 밸브) Line No보다 Description의 DN 표기를 우선 사용
+    if (size === '-' && b.category === 'Valve') size = window.extractDnSizeFromDesc(b.full_description) || '-';
+    if (size === '-' && b.line_no) size = window.extractSizeFromLineNo(b.line_no);
+    if (size === '-' && b.full_description) size = window.extractDnSizeFromDesc(b.full_description) || window.extractSizeFromDesc(b.full_description);
+    const item = _bomItemLabel(b, desc);
+    // Steam Trap: description에 사이즈 정보 없을 때 기본값 1" (확인된 사실)
+    if (size === '-' && /STEAM TRAP/i.test(item)) size = '1"';
+    return {
+        ...b, desc, item, size,
+        rating: getRatingForMatCode(b.mat_code, masterMap, b.full_description),
+        conn: window.connType(b.mat_code, b.full_description),
+        text: [b.iso_dwg_no, b.mat_code, b.category, b.full_description, b.tag].join('\n').toLowerCase(),
+    };
+}
+
+// 카테고리별 BOM 행 캐시(탭을 오갈 때마다 2만+행을 다시 읽지 않도록).
+// 데이터 동기화(syncFromSupabase) 때 invalidateBomRows()로 비운다. 실패한 조회는 캐시에 남기지 않아 다음 호출에서 재시도.
+const _bomRowCache = {};
+function invalidateBomRows() { Object.keys(_bomRowCache).forEach(k => delete _bomRowCache[k]); }
+function getBomRows(cat) {
+    if (!_bomRowCache[cat]) {
+        _bomRowCache[cat] = _fetchBomRows('bom_detail', 'system, iso_dwg_no, line_no, mat_code, tag, full_description, uom, qty, mat1, mat2, category', cat)
+            .then(data => { const masterMap = _buildMasterMap(); return data.map(b => _bomViewRow(b, masterMap)); })
+            .catch(err => { delete _bomRowCache[cat]; throw err; });
+    }
+    return _bomRowCache[cat];
+}
+
+const BOM_FILTERS = [
+    ['bomSystemFilter', 'system', 'All Systems'],
+    ['bomIsoFilter', 'iso_dwg_no', 'All ISO'],
+    ['bomLineFilter', 'line_no', 'All Lines'],
+    ['bomItemFilter', 'item', 'All Items'],
+    ['bomSizeFilter', 'size', 'All Sizes', _bySize],
+    ['bomMat1Filter', 'mat1', 'All Mat 1'],
+    ['bomMat2Filter', 'mat2', 'All Mat 2'],
+    ['bomRatingFilter', 'rating', 'All Ratings'],
+    ['bomConnFilter', 'conn', 'All Conn. Types'],
+];
+// 필터 목록을 다시 채우고 조건에 맞는 행을 반환 (화면·Excel 공용)
+const _filteredBomRows = async () => {
+    const tab = _bomActiveTab, rows = await getBomRows(_bomTabCategory());
+    return tab === _bomActiveTab ? _chainFilter(_searchRows(rows, 'bomIsoSearch'), BOM_FILTERS) : null;  // 그 사이 다른 탭으로 전환되면 버림
+};
 
 async function renderBomTable() {
     let tbody = document.querySelector('#bomTable tbody');
     if(!tbody) return;
     tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
-    const applyFilters = _applyBomTabFilters;
-
-    // 데이터 쿼리 + COUNT 쿼리를 병렬 실행
-    const dataQ  = applyFilters(
-        supabaseClient.from('bom_detail')
-            .select('mat_code, category, system, iso_dwg_no, line_no, tag, full_description, uom, qty, mat1, mat2')
-            .range((currentBomPage - 1) * PAGE_SIZE, currentBomPage * PAGE_SIZE - 1)
-            .order('system', { ascending: true, nullsFirst: false })
-            .order('iso_dwg_no', { ascending: true, nullsFirst: false })
-    );
-    const countQ = applyFilters(
-        supabaseClient.from('bom_detail')
-            .select('*', { count: 'exact', head: true })
-    );
-
-    const [dataRes, countRes] = await Promise.all([dataQ, countQ]);
-    if (dataRes.error) {
-        tbody.innerHTML = `<tr><td colspan="13" style="color:red;text-align:center;">Error: ${dataRes.error.message}</td></tr>`;
+    let rows;
+    try {
+        rows = await _filteredBomRows();
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="13" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
         return;
     }
+    if (!rows) return;
 
-    const allFetched = dataRes.data || [];
-    const hasMore = allFetched.length > PAGE_SIZE;
-    const data = allFetched.slice(0, PAGE_SIZE);
-    const count = countRes.count;
-
-    // HEAD count 쿼리가 null이면 hasMore 기반 추정값 사용
-    const totalCount = (count != null)
-        ? count
-        : ((currentBomPage - 1) * PAGE_SIZE + data.length + (hasMore ? PAGE_SIZE : 0));
-
-    const masterMap = _buildMasterMap();
-    tbody.innerHTML = data.map(b => {
-        const isAuto = (b.mat_code || '').includes('NEW-MAT');
-        const badgeClass = isAuto ? 'warn' : 'ok';
-        const desc = (b.full_description || '-').replace(/_/g, '-');
-        // GSKT/STB는 D-code가 없고 Line No(배관 사이즈)도 실제 자재 사이즈와 다르므로
-        // MatCode에 박힌 사이즈(볼트는 Size+길이)를 직접 사용 — 그래야 품목을 정확히 구분 가능
-        const matUpper = (b.mat_code || '').toUpperCase();
-        let size = (matUpper.startsWith('GSKT') || matUpper.startsWith('STB'))
-            ? window.extractSizeLengthFromMatCode(b.mat_code)
-            : window.extractSizeFromMatCode(b.mat_code);
-        // Valve는 Line No가 밸브 자체 규격이 아니라 설치된 호스트 배관 사이즈일 수 있어
-        // (예: 6" 라인의 1" 드레인 밸브) Line No보다 Description의 DN 표기를 우선 사용
-        if (size === '-' && b.category === 'Valve') {
-            size = window.extractDnSizeFromDesc(b.full_description) || '-';
-        }
-        if (size === '-' && b.line_no) {
-            size = window.extractSizeFromLineNo(b.line_no);
-        }
-        if (size === '-' && b.full_description) {
-            size = window.extractDnSizeFromDesc(b.full_description) || window.extractSizeFromDesc(b.full_description);
-        }
-        const item = window.extractItemFromDesc(desc);
-        // Steam Trap: description에 사이즈 정보 없을 때 기본값 1" (확인된 사실)
-        if (size === '-' && /STEAM TRAP/i.test(item)) size = '1"';
-        const mat1Val = b.mat1 || '-';
-        const mat2Val = b.mat2 || '-';
-        const rating = getRatingForMatCode(b.mat_code, masterMap, b.full_description);
+    tbody.innerHTML = rows.slice((currentBomPage - 1) * PAGE_SIZE, currentBomPage * PAGE_SIZE).map(b => {
+        const badgeClass = (b.mat_code || '').includes('NEW-MAT') ? 'warn' : 'ok';
         // Valve/Speciality는 MatCode 없이 Tag로만 매칭 — 첫 컬럼에 Tag를 대신 표시
         const codeDisplay = b.mat_code || b.tag || '-';
         return `<tr>
@@ -3244,151 +3154,22 @@ async function renderBomTable() {
             <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${b.iso_dwg_no || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${b.line_no || '-'}</td>
-            <td style="text-align:center;font-weight:600;white-space:nowrap;">${item}</td>
-            <td style="text-align:center;white-space:nowrap;">${mat1Val}</td>
-            <td style="text-align:center;white-space:nowrap;">${mat2Val}</td>
-            <td style="text-align:center;font-weight:600;">${size}</td>
-            <td style="text-align:center;white-space:nowrap;">${rating}</td>
-            <td style="text-align:center;white-space:nowrap;">${window.connType(b.mat_code, b.full_description)}</td>
-            <td title="${desc}">${desc.length > 55 ? desc.substring(0, 52) + '...' : desc}</td>
+            <td style="text-align:center;font-weight:600;white-space:nowrap;">${b.item}</td>
+            <td style="text-align:center;white-space:nowrap;">${b.mat1 || '-'}</td>
+            <td style="text-align:center;white-space:nowrap;">${b.mat2 || '-'}</td>
+            <td style="text-align:center;font-weight:600;">${b.size}</td>
+            <td style="text-align:center;white-space:nowrap;">${b.rating}</td>
+            <td style="text-align:center;white-space:nowrap;">${b.conn}</td>
+            <td title="${b.desc}">${b.desc.length > 55 ? b.desc.substring(0, 52) + '...' : b.desc}</td>
             <td style="text-align:center;white-space:nowrap;">${b.uom || 'EA'}</td>
             <td style="text-align:center;white-space:nowrap;">${_bomQtyText(b)}</td>
         </tr>`;
     }).join('');
 
-    _setRecvCount('bomCountLabel', totalCount);
-    const bomTotalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
-    renderPagination('bomPagination', currentBomPage, bomTotalPages, '_bomGoPage');
+    _setRecvCount('bomCountLabel', rows.length);
+    renderPagination('bomPagination', currentBomPage, Math.max(1, Math.ceil(rows.length / PAGE_SIZE)), '_bomGoPage');
 }
 window._bomGoPage = function(p) { currentBomPage = p; renderBomTable(); };
-
-// BOM 탭 Mat1/Mat2/Size/Rating 필터 옵션 — 카테고리별로 1회만 조회해 캐시(탭을 오갈 때마다 2만+행을 다시 읽지 않도록).
-// 데이터 동기화(syncFromSupabase) 때 invalidateBomFilterOpts()로 비운다. 실패한 조회는 캐시에 남기지 않아 다음 호출에서 재시도.
-const _bomFilterOptCache = {};
-function invalidateBomFilterOpts() { Object.keys(_bomFilterOptCache).forEach(k => delete _bomFilterOptCache[k]); }
-function getBomFilterOpts(cat) {
-    if (!_bomFilterOptCache[cat]) {
-        _bomFilterOptCache[cat] = _loadBomFilterOpts(cat).catch(err => { delete _bomFilterOptCache[cat]; throw err; });
-    }
-    return _bomFilterOptCache[cat];
-}
-async function _loadBomFilterOpts(cat) {
-    // Pipe/Fitting은 20,000+행이라 PostgREST 서버 기본 row cap(10,000)에 걸림 -> range로 청크 분할 조회
-    let data = [], from = 0;
-    const CHUNK = 5000;
-    while (true) {
-        const { data: chunk, error } = await supabaseClient.from('bom_detail')
-            .select('mat1, mat2, mat_code, full_description, system, iso_dwg_no, line_no')
-            .eq('category', cat)
-            .range(from, from + CHUNK - 1);
-        if (error) throw error;
-        data = data.concat(chunk || []);
-        if (!chunk || chunk.length < CHUNK) break;
-        from += CHUNK;
-    }
-    return {
-        // System → ISO → Line No 연동용 조합
-        locs: [...new Map(data.map(r => [`${r.system}|${r.iso_dwg_no}|${r.line_no}`, [r.system, r.iso_dwg_no, r.line_no]])).values()],
-        vals1: [...new Set(data.map(r => r.mat1).filter(Boolean))].sort(),
-        vals2: [...new Set(data.map(r => r.mat2).filter(Boolean))].sort(),
-        // Others: GSKT/STB는 MatCode에 박힌 사이즈(볼트는 Size+길이) 기준
-        sizes: cat === 'Others'
-            ? [...new Set(data.map(r => window.extractSizeLengthFromMatCode(r.mat_code)).filter(v => v && v !== '-'))]
-                .sort((a, b) => parseSizeSortKey(a) - parseSizeSortKey(b))
-            : [],
-        // Speciality: full_description = "{ITEM}, {MAT2}, {SIZE}, {RATING}, {END TYPE}" — 4번째 콤마 세그먼트가 Rating
-        ratings: cat === 'Speciality'
-            ? [...new Set(data.map(r => (r.full_description || '').split(',')[3]?.trim()).filter(v => v && v !== '-'))].sort()
-            : [],
-        // 접속 방식 → 해당 MatCode 목록(서버 필터용). MatCode가 없는 Valve/Speciality는 키만 사용
-        conns: data.reduce((m, r) => {
-            const c = window.connType(r.mat_code, r.full_description);
-            if (c) (m[c] ||= new Set()).add(r.mat_code);
-            return m;
-        }, {}),
-    };
-}
-
-let _bomConnCodes = {};  // 현재 BOM 탭 카테고리의 접속 방식 → MatCode 목록
-let _bomLocs = [];   // 현재 BOM 탭 카테고리의 [system, iso, line] 조합
-function fillBomLocFilters() {
-    const sys = document.getElementById('bomSystemFilter')?.value || 'All';
-    const bySys = _bomLocs.filter(l => sys === 'All' || l[0] === sys);
-    _fillSelect('bomIsoFilter', _uniqSorted(bySys.map(l => l[1])), 'All ISO');
-    const iso = document.getElementById('bomIsoFilter')?.value || 'All';
-    _fillSelect('bomLineFilter', _uniqSorted(bySys.filter(l => iso === 'All' || l[1] === iso).map(l => l[2])), 'All Lines');
-}
-
-let _bomFilterSeq = 0;  // 탭을 빠르게 오갈 때 늦게 도착한 이전 탭의 응답이 현재 탭 드롭다운을 덮어쓰지 않도록
-async function refreshBomItemFilter() {
-    const seq = ++_bomFilterSeq;
-    const TAB_CAT = { piping: 'Pipe', fitting: 'Fitting', valve: 'Valve', speciality: 'Speciality', others: 'Others' };
-    const cat = TAB_CAT[_bomActiveTab] || 'Pipe';
-
-    const itemEl = document.getElementById('bomItemFilter');
-    if (itemEl) {
-        const items = getBomItemsForCat(cat);
-        itemEl.innerHTML = '<option value="All">All Items</option>'
-            + items.map(i => `<option value="${i.replace(/"/g, '&quot;')}">${i}</option>`).join('');
-    }
-
-    const mat1El = document.getElementById('bomMat1Filter');
-    const mat2El = document.getElementById('bomMat2Filter');
-    if (mat1El) mat1El.innerHTML = '<option value="All">All Mat 1</option>';
-    if (mat2El) mat2El.innerHTML = '<option value="All">All Mat 2</option>';
-    const sizeEl = document.getElementById('bomSizeFilter');
-    if (sizeEl) sizeEl.innerHTML = '<option value="All">All Sizes</option>';
-
-    const connEl = document.getElementById('bomConnFilter');
-    if (connEl) connEl.innerHTML = '<option value="All">All Conn. Types</option>';
-    _bomConnCodes = {};
-
-    _bomLocs = [];
-    ['bomIsoFilter', 'bomLineFilter'].forEach(id => { const el = document.getElementById(id); if (el) el.value = 'All'; });
-    fillBomLocFilters();
-
-    const ratingEl = document.getElementById('bomRatingFilter');
-    if (ratingEl && cat === 'Speciality') {
-        // Speciality는 Rating 표기가 제각각(300#, SCH.40 등)이라 실제 데이터에서 동적 추출(아래 쿼리에서 채움)
-        ratingEl.innerHTML = '<option value="All">All Ratings</option>';
-    } else if (ratingEl) {
-        // Valve는 mat_code가 없어 getRatingMatCodesForCat(mat_code 파싱 기반)이 무효 — 고정 목록 사용
-        const ratings = cat === 'Valve'
-            ? getValveRatings()
-            : Object.keys(getRatingMatCodesForCat(cat)).sort();
-        ratingEl.innerHTML = '<option value="All">All Ratings</option>'
-            + ratings.map(r => `<option value="${r.replace(/"/g, '&quot;')}">${r}</option>`).join('');
-    }
-
-    if (mat1El || mat2El || sizeEl || (ratingEl && cat === 'Speciality')) {
-        let opts;
-        try {
-            opts = await getBomFilterOpts(cat);
-        } catch (err) {
-            console.error('refreshBomItemFilter mat1/mat2/size 로드 실패:', err);
-            return;
-        }
-        if (seq !== _bomFilterSeq) return;  // 그 사이 다른 탭으로 전환됨
-        const { vals1, vals2, sizes, ratings, locs, conns } = opts;
-        _bomLocs = locs;
-        _bomConnCodes = Object.fromEntries(Object.entries(conns).map(([k, v]) => [k, [...v].filter(Boolean)]));
-        if (connEl) connEl.innerHTML = '<option value="All">All Conn. Types</option>'
-            + Object.keys(conns).sort().map(v => `<option value="${v}">${v}</option>`).join('');
-        fillBomLocFilters();
-        if (mat1El) mat1El.innerHTML = '<option value="All">All Mat 1</option>'
-            + vals1.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
-        if (mat2El) mat2El.innerHTML = '<option value="All">All Mat 2</option>'
-            + vals2.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
-        if (sizeEl && cat === 'Others') {
-            sizeEl.innerHTML = '<option value="All">All Sizes</option>'
-                + sizes.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
-        }
-        if (ratingEl && cat === 'Speciality') {
-            ratingEl.innerHTML = '<option value="All">All Ratings</option>'
-                + ratings.map(r => `<option value="${r.replace(/"/g, '&quot;')}">${r}</option>`).join('');
-        }
-    }
-}
 
 // BOM 탭(Piping/Fitting/Valve/Others/Vendor/MatCode Master) 중 현재 활성 탭에 맞는 패널만 보이고 해당 렌더 함수 호출
 function renderActiveBomTab() {
@@ -3415,10 +3196,9 @@ function renderActiveBomTab() {
     if (_bomActiveTab === 'vendor') { initVendorFilters(); renderVendorTable(); return; }
     if (_bomActiveTab === 'spool')  { initBomSpoolFilters(); renderBomSpoolTable(); return; }
     if (_bomActiveTab === 'support') { initBomSupportFilters(); renderBomSupportTable(); return; }
-    const catEl = document.getElementById('bomCategoryFilter');
-    if (catEl) catEl.value = _bomActiveTab;
+    // System만 탭 간 유지하고 나머지 필터는 초기화
+    BOM_FILTERS.slice(1).forEach(([id]) => { const el = document.getElementById(id); if (el) el.value = 'All'; });
     currentBomPage = 1;
-    refreshBomItemFilter();
     renderBomTable();
 }
 
@@ -3426,10 +3206,8 @@ let _bomTabsInited = false;
 function initBomTabs() {
     if (_bomTabsInited) return;
     _bomTabsInited = true;
-    document.getElementById('bomCategoryFilter')?.addEventListener('change', e => {
-        document.querySelector(`.bom-tab-btn[data-tab="${e.target.value}"]`)?.click();
-    });
-    ['bomSystemFilter', 'bomIsoFilter'].forEach(id => document.getElementById(id)?.addEventListener('change', fillBomLocFilters));
+    // 필터를 고르면 뒤쪽 필터 목록만 다시 채움(표는 Search 버튼으로 갱신)
+    BOM_FILTERS.forEach(([id]) => document.getElementById(id)?.addEventListener('change', () => { _filteredBomRows().catch(e => console.error('BOM 필터 갱신 실패:', e)); }));
     document.querySelectorAll('.bom-tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             _bomActiveTab = btn.dataset.tab;
@@ -3442,7 +3220,6 @@ function initBomTabs() {
 }
 
 // --- Vendor Supply (타사공급, Not-MTO — 참고용, 입고/재고 계산 제외) ---
-const VENDOR_ITEM_PREFIX_MAP = { 'GASKET': ['GSKT'], 'STUD BOLT': ['STB'] };
 
 // 사이즈 문자열(예: "3/4"x120mm", "1-1/4"", "8"")을 정렬용 숫자로 환산
 function parseSizeSortKey(sizeStr) {
@@ -3460,117 +3237,74 @@ function parseSizeSortKey(sizeStr) {
 }
 
 let _vendorFiltersInited = false;
-let _vendorRatingMap = {}; // rating → Set(mat_code), initVendorFilters()에서 채움
-async function initVendorFilters() {
-    if (_vendorFiltersInited) return;
-
-    const { data, error } = await supabaseClient.from('vendor').select('system, mat_code, mat1').limit(10000);
-    if (error) console.error('initVendorFilters vendor 조회 실패:', error);
-    if (data) {
-        _vendorFiltersInited = true;
-        const systems = [...new Set(data.map(r => r.system).filter(Boolean))].sort();
-        const mat1s = [...new Set(data.map(r => r.mat1).filter(Boolean))].sort();
-        const items = [...new Set(data.map(r => window.extractItemFromMatCode(r.mat_code)).filter(v => v && v !== '-'))].sort();
-        const sizes = [...new Set(data.map(r => window.extractSizeLengthFromMatCode(r.mat_code)).filter(v => v && v !== '-'))]
-            .sort((a, b) => parseSizeSortKey(a) - parseSizeSortKey(b));
-
-        const masterMap = _buildMasterMap();
-        _vendorRatingMap = {};
-        data.forEach(r => {
-            const rating = getRatingForMatCode(r.mat_code, masterMap);
-            if (rating === '-') return;
-            if (!_vendorRatingMap[rating]) _vendorRatingMap[rating] = new Set();
-            _vendorRatingMap[rating].add(r.mat_code);
-        });
-        const ratings = Object.keys(_vendorRatingMap).sort();
-
-        const sysEl = document.getElementById('vendorSystemFilter');
-        if (sysEl) sysEl.innerHTML = '<option value="All">All Systems</option>' + systems.map(s => `<option value="${s}">${s}</option>`).join('');
-        const itemEl = document.getElementById('vendorItemFilter');
-        if (itemEl) itemEl.innerHTML = '<option value="All">All Items</option>' + items.map(i => `<option value="${i}">${i}</option>`).join('');
-        const mat1El = document.getElementById('vendorMat1Filter');
-        if (mat1El) mat1El.innerHTML = '<option value="All">All Mat 1</option>' + mat1s.map(m => `<option value="${m.replace(/"/g, '&quot;')}">${m}</option>`).join('');
-        const sizeEl = document.getElementById('vendorSizeFilter');
-        if (sizeEl) sizeEl.innerHTML = '<option value="All">All Sizes</option>' + sizes.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
-        const ratingEl = document.getElementById('vendorRatingFilter');
-        if (ratingEl) ratingEl.innerHTML = '<option value="All">All Ratings</option>' + ratings.map(r => `<option value="${r.replace(/"/g, '&quot;')}">${r}</option>`).join('');
-
-        document.getElementById('btnFilterVendor')?.addEventListener('click', () => { currentVendorPage = 1; renderVendorTable(); });
-
-        const btnExportVendor = document.getElementById('btnExportVendor');
-        if (btnExportVendor) {
-            btnExportVendor.addEventListener('click', async () => {
-                btnExportVendor.disabled = true;
-                btnExportVendor.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
-                try {
-                    const sys = document.getElementById('vendorSystemFilter')?.value || 'All';
-                    let query = _applyVendorFilters(
-                        supabaseClient.from('vendor')
-                            .select('system, iso_dwg_no, line_no, mat_code, full_description, uom, qty')
-                            .order('iso_dwg_no').limit(100000)
-                    );
-                    const { data, error } = await query;
-                    if (error) throw error;
-
-                    const masterMap = _buildMasterMap();
-                    const rows = (data || []).map(b => {
-                        const rating = getRatingForMatCode(b.mat_code, masterMap);
-                        return {
-                            'Category':    'Others',
-                            'System Area': b.system || '-',
-                            'ISO Drawing': b.iso_dwg_no || '-',
-                            'Line No':     b.line_no || '-',
-                            'Mat Code':    b.mat_code || '-',
-                            'Rating':      rating,
-                            'Conn. Type':  window.connType(b.mat_code, b.full_description),
-                            'Description': b.full_description || '-',
-                            'Unit':        b.uom || 'EA',
-                            'Design Qty':  Math.round(parseFloat(b.qty || 0))
-                        };
-                    });
-                    const ws = XLSX.utils.json_to_sheet(rows);
-                    ws['!cols'] = [10, 12, 30, 24, 24, 10, 11, 50, 8, 12].map(w => ({ wch: w }));
-                    const wb = XLSX.utils.book_new();
-                    XLSX.utils.book_append_sheet(wb, ws, 'Vendor');
-                    const today = new Date().toISOString().split('T')[0];
-                    XLSX.writeFile(wb, `Vendor_Export_${today}${sys !== 'All' ? '_' + sys : ''}.xlsx`);
-                } catch (e) {
-                    alert('Export failed: ' + e.message);
-                } finally {
-                    btnExportVendor.disabled = false;
-                    btnExportVendor.innerHTML = '<i class="fas fa-file-excel" style="color:#1d6f42;"></i> Excel';
-                }
-            });
-        }
-    }
+const VENDOR_FILTERS = [
+    ['vendorSystemFilter', 'system', 'All Systems'],
+    ['vendorItemFilter', 'item', 'All Items'],
+    ['vendorSizeFilter', 'size', 'All Sizes', _bySize],
+    ['vendorMat1Filter', 'mat1', 'All Mat 1'],
+    ['vendorRatingFilter', 'rating', 'All Ratings'],
+    ['vendorConnFilter', 'conn', 'All Conn. Types'],
+];
+let _vendorRowsPromise = null;
+function getVendorRows() {
+    _vendorRowsPromise ||= _fetchBomRows('vendor', 'system, iso_dwg_no, line_no, mat_code, full_description, uom, qty, mat1, mat2')
+        .then(data => {
+            const masterMap = _buildMasterMap();
+            return data.map(b => ({
+                ...b,
+                item: window.extractItemFromMatCode(b.mat_code),
+                size: window.extractSizeLengthFromMatCode(b.mat_code),
+                rating: getRatingForMatCode(b.mat_code, masterMap),
+                conn: window.connType(b.mat_code, b.full_description),
+                text: [b.iso_dwg_no, b.mat_code, b.full_description].join('\n').toLowerCase(),
+            }));
+        })
+        .catch(err => { _vendorRowsPromise = null; throw err; });
+    return _vendorRowsPromise;
 }
+const _filteredVendorRows = async () => _chainFilter(_searchRows(await getVendorRows(), 'vendorIsoSearch'), VENDOR_FILTERS);
 
-// Vendor 탭 공용 필터 — 화면 렌더러와 Export 버튼이 동일하게 사용
-function _applyVendorFilters(q) {
-    const search = _pgOrSafe((document.getElementById('vendorIsoSearch')?.value || '').trim());
-    const sys    = document.getElementById('vendorSystemFilter')?.value || 'All';
-    const item   = document.getElementById('vendorItemFilter')?.value || 'All';
-    const mat1   = document.getElementById('vendorMat1Filter')?.value || 'All';
-    const size   = document.getElementById('vendorSizeFilter')?.value || 'All';
-    const rating = document.getElementById('vendorRatingFilter')?.value || 'All';
+function initVendorFilters() {
+    if (_vendorFiltersInited) return;
+    _vendorFiltersInited = true;
+    VENDOR_FILTERS.forEach(([id]) => document.getElementById(id)?.addEventListener('change', () => { _filteredVendorRows().catch(e => console.error('Vendor 필터 갱신 실패:', e)); }));
+    document.getElementById('btnFilterVendor')?.addEventListener('click', () => { currentVendorPage = 1; renderVendorTable(); });
 
-    if (sys !== 'All') q = q.eq('system', sys);
-    if (search) q = q.or(`iso_dwg_no.ilike.%${search}%,mat_code.ilike.%${search}%,full_description.ilike.%${search}%`);
-    if (mat1 !== 'All') q = q.eq('mat1', mat1);
-    if (item !== 'All') {
-        const prefixes = VENDOR_ITEM_PREFIX_MAP[item];
-        if (prefixes && prefixes.length) q = q.or(prefixes.map(p => `mat_code.ilike.${p}-*`).join(','));
-    }
-    if (size !== 'All') {
-        // size 표시값(예: '3/4"x120mm', '8"')을 MatCode에 박힌 그대로의 부분 문자열로 역변환
-        const m = size.match(/^([\d\/\-]+)"(?:x(\d+)mm)?$/);
-        if (m) q = q.ilike('mat_code', m[2] ? `%-${m[1]}"x${m[2]}%` : `%-${m[1]}"%`);
-    }
-    if (rating !== 'All') {
-        const codes = [...(_vendorRatingMap[rating] || [])];
-        q = q.in('mat_code', codes.length ? codes : ['__NONE__']);
-    }
-    return q;
+    const btnExportVendor = document.getElementById('btnExportVendor');
+    if (!btnExportVendor) return;
+    btnExportVendor.addEventListener('click', async () => {
+        btnExportVendor.disabled = true;
+        btnExportVendor.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
+        try {
+            const data = await _filteredVendorRows();
+            const sys = document.getElementById('vendorSystemFilter')?.value || 'All';
+            const rows = data.map(b => ({
+                'Category':    'Others',
+                'System Area': b.system || '-',
+                'ISO Drawing': b.iso_dwg_no || '-',
+                'Line No':     b.line_no || '-',
+                'Mat Code':    b.mat_code || '-',
+                'Item':        b.item,
+                'Size':        b.size,
+                'Rating':      b.rating,
+                'Conn. Type':  b.conn,
+                'Description': b.full_description || '-',
+                'Unit':        b.uom || 'EA',
+                'Design Qty':  Math.round(parseFloat(b.qty || 0))
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows);
+            ws['!cols'] = [10, 12, 30, 24, 24, 16, 12, 10, 11, 50, 8, 12].map(w => ({ wch: w }));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Vendor');
+            const today = new Date().toISOString().split('T')[0];
+            XLSX.writeFile(wb, `Vendor_Export_${today}${sys !== 'All' ? '_' + sys : ''}.xlsx`);
+        } catch (e) {
+            alert('Export failed: ' + e.message);
+        } finally {
+            btnExportVendor.disabled = false;
+            btnExportVendor.innerHTML = '<i class="fas fa-file-excel" style="color:#1d6f42;"></i> Excel';
+        }
+    });
 }
 
 async function renderVendorTable() {
@@ -3578,52 +3312,35 @@ async function renderVendorTable() {
     if (!tbody) return;
     tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
-    const applyFilters = _applyVendorFilters;
-
-    const dataQ = applyFilters(
-        supabaseClient.from('vendor')
-            .select('mat_code, system, iso_dwg_no, line_no, full_description, uom, qty, mat1, mat2')
-            .range((currentVendorPage - 1) * PAGE_SIZE, currentVendorPage * PAGE_SIZE - 1)
-            .order('system', { ascending: true, nullsFirst: false })
-            .order('iso_dwg_no', { ascending: true, nullsFirst: false })
-    );
-    const countQ = applyFilters(supabaseClient.from('vendor').select('*', { count: 'exact', head: true }));
-
-    const [dataRes, countRes] = await Promise.all([dataQ, countQ]);
-    if (dataRes.error) {
-        tbody.innerHTML = `<tr><td colspan="14" style="color:red;text-align:center;">Error: ${dataRes.error.message}</td></tr>`;
+    let rows;
+    try {
+        rows = await _filteredVendorRows();
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="14" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
         return;
     }
 
-    const data = dataRes.data || [];
-    const count = countRes.count || 0;
-
-    const masterMap = _buildMasterMap();
-    tbody.innerHTML = data.map(b => {
+    tbody.innerHTML = rows.slice((currentVendorPage - 1) * PAGE_SIZE, currentVendorPage * PAGE_SIZE).map(b => {
         const desc = b.full_description || '-';
-        const rowSize = window.extractSizeLengthFromMatCode(b.mat_code);
-        const rowItem = window.extractItemFromMatCode(b.mat_code);
-        const rating = getRatingForMatCode(b.mat_code, masterMap);
         return `<tr>
             <td style="text-align:center;white-space:nowrap;"><span class="status-badge ok">${b.mat_code || '-'}</span></td>
             <td style="text-align:center;white-space:nowrap;">Others</td>
             <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${b.iso_dwg_no || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${b.line_no || '-'}</td>
-            <td style="text-align:center;font-weight:600;white-space:nowrap;">${rowItem !== '-' ? rowItem : '-'}</td>
+            <td style="text-align:center;font-weight:600;white-space:nowrap;">${b.item}</td>
             <td style="text-align:center;white-space:nowrap;">${b.mat1 || '-'}</td>
             <td style="text-align:center;white-space:nowrap;">${b.mat2 || '-'}</td>
-            <td style="text-align:center;font-weight:600;white-space:nowrap;">${rowSize}</td>
-            <td style="text-align:center;white-space:nowrap;">${rating}</td>
-            <td style="text-align:center;white-space:nowrap;">${window.connType(b.mat_code, b.full_description)}</td>
+            <td style="text-align:center;font-weight:600;white-space:nowrap;">${b.size}</td>
+            <td style="text-align:center;white-space:nowrap;">${b.rating}</td>
+            <td style="text-align:center;white-space:nowrap;">${b.conn}</td>
             <td title="${desc}">${desc}</td>
             <td style="text-align:center;white-space:nowrap;">${b.uom || 'EA'}</td>
             <td style="text-align:center;white-space:nowrap;">${_qty(parseFloat(b.qty || 0))}</td>
         </tr>`;
     }).join('') || '<tr><td colspan="14" style="text-align:center;color:#888;">No vendor items found.</td></tr>';
 
-    const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
-    renderPagination('vendorPagination', currentVendorPage, totalPages, '_vendorGoPage');
+    renderPagination('vendorPagination', currentVendorPage, Math.max(1, Math.ceil(rows.length / PAGE_SIZE)), '_vendorGoPage');
 }
 window._vendorGoPage = function(p) { currentVendorPage = p; renderVendorTable(); };
 
@@ -3752,34 +3469,27 @@ async function initBomSupportFilters() {
     const tagEl = document.getElementById('bomSupportTagFilter');
     const pkgEl = document.getElementById('bomSupportPackageNoFilter');
 
-    const rebuildBomSupportIsoPkgFilters = (rows) => {
-        const isos = [...new Set(rows.map(r => r.iso_dwg_no).filter(Boolean))].sort();
-        const pkgs = [...new Set(rows.map(r => r.package_no).filter(Boolean))].sort();
-        if (isoEl) isoEl.innerHTML = '<option value="All">All ISOs</option>' + isos.map(v => `<option value="${v}">${v}</option>`).join('');
-        if (pkgEl) pkgEl.innerHTML = '<option value="All">All Package No</option>' + pkgs.map(v => `<option value="${v}">${v}</option>`).join('');
-    };
-    const rebuildBomSupportTagFilter = (rows) => {
-        const tags = [...new Set(rows.map(r => r.support_tag).filter(Boolean))].sort();
-        if (tagEl) tagEl.innerHTML = '<option value="All">All Support Tags</option>' + tags.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
+    const rebuild = () => _chainFilter(_searchRows(_bomSupportFilterRows, 'bomSupportSearch'), [
+        ['bomSupportSystemFilter', 'system', 'All Systems'],
+        ['bomSupportIsoFilter', 'iso_dwg_no', 'All ISOs'],
+        ['bomSupportTagFilter', 'support_tag', 'All Support Tags'],
+    ]);
+    // Type은 고정 선택지라 앞 필터 결과에 있는 것만 남긴 뒤 Package No를 채움
+    const rebuildAll = () => {
+        if (!_bomSupportFiltersInited) return;
+        const rows = rebuild(), typeEl = document.getElementById('bomSupportTypeFilter');
+        const has = v => rows.some(r => _supportTypeMatch(r.type, v));
+        [...typeEl.options].forEach(o => { o.hidden = o.disabled = o.value !== 'All' && !has(o.value); });
+        if (typeEl.selectedOptions[0]?.disabled) typeEl.value = 'All';
+        const t = typeEl.value;
+        _chainFilter(t === 'All' ? rows : rows.filter(r => _supportTypeMatch(r.type, t)), [['bomSupportPackageNoFilter', 'package_no', 'All Package No']]);
     };
 
     // 버튼은 데이터 조회보다 먼저 연결 — 조회(14,000+행) 중이거나 실패해도 Search/Clear/Export가 동작
     if (!_bomSupportFiltersWired) {
         _bomSupportFiltersWired = true;
-        sysEl?.addEventListener('change', () => {
-            const sel = sysEl.value;
-            const rows = sel === 'All' ? _bomSupportFilterRows : _bomSupportFilterRows.filter(r => r.system === sel);
-            rebuildBomSupportIsoPkgFilters(rows);
-            rebuildBomSupportTagFilter(rows);
-        });
-        isoEl?.addEventListener('change', () => {
-            const sysSel = sysEl.value;
-            const isoSel = isoEl.value;
-            let rows = sysSel === 'All' ? _bomSupportFilterRows : _bomSupportFilterRows.filter(r => r.system === sysSel);
-            if (isoSel !== 'All') rows = rows.filter(r => r.iso_dwg_no === isoSel);
-            rebuildBomSupportTagFilter(rows);
-        });
-
+        ['System', 'Iso', 'Tag', 'Type'].forEach(n => document.getElementById(`bomSupport${n}Filter`)?.addEventListener('change', rebuildAll));
+        document.getElementById('bomSupportSearch')?.addEventListener('change', rebuildAll);
         document.getElementById('btnFilterBomSupport')?.addEventListener('click', () => { currentBomSupportPage = 1; renderBomSupportTable(); });
 
         const btnExportBomSupport = document.getElementById('btnExportBomSupport');
@@ -3821,16 +3531,16 @@ async function initBomSupportFilters() {
 
     let data;
     try {
-        data = (await _fetchTableParallel('support_bom', 'system, iso_dwg_no, package_no, support_tag')).filter(r => r.support_tag != null);
+        data = (await _fetchTableParallel('support_bom', 'system, iso_dwg_no, package_no, support_tag, type, item'))
+            .filter(r => r.support_tag != null && r.support_tag !== 'BULK' && r.support_tag !== '-')
+            .map(r => ({ ...r, text: [r.support_tag, r.iso_dwg_no, r.item].join('\n').toLowerCase() }));
     } catch (error) { console.error('initBomSupportFilters support_bom 조회 실패:', error); return; }
     _bomSupportFiltersInited = true;
     _bomSupportFilterRows = data;
-
-    const systems = [...new Set(data.map(r => r.system).filter(Boolean))].sort();
-    if (sysEl) sysEl.innerHTML = '<option value="All">All Systems</option>' + systems.map(s => `<option value="${s}">${s}</option>`).join('');
-    rebuildBomSupportIsoPkgFilters(data);
-    rebuildBomSupportTagFilter(data);
+    rebuildAll();
 }
+
+const _supportTypeMatch = (type, v) => v === 'SPECIAL' ? type === 'SPECIAL' : (type || '').toUpperCase().startsWith(`(${v}-`);
 
 // Search/System 필터를 공용으로 적용해 support_bom 쿼리 빌드 (테이블 렌더링/Export 공용)
 async function _fetchBomSupportRows({ page = 1, forExport = false } = {}) {
@@ -4877,45 +4587,26 @@ function attachEventListeners() {
             btnExportBom.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
             try {
                 const cat = _bomTabCategory();
+                const data = await _filteredBomRows();
+                if (!data) return;
                 const sys = document.getElementById('bomSystemFilter')?.value || 'All';
-
-                // PostgREST 서버 row cap(10,000)에 걸리는 카테고리(Pipe/Fitting)가 있어
-                // range로 청크 분할 조회(단일 쿼리로는 10,000행 이상 못 받아옴)
-                const buildQuery = () => _applyBomTabFilters(
-                    supabaseClient.from('bom_detail')
-                        .select('system, iso_dwg_no, line_no, category, mat_code, tag, full_description, uom, qty')
-                        .order('iso_dwg_no')
-                );
-                let data = [], from = 0;
-                const CHUNK = 5000;
-                while (true) {
-                    const { data: chunk, error } = await buildQuery().range(from, from + CHUNK - 1);
-                    if (error) throw error;
-                    data = data.concat(chunk || []);
-                    if (!chunk || chunk.length < CHUNK) break;
-                    from += CHUNK;
-                }
-
-                const masterMap = _buildMasterMap();
-                const rows = (data || []).map(b => {
-                    const rating = getRatingForMatCode(b.mat_code, masterMap, b.full_description);
-                    return {
-                        'Category':    b.category || '-',
-                        'System Area': b.system || '-',
-                        'ISO Drawing': b.iso_dwg_no || '-',
-                        'Line No':     b.line_no || '-',
-                        'Mat Code / Tag': b.mat_code || b.tag || '-',
-                        'Item':        window.extractItemFromDesc(b.full_description),
-                        'Rating':      rating,
-                        'Conn. Type':  window.connType(b.mat_code, b.full_description),
-                        'Description': b.full_description || '-',
-                        'Unit':        b.uom || 'EA',
-                        'Design Qty':  _bomQtyNum(b)
-                    };
-                });
+                const rows = data.map(b => ({
+                    'Category':    b.category || '-',
+                    'System Area': b.system || '-',
+                    'ISO Drawing': b.iso_dwg_no || '-',
+                    'Line No':     b.line_no || '-',
+                    'Mat Code / Tag': b.mat_code || b.tag || '-',
+                    'Item':        b.item,
+                    'Size':        b.size,
+                    'Rating':      b.rating,
+                    'Conn. Type':  b.conn,
+                    'Description': b.full_description || '-',
+                    'Unit':        b.uom || 'EA',
+                    'Design Qty':  _bomQtyNum(b)
+                }));
 
                 const ws = XLSX.utils.json_to_sheet(rows);
-                ws['!cols'] = [14,18,30,20,24,16,10,11,50,8,12].map(w => ({ wch: w }));
+                ws['!cols'] = [14,18,30,20,24,16,10,10,11,50,8,12].map(w => ({ wch: w }));
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'BOM');
 
