@@ -3076,9 +3076,12 @@ function _bomItemLabel(b, desc) {
     return op ? op[1].toUpperCase() : _valveItemLabel(item).toUpperCase();
 }
 
+// Valve BOM의 DN 표기를 인치로 통일
+const DN_INCH = { 15: 0.5, 20: 0.75, 25: 1, 32: 1.25, 40: 1.5, 50: 2, 65: 2.5, 80: 3, 100: 4, 125: 5, 150: 6, 200: 8, 250: 10, 300: 12, 350: 14, 400: 16, 450: 18, 500: 20, 600: 24 };
+
 // 화면·필터·Excel이 같은 값을 쓰도록 표시값을 한 번만 계산
 function _bomViewRow(b, masterMap) {
-    const desc = (b.full_description || '-').replace(/_/g, '-');
+    let desc = (b.full_description || '-').replace(/_/g, '-');
     // GSKT/STB는 D-code가 없고 Line No(배관 사이즈)도 실제 자재 사이즈와 다르므로
     // MatCode에 박힌 사이즈(볼트는 Size+길이)를 직접 사용 — 그래야 품목을 정확히 구분 가능
     const matUpper = (b.mat_code || '').toUpperCase();
@@ -3093,6 +3096,11 @@ function _bomViewRow(b, masterMap) {
     const item = _bomItemLabel(b, desc);
     // Steam Trap: description에 사이즈 정보 없을 때 기본값 1" (확인된 사실)
     if (size === '-' && /STEAM TRAP/i.test(item)) size = '1"';
+    // Valve 탭은 전부 Valve라 Description의 "VALVE"를 생략하고, DN 사이즈는 인치로 표시
+    if (b.category === 'Valve') {
+        desc = desc.replace(/\s*\bVALVE\b/gi, '');
+        size = size.replace(/^DN (\d+)$/, (m, dn) => DN_INCH[dn] ? `${DN_INCH[dn]}"` : m);
+    }
     return {
         ...b, desc, item, size,
         rating: getRatingForMatCode(b.mat_code, masterMap, b.full_description),
@@ -4600,7 +4608,7 @@ function attachEventListeners() {
                     'Size':        b.size,
                     'Rating':      b.rating,
                     'Conn. Type':  b.conn,
-                    'Description': b.full_description || '-',
+                    'Description': b.category === 'Valve' ? b.desc : b.full_description || '-',
                     'Unit':        b.uom || 'EA',
                     'Design Qty':  _bomQtyNum(b)
                 }));
