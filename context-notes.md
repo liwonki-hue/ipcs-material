@@ -510,3 +510,4 @@
 - (2026-12-29) 사용자 승인으로 4건 배정 반영(scratch/valve_retag_20261229/assign_four.py, 백업 BACKUP_*_four.csv, BACKUP_before_four_*.xlsx). 승인 표의 0542-VLV-002-SPARE-001은 Steam Blowing 임시용이라 같은 규격의 0542-VLV-003-SPARE-004로 대체. BOM 38434·42506 사양 기입(DB만, BOM 원본 엑셀은 미수정). Valve 미입고 4(32194~32197).
 - (2026-12-29) BOM 탭 필터를 서버 조건식에서 브라우저 필터(표시값 기준)로 전환 — Valve/Speciality는 mat_code가 없어 Size 조회가 불가능했고 필터 목록과 표 값이 어긋났음. MATCODE MASTER는 Category별 분리 화면이 아니라 Category 필터 유지.
 - (2026-12-29) BOM VALVE 탭 Size는 인치(DN 환산), Description의 "VALVE"는 화면·Excel에서만 생략(DB 원본 유지).
+- (2026-12-29) Ball 1" 117/122 조사: 117은 B0-MV-52411→B2-MV-52474 배정 전 값(현재 118/118), 122-118=4는 Pending Design Tag 입고. 리포트는 BOM Tag 일치·영구·현장도착 입고만 셈. 전수조사 스크립트 scratch/valve_retag_20261229/audit_tag.py, DB 미변경.
