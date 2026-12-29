@@ -493,3 +493,9 @@
 - (사용자 확인 2026-12-28) 항차번호 없는 H-Beam·Channel·Angle은 10M로 입고된 Bulk 형강을 현장에서 잘라 쓰는 자재. support_bom 1,521행 2,620 EA에 remark='Cut from Bulk'를 넣어 Shortage·KPI에서 제외. C-200 채널 4행은 입고된 Bulk가 없어 Shortage로 유지. 길이 비교: L100x100x10은 필요 16.9 m, 입고 16.0 m로 0.9 m 부족. mark_cut_from_bulk.py, 백업 BACKUP_support_bom_cut_rows_20261228.csv.
 - (2026-12-28) v_support_kpi 입고량을 Tag+Part No별 BOM 한도로 변경(초과 입고 제외). 25,112 / 25,201 EA. scratch/support_partno_20261228/v_support_kpi.sql, 이전 정의 BACKUP_v_support_kpi.sql.
 - (사용자 지시 2026-12-28) 확인 항목을 Raw File/Speciality Check List (261228).xlsx의 '3 Support' 시트(26건, Tag 단위)로 추가, 답 대기. PL 0603은 Supply List 643행의 Tag가 비어 있어 입고 337 Tag 575행 1,162 EA가 BOM과 연결되지 않고 Surplus로 집계됨. add_support_sheet.py, 백업 BACKUP_check_list_before_support.xlsx.
+
+## 2026-12-29 Valve 29109 → 32192·32193 Tag 정정
+- 원인: 29109가 GATE에서 GLOBE로 변경(C01 2026-03-16)되어 PL 0454의 GATE 2개가 SPARE가 되고, 2026-08-27 개정에서 32192·32193에 "SPARE 활용"으로 배정됨. DB에는 GATE가 옛 Tag 29109로 남아 Spare 검색(Tag에 SPARE 포함)에서 빠졌고 "구매 필요"로 잘못 판정함.
+- (사용자 승인) 입고 4건 변경: 0454 GATE B1-MV-29109→B1-MV-32192, B2-MV-29109→B1-MV-32193 / 0593 GLOBE 29109-01→B1-MV-29109, 29109-02→B2-MV-29109. Valve 미입고 13→11. scratch/valve_retag_20261229/retag_29109.py, 백업 BACKUP_receiving_29109.csv.
+- Valve Not Received List (261228).xlsx 반영. Speciality Check List의 '2 Valve 미입고' 시트는 파일이 열려 있어 미반영.
+- 교훈: Spare 유무는 Tag의 SPARE 글자뿐 아니라 BOM과 Type이 다른 입고, BOM에 없는 입고 Tag까지 확인할 것.

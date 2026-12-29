@@ -237,3 +237,6 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [ ] Speciality Check List (261228) '3 Support' 시트 26건 답 (Snubber 10 Tag, Tag 상이 3, PL에 없음 7, C200 4, 공통 2)
 - [x] (12-28) Bulk 절단 형강 1,521행 Shortage 제외 (remark='Cut from Bulk')
 - [x] (12-28) v_support_kpi 입고량을 품목별 BOM 한도로 변경 (25,112 / 25,201 = 99.6%)
+- [x] (12-29) 입고 Valve Tag 정정 29109 4건 (GATE 2개 → B1-MV-32192·32193, Valve 미입고 13→11)
+- [ ] Speciality Check List '2 Valve 미입고' 시트의 32192·32193 정정 (파일을 닫은 뒤)
+- [ ] 현장 확인: 32192·32193 GATE, B1-MV-29109 GLOBE 설치 여부
