@@ -239,4 +239,4 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] (12-28) v_support_kpi 입고량을 품목별 BOM 한도로 변경 (25,112 / 25,201 = 99.6%)
 - [x] (12-29) 입고 Valve Tag 정정 29109 4건 (GATE 2개 → B1-MV-32192·32193, Valve 미입고 13→11)
 - [x] (12-29) Speciality Check List '2 Valve 미입고' 시트의 32192·32193 정정
-- [ ] 현장 확인: 32192·32193 GATE, B1-MV-29109 GLOBE 설치 여부
+- [x] (12-29) 현장 확인: 32192·32193 GATE, 29109 GLOBE 제자리 설치 (사용자 확인)
