@@ -522,3 +522,8 @@
 - Tag 없는 행만 정정: Clamp Shoe DN200 521 EA 삭제, DN300 Shoe 2 EA, Spring Hanger·Sliding Plate 각 2 EA 삭제, SUR-016 413→358 EA(행마다 7로 채워져 있던 값).
 - Support Shortage 51건 89 EA → 21건 59 EA. 남은 것: Stiffener Plate 4건 26 EA(0523에 없음), 확인 목록 11~24번 33 EA.
 - Snubber 패키지는 On-Site(3/6)로 두고 불출일은 비워 둠. 백업 scratch/valve_retag_20261229/BACKUP_0523_*.csv.
+
+## 2026-12-29 Valve 설계 확인 답 반영
+- Pending Design 213건 중 Keep 210건 → Valve BOM(2,812 → 3,022), 전부 입고됨. Delete 2건 삭제(B0-MV-35161·35162, 미입고). 답 없는 B0-MV-35318은 Pending 유지.
+- 시트 '2 목록에 없는 Valve'의 BOM 포함 2건(38434·42506)은 이미 BOM에 있음.
+- 백업 scratch/valve_retag_20261229/BACKUP_bom_pending_design.csv.
