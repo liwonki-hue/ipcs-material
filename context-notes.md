@@ -511,3 +511,4 @@
 - (2026-12-29) BOM 탭 필터를 서버 조건식에서 브라우저 필터(표시값 기준)로 전환 — Valve/Speciality는 mat_code가 없어 Size 조회가 불가능했고 필터 목록과 표 값이 어긋났음. MATCODE MASTER는 Category별 분리 화면이 아니라 Category 필터 유지.
 - (2026-12-29) BOM VALVE 탭 Size는 인치(DN 환산), Description의 "VALVE"는 화면·Excel에서만 생략(DB 원본 유지).
 - (2026-12-29) Ball 1" 117/122 조사: 117은 B0-MV-52411→B2-MV-52474 배정 전 값(현재 118/118), 122-118=4는 Pending Design Tag 입고. 리포트는 BOM Tag 일치·영구·현장도착 입고만 셈. 전수조사 스크립트 scratch/valve_retag_20261229/audit_tag.py, DB 미변경.
+- (2026-12-29) 사용자 지시 "오타 우선 수정": 입고 5행(B1-MOV-26001~26004·26012) 재질 A192-F91→A182-F91(백업 BACKUP_receiving_a192.csv). CL1500 6행은 미수정. 점검 목록 Raw File/Valve/Report/Receiving vs BOM Audit (261229).xlsx.
