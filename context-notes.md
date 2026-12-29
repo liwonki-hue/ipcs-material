@@ -512,3 +512,4 @@
 - (2026-12-29) BOM VALVE 탭 Size는 인치(DN 환산), Description의 "VALVE"는 화면·Excel에서만 생략(DB 원본 유지).
 - (2026-12-29) Ball 1" 117/122 조사: 117은 B0-MV-52411→B2-MV-52474 배정 전 값(현재 118/118), 122-118=4는 Pending Design Tag 입고. 리포트는 BOM Tag 일치·영구·현장도착 입고만 셈. 전수조사 스크립트 scratch/valve_retag_20261229/audit_tag.py, DB 미변경.
 - (2026-12-29) 사용자 지시 "오타 우선 수정": 입고 5행(B1-MOV-26001~26004·26012) 재질 A192-F91→A182-F91(백업 BACKUP_receiving_a192.csv). CL1500 6행은 미수정. 점검 목록 Raw File/Valve/Report/Receiving vs BOM Audit (261229).xlsx.
+- (2026-12-29) 사용자 지시 "도면 확인해서 맞으면 수정": CL1500 6 Tag는 146002(C01A)에 없음(p3~p5 육안 확인). NV-30203·30204·33206도 12-21 도면 OCR 결과에 없음. 도면으로 확인이 안 돼 DB 미수정.
