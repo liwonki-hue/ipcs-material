@@ -1,0 +1,69 @@
+# DB 정합성과 과거 정정 사항 유지 여부를 검사하는 읽기 전용 스크립트 (BOM·PL 등록 후 실행)
+import os, sys, psycopg2
+from dotenv import dotenv_values
+sys.stdout.reconfigure(encoding='utf-8')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+c = psycopg2.connect(dotenv_values(os.path.join(ROOT, '.env'))['SUPABASE_DB_URL'])
+c.set_session(readonly=True, autocommit=True)
+k = c.cursor()
+fails = 0
+
+
+def check(name, sql, limit=6, warn=False):
+    """결과 행이 있으면 실패(warn=True는 확인 대상 표시만)."""
+    global fails
+    k.execute(sql)
+    rows = k.fetchall()
+    fails += bool(rows) and not warn
+    print((('WARN' if warn else 'FAIL') if rows else 'ok  '), name, f'({len(rows)})' if rows else '')
+    for r in rows[:limit]:
+        print('       ', tuple(str(v) for v in r))
+
+
+print('[화면 조회 상한]')
+for name, sql, cap in [
+    ('receiving', 'select count(*) from receiving', 10000 * 10),
+    ('bom_agg', 'select count(*) from bom_agg', 10000),
+    ('bom_desc', 'select count(*) from bom_desc', 10000),
+    ('bom_detail tag', 'select count(*) from bom_detail where tag is not null', 10000),
+    ('v_iso_install_status', 'select count(*) from v_iso_install_status', 9000),
+    ('v_mat_install_qty', 'select count(*) from v_mat_install_qty', 5000),
+    ('bom iso_check', "select count(*) from bom where category in ('Valve','Speciality') and iso_check is not null", 5000),
+    ('material_substitution', 'select count(*) from material_substitution', 5000),
+]:
+    k.execute(sql)
+    n = k.fetchone()[0]
+    fails += n >= cap * 0.9
+    print('FAIL' if n >= cap * 0.9 else 'ok  ', f'{name}: {n:,} / {cap:,}')
+
+print('[불변식]')
+check('Support 입고에 PKG 없음', 'select id from support_receiving where pkg is null or package_no is null')
+check('Support 패키지 목록과 입고 합계 불일치', '''
+    select coalesce(a.p, b.p), a.q, b.q from
+    (select package_no p, sum(qty) q from support_receiving group by 1) a
+    full join (select package_no p, sum(qty) q from support_packing_list group by 1) b on a.p=b.p
+    where a.q is distinct from b.q''', limit=3, warn=True)   # 0373·0447은 상자 수 1, 선납 자재는 PL에 없음 — Shipping 표시만 다름
+check('Shipping 상태 없는 입고 PKG(receiving) — 화면은 입고로 계산', 'select distinct pkg_no from receiving r where not exists(select 1 from pl_updates p where p.pkg_no=r.pkg_no)', limit=3, warn=True)
+check('Shipping 상태 없는 입고 PKG(support) — 화면은 입고로 계산', 'select distinct package_no from support_receiving r where not exists(select 1 from pl_updates p where p.pkg_no=r.package_no)', limit=3, warn=True)
+check('Pipe 단위가 M이 아님', "select id,pkg_no,unit from receiving where category='Pipe' and unit is distinct from 'M'")
+check('수량 0 이하', 'select id,pkg_no,qty from receiving where qty<=0 union all select id,package_no,qty from support_receiving where qty<=0')
+check('Pipe/Fitting/Others 입고에 MatCode 없음', "select id,pkg_no,full_description from receiving where category in ('Pipe','Fitting','Others') and coalesce(mat_code,'') in ('','None') and coalesce(remark,'')<>'Steam Blowing' and pkg_no not like '%-WEL-%'")
+check('MatCode 마스터에 없음(입고)', "select distinct mat_code from receiving where coalesce(mat_code,'') not in ('','None') and upper(trim(mat_code)) not in (select upper(trim(mat_code)) from matcode_master) and mat_code<>'Insulation Kit'")
+check('MatCode 마스터에 없음(BOM)', "select distinct mat_code from bom where coalesce(mat_code,'') not in ('','None') and upper(trim(mat_code)) not in (select upper(trim(mat_code)) from matcode_master) and mat_code<>'Insulation Kit'")
+check('Valve/Speciality에 MatCode 있음', "select tag,mat_code from bom where (category like 'Valve%' or category='Speciality') and coalesce(mat_code,'')<>''")
+check('Valve/Speciality BOM Tag 중복', "select tag,count(*) from bom where category in ('Valve','Speciality','Valve By Vendor') group by 1 having count(*)>1")
+
+print('[과거 정정 유지]')
+lo = [f'B1-MV-524{n}' for n in (51, 52, 53, 65, 66, 67, 68)] + [f'B2-MV-524{n}' for n in (54, 55, 56, 65, 66, 67, 68)] + [f'B2-MV-525{n}' for n in (61, 62, 63, 64)]
+check('LO 1" Ball 18개 CL150', f"select tag,full_description from bom where tag in ({','.join(map(repr, lo))}) and full_description not like '%CL150%'")
+check('CL1500 밸브 입고 Rating', "select tag,rating from receiving where tag ~ '^B[12]-MV-3[01]41[45]$' and category='Valve' and rating is distinct from 'CL1500'")
+check('A192-F91 오타', "select tag,full_description from receiving where full_description like '%A192-F91%' or mat2='A192-F91'")
+check('BOM mat2 용접 W 접미', "select distinct mat2 from bom where mat2 ~ '(304L?W|316L?W|WPBW)$'")
+check('Steam Blowing 표시인데 SS 배관·피팅', "select id,pkg_no,full_description from receiving where remark='Steam Blowing' and category in ('Pipe','Fitting') and mat1 ilike 'S%S%'")
+check('임시자재 표시 불일치(Steam Blowing인데 Temporary 아님)', "select id,pkg_no,tag from receiving where remark='Steam Blowing' and purpose is distinct from 'Temporary'")
+check('PL 0523 Rev.4 (19패키지 10,782 EA)', "select count(distinct package_no), sum(qty) from support_receiving where package_no like 'PGU-DE-0523%' having count(distinct package_no)<>19 or sum(qty)<>10782")
+check('Valve 설계 Keep 반영(Pending Design 0건)', "select tag from bom where category='Valve Pending Design'")
+check('삭제 확정 Valve 35161·35162', "select tag from bom where tag in ('B0-MV-35161','B0-MV-35162')")
+
+print(f'\n실패 {fails}건')
+sys.exit(1 if fails else 0)

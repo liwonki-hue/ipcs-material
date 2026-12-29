@@ -528,3 +528,9 @@
 - 시트 '2 목록에 없는 Valve'의 BOM 포함 2건(38434·42506)은 이미 BOM에 있음.
 - 백업 scratch/valve_retag_20261229/BACKUP_bom_pending_design.csv.
 - B0-MV-35318은 사용자 지시로 Keep(Valve 3,023, Pending 0).
+
+## 2026-12-29 전면 재점검·Check List·finish
+- `tools/data_check.py`(읽기 전용) 신설: 화면 조회 상한, 불변식, 과거 정정 유지 검사. 실패 0건, 경고 3종(Shipping 상태 없는 PL, Support 패키지 목록 수량 차이).
+- 계산 코드 검토에서 계산식 오류는 발견하지 못함. Tag 화면의 Installed/Ongoing은 ISO 용접 상태 추정이라 "미입고 + Ongoing"이 동시에 표시될 수 있음(현재 B1-MV-32194~32197).
+- 확인 목록: `Raw File/Material Check List (261229)/` 5개 파일(생성 `scratch/valve_retag_20261229/make_checklists.py`).
+- app.js 미사용 선언 13줄 제거. 전 화면·Excel 36개 확인, JS 오류 0.

@@ -251,3 +251,4 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] 로컬 브라우저 확인
 - [x] PL 0523 원본 Rev.4 반영(Support Shortage 51→21건)
 - [x] Valve 설계 확인 답(Keep 210·Delete 2) BOM 반영
+- [x] 전면 재점검, 종류별 Material Check List, 최적화·finish (2026-12-29)
