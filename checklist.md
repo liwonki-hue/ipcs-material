@@ -240,3 +240,5 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] (12-29) 입고 Valve Tag 정정 29109 4건 (GATE 2개 → B1-MV-32192·32193, Valve 미입고 13→11)
 - [x] (12-29) Speciality Check List '2 Valve 미입고' 시트의 32192·32193 정정
 - [x] (12-29) 현장 확인: 32192·32193 GATE, 29109 GLOBE 제자리 설치 (사용자 확인)
+- [x] (12-29) Valve 구매 필요 3건 재확인·배정 (미입고 11→8), 0542 SPARE 규격 19개 정정
+- [ ] 현장 확인: 0611의 37174 이름표 Valve가 2" GLOBE인지, 0542-BOP-VLV-003 SPARE의 F316 각인 2개

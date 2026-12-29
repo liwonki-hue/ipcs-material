@@ -500,3 +500,9 @@
 - Valve Not Received List (261228).xlsx 반영. Speciality Check List의 '2 Valve 미입고' 시트도 반영(fix_check_list.py).
 - (사용자 확인 2026-12-29) 4개 Valve 모두 제자리에 맞게 설치됨. 종결.
 - 교훈: Spare 유무는 Tag의 SPARE 글자뿐 아니라 BOM과 Type이 다른 입고, BOM에 없는 입고 Tag까지 확인할 것.
+
+## 2026-12-29 Valve 구매 필요 3건 재확인 → 구매 0건
+- (사용자 승인) 입고 4건 변경: B0-MV-52411(설계 삭제)→B2-MV-52474 / 0611의 B0-MV-37174→B0-MV-35151(GLOBE 2" F304 규격 기입) / 0454-VLV-031-SPARE-001→B0-MV-37174(GATE 8" CF8) / 0542-VLV-003-SPARE-002→B0-MV-42414(F316). Valve 미입고 11→8.
+- 35151·37174는 설계 List와 ISO의 Tag가 서로 바뀐 건(BOM은 12-27 결정대로 ISO 기준). PL 0611은 설계 List 번호로 발행됨.
+- PL 0542 SPARE는 규격이 없고, 같은 규격 묶음의 끝에 놓인 순서로 규격을 판단함(F316 33+SPARE 2 = 제작 도면 35, VLV-004 SPARE 16 = C01 2" A105 16). DB 규격 정정: VLV-004 16개 1"→2" A105, VLV-003 001 F304, 002·003 F316. 실물 각인 확인 필요.
+- scratch/valve_retag_20261229/assign_three.py, 백업 BACKUP_receiving_three.csv(22행).

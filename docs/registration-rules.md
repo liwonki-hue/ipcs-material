@@ -79,3 +79,5 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 - **Speciality.xlsx를 다시 등록할 때**: 파일에는 2026-12-28 확인 답이 들어 있지 않다. 등록 뒤 `scratch/speciality_20261228/apply_answers.py`의 BOM 정정 6건(B1-ED-34001 Size, ISO·Line 5건)을 다시 적용한다. 0562·0542·0361·0505 패키지를 다시 등록하면 입고 Tag 22건도 `BACKUP_receiving_retag.csv`를 참고해 다시 바꾼다.
 - **Spare를 영구 Valve에 배정**: Spare 입고 행의 `tag`·`parent_tag`를 BOM Tag로 바꾸고 `remark`에 `From spare stock (원래 SPARE Tag)`를 남긴다. 현장 Tag Plate는 실물에 새로 부착해야 한다.
 - **Valve 29109 Tag(2026-12-29)**: PL 0454의 B1/B2-MV-29109(GATE 6" CL300)는 B1-MV-32192·32193으로, PL 0593의 GLOBE는 B1/B2-MV-29109로 등록한다. 재적재 시 `-01`/`-02`를 붙이지 않는다. Type 변경으로 남은 입고품은 Tag에 SPARE가 없어도 Spare 후보로 본다.
+- **PL 0542 SPARE 규격(2026-12-29)**: 원본에 규격이 없다. VLV-002 47개·VLV-003 004~010은 1" A105, VLV-003 001은 1" F304, 002·003은 1" F316, VLV-004 16개는 2" A105로 등록한다.
+- **B0-MV-35151·37174(2026-12-29)**: PL 0611의 37174(GLOBE 2" F304)는 ISO 기준 B0-MV-35151로 등록하고, B0-MV-37174(GATE 8" CF8)에는 PL 0454-BOP-VLV-031 SPARE 1개를 배정한다. B0-MV-52411(PL 0474)은 B2-MV-52474로 등록한다.
