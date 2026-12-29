@@ -515,3 +515,10 @@
 - (2026-12-29) 사용자 지시 "도면 확인해서 맞으면 수정": CL1500 6 Tag는 146002(C01A)에 없음(p3~p5 육안 확인). NV-30203·30204·33206도 12-21 도면 OCR 결과에 없음. 도면으로 확인이 안 돼 DB 미수정.
 - (2026-12-29) CL1500 6 Tag의 ISO(B130·B131·B230 BWF-407-1) 확인: 도면에 Tag 있음, 밸브 Class 표기는 없음. 라인 설계압 142barg·198°C(BB1)라 A105 CL600(200°C 87.6bar)로는 부족. DB 미수정.
 - (2026-12-29) 사용자 승인: B1·B2-MV-30414·30415, B1-MV-31414·31415 입고 Rating CL600→CL1500(PL 900# AND OVER, ISO 설계압 142barg). 백업 BACKUP_receiving_cl1500.csv, 점검 Excel 재생성. 현장 명판 확인 권고.
+
+## 2026-12-29 PL 0523 원본 Rev.4 반영
+- DB의 0523은 Rev.1(15패키지, 11,334 EA)이었다. 사용자가 올린 원본 Rev.4는 19패키지 10,782 EA(Summary PL 일치).
+- Snubber SUR-001~004 30행 30 EA 신규. 기존 Tag 배정 행은 유지하고 패키지 번호만 변경(009~019, FW는 005~008).
+- Tag 없는 행만 정정: Clamp Shoe DN200 521 EA 삭제, DN300 Shoe 2 EA, Spring Hanger·Sliding Plate 각 2 EA 삭제, SUR-016 413→358 EA(행마다 7로 채워져 있던 값).
+- Support Shortage 51건 89 EA → 21건 59 EA. 남은 것: Stiffener Plate 4건 26 EA(0523에 없음), 확인 목록 11~24번 33 EA.
+- Snubber 패키지는 On-Site(3/6)로 두고 불출일은 비워 둠. 백업 scratch/valve_retag_20261229/BACKUP_0523_*.csv.

@@ -249,3 +249,4 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] Category 필터 삭제 (MATCODE MASTER는 유지)
 - [x] 왼쪽→오른쪽 연동 필터 (BOM 5개 탭, VENDOR, SUPPORT)
 - [x] 로컬 브라우저 확인
+- [x] PL 0523 원본 Rev.4 반영(Support Shortage 51→21건)

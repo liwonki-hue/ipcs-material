@@ -82,3 +82,4 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 - **PL 0542 SPARE 규격(2026-12-29)**: 원본에 규격이 없다. VLV-002 47개·VLV-003 004~010은 1" A105, VLV-003 001은 1" F304, 002·003은 1" F316, VLV-004 16개는 2" A105로 등록한다.
 - **B0-MV-35151·37174(2026-12-29)**: PL 0611의 37174(GLOBE 2" F304)는 ISO 기준 B0-MV-35151로 등록하고, B0-MV-37174(GATE 8" CF8)에는 PL 0454-BOP-VLV-031 SPARE 1개를 배정한다. B0-MV-52411(PL 0474)은 B2-MV-52474로 등록한다.
 - (2026-12-29) Spare 규격이 DB에 `Globe (4" SS)`처럼 비어 있으면 실물 확인을 요청하기 전에 PL의 SPARE 행을 읽는다(등급·Rating·끝단이 적혀 있음). `purpose='Temporary'` SPARE는 영구 배관에 배정하지 않는다.
+- **PL 개정본(2026-12-29)**: 같은 PL 번호의 파일이 여러 개면 개정 번호가 높은 원본을 사용하고, 등록 후 패키지별 수량을 `Summary PL`과 대조한다. PL 0523은 `batch 4_CIPL(Rev.4)`(19패키지, 10,782 EA)가 기준이다(Rev.1은 Snubber SUR-001~004가 없고 수량이 다름). 패키지 번호가 바뀌면 `support_packing_list`와 `pl_updates`도 함께 옮긴다(`scratch/valve_retag_20261229/apply_0523_rev4.py`).
