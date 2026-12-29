@@ -497,5 +497,5 @@
 ## 2026-12-29 Valve 29109 → 32192·32193 Tag 정정
 - 원인: 29109가 GATE에서 GLOBE로 변경(C01 2026-03-16)되어 PL 0454의 GATE 2개가 SPARE가 되고, 2026-08-27 개정에서 32192·32193에 "SPARE 활용"으로 배정됨. DB에는 GATE가 옛 Tag 29109로 남아 Spare 검색(Tag에 SPARE 포함)에서 빠졌고 "구매 필요"로 잘못 판정함.
 - (사용자 승인) 입고 4건 변경: 0454 GATE B1-MV-29109→B1-MV-32192, B2-MV-29109→B1-MV-32193 / 0593 GLOBE 29109-01→B1-MV-29109, 29109-02→B2-MV-29109. Valve 미입고 13→11. scratch/valve_retag_20261229/retag_29109.py, 백업 BACKUP_receiving_29109.csv.
-- Valve Not Received List (261228).xlsx 반영. Speciality Check List의 '2 Valve 미입고' 시트는 파일이 열려 있어 미반영.
+- Valve Not Received List (261228).xlsx 반영. Speciality Check List의 '2 Valve 미입고' 시트도 반영(fix_check_list.py).
 - 교훈: Spare 유무는 Tag의 SPARE 글자뿐 아니라 BOM과 Type이 다른 입고, BOM에 없는 입고 Tag까지 확인할 것.
