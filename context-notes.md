@@ -507,3 +507,4 @@
 - PL 0542 SPARE는 규격이 없고, 같은 규격 묶음의 끝에 놓인 순서로 규격을 판단함(F316 33+SPARE 2 = 제작 도면 35, VLV-004 SPARE 16 = C01 2" A105 16). DB 규격 정정: VLV-004 16개 1"→2" A105, VLV-003 001 F304, 002·003 F316. 실물 각인 확인 필요.
 - scratch/valve_retag_20261229/assign_three.py, 백업 BACKUP_receiving_three.csv(22행).
 - (2026-12-29) 남은 Valve 미입고 8건 재확인(조회만, DB·엑셀 미변경). 40185·35163: 0454 PL의 SPARE 행(012는 126~127행 GLOBE CF8 4" 150LB RF-BW, 021은 원래 B0-MV-35141/35142 행 GLOBE CF8 8")에 규격이 있어 배정 가능 — 12-28의 "PL에 등급·끝단 없음"은 잘못. 38434(GB1→A105 CL600 SW)·42506(FM1→F316 CL600 SW)은 배관 등급으로 추정 시 1" SPARE 있음. 32194~32197은 같은 사양 여분 없음(중복 입고 0). 사용자 승인 대기.
+- (2026-12-29) 사용자 승인으로 4건 배정 반영(scratch/valve_retag_20261229/assign_four.py, 백업 BACKUP_*_four.csv, BACKUP_before_four_*.xlsx). 승인 표의 0542-VLV-002-SPARE-001은 Steam Blowing 임시용이라 같은 규격의 0542-VLV-003-SPARE-004로 대체. BOM 38434·42506 사양 기입(DB만, BOM 원본 엑셀은 미수정). Valve 미입고 4(32194~32197).
