@@ -527,3 +527,4 @@
 - Pending Design 213건 중 Keep 210건 → Valve BOM(2,812 → 3,022), 전부 입고됨. Delete 2건 삭제(B0-MV-35161·35162, 미입고). 답 없는 B0-MV-35318은 Pending 유지.
 - 시트 '2 목록에 없는 Valve'의 BOM 포함 2건(38434·42506)은 이미 BOM에 있음.
 - 백업 scratch/valve_retag_20261229/BACKUP_bom_pending_design.csv.
+- B0-MV-35318은 사용자 지시로 Keep(Valve 3,023, Pending 0).
