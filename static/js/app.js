@@ -1272,7 +1272,6 @@ function _buildStockRows(forcedCats, ignoreFilters) {
         const { matCode, sizeOverride } = window.parseStockKey(key);
         if(matCode.includes('None') && recMap[key] === undefined) return false;
         const mData = masterMap[matCode] || {};
-        let cat  = mData.category && mData.category !== '-' ? mData.category : window.getCategory(mData.itemDesc, matCode);
         const item = window.extractItemFromMatCode(matCode);
         const m12 = _stockMat12(matCode, masterMap);
         const fullDesc = db.bomDesc[matCode] || recDescMap[matCode] || '-';
@@ -2124,7 +2123,6 @@ function systemRank(sys) {
 }
 
 // --- Material Shortage / Surplus 공용 ---
-const CAT_ORDER = { 'Pipe': 0, 'Fitting': 1, 'Valve': 2, 'Spool': 3, 'Support': 4, 'Others': 5, 'Speciality': 6 };
 
 // key = MatCode(Pipe/Fitting/Others) 또는 Tag(Valve/Speciality, mat_code가 없어 Tag가 고유 키)
 function _buildBomMap() {
@@ -2923,12 +2921,6 @@ function initFilterOptions() {
     // Valve Filters
     const valDoc = document.getElementById('valDocFilter'), valPkg = document.getElementById('valPkgFilter');
     if (valDoc && valPkg) setDocPkg(valDoc, valPkg, recByCat.Valve);
-    const _tagSize = r => {
-        const ti = db.bomTagMap[(r.tag || '').toUpperCase()];
-        const effM = r.matCode || (ti ? ti.matCode : '');
-        const ms = window.extractSizeFromMatCode(effM);
-        return (ms && ms !== '-') ? ms : window.extractSizeFromLineNo(ti?.lineNo);
-    };
     const _tagItem = r => {
         const ti = db.bomTagMap[(r.tag || '').toUpperCase()];
         const effM = r.matCode || (ti ? ti.matCode : '');
@@ -3472,10 +3464,6 @@ let currentBomSupportPage = 1;
 let _bomSupportFiltersWired = false, _bomSupportFiltersInited = false;
 let _bomSupportFilterRows = []; // 연동 드롭다운용 원본 (조회가 끝나기 전에는 빈 배열)
 async function initBomSupportFilters() {
-    const sysEl = document.getElementById('bomSupportSystemFilter');
-    const isoEl = document.getElementById('bomSupportIsoFilter');
-    const tagEl = document.getElementById('bomSupportTagFilter');
-    const pkgEl = document.getElementById('bomSupportPackageNoFilter');
 
     const rebuild = () => _chainFilter(_searchRows(_bomSupportFilterRows, 'bomSupportSearch'), [
         ['bomSupportSystemFilter', 'system', 'All Systems'],
@@ -5690,7 +5678,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnExportSr) {
         btnExportSr.addEventListener('click', () => {
             const rows = _getSrFiltered().map(r => {
-                const upd = _plUpdatesCache[r.pkg_no] || {};
                 return {
                     'PKG NO':      r.pkg_no      || '-',
                     'System':      r.system      || '-',
