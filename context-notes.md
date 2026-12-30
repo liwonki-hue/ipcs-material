@@ -555,3 +555,4 @@
 - B1-SG-32007·B2-SG-32007(PGU-DE-0348, 각 2 EA, Spare): 사용자가 Packing List 오류로 보이며 추후 통보 예정 — 통보 전까지 DB 유지. data_check의 Spare 경고 2건이 이것.
 - 12-30 사용자 답: SG-32007은 B1·B2 각 2 EA 맞음(DB 유지, 점검 경고에서 제외). B1-SP-26491은 설계 확인 중. "Y로 등록된 것은 확인 완료" → `Speciality.xlsx` Approval Y 기준으로 확인 목록(261229) 4·5·7·8·9번 종결(DB 변경 없음, 입고 기록의 품목·Size·Rating 차이는 그대로).
 - B1-SP-34001: 사용자 지시로 입고 기록 MIXER 3"→8"(size, full_description). BOM(EDUCTOR 8")은 그대로. 백업 `scratch/speciality_20261230/BACKUP_receiving_sp34001.csv`.
+- B1-STR-29182: 사용자 확인 "1\"가 맞음" — receiving(size, full_description) 2"→1". BOM·B2 입고는 이미 1". 백업 `scratch/speciality_20261230/BACKUP_receiving_str29182.csv`, 확인 목록 5번 답 갱신.
