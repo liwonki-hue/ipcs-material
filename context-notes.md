@@ -556,3 +556,4 @@
 - 12-30 사용자 답: SG-32007은 B1·B2 각 2 EA 맞음(DB 유지, 점검 경고에서 제외). B1-SP-26491은 설계 확인 중. "Y로 등록된 것은 확인 완료" → `Speciality.xlsx` Approval Y 기준으로 확인 목록(261229) 4·5·7·8·9번 종결(DB 변경 없음, 입고 기록의 품목·Size·Rating 차이는 그대로).
 - B1-SP-34001: 사용자 지시로 입고 기록 MIXER 3"→8"(size, full_description). BOM(EDUCTOR 8")은 그대로. 백업 `scratch/speciality_20261230/BACKUP_receiving_sp34001.csv`.
 - B1-STR-29182: 사용자 확인 "1\"가 맞음" — receiving(size, full_description) 2"→1". BOM·B2 입고는 이미 1". 백업 `scratch/speciality_20261230/BACKUP_receiving_str29182.csv`, 확인 목록 5번 답 갱신.
+- Mixer/Eductor 구분(사용자 확인, 도면 CCP-XK00-P0ZEN-146109 STATIC MIXER 목록 참조): BOM B1·B2-SP-33001·34001 품명 EDUCTOR→STATIC MIXER(4행). Eductor는 B1·B2-ED-34001만. 앞서 "B1-SP-34001 EDUCTOR 8\"→MIXER 8\""은 BOM 품명 정정 뜻이었는데 입고 Size만 고쳤었다. 백업 `scratch/speciality_20261230/BACKUP_bom_mixer.csv`.
