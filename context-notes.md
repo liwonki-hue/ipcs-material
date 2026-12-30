@@ -564,3 +564,4 @@
 - B0-RO-46001·46002: 사용자 승인 — receiving rating·full_description CL600→CL150, remark `PL Tag Error: B0-RO-48001/48002`. Tag는 유지. 백업 `scratch/speciality_20261230/BACKUP_receiving_ro46001.csv`, 확인 목록 7번 갱신. RO Rating·Tag 확인 항목 모두 종결.
 - B1-SP-26491: 사용자 지시로 설계 확인 동안 Spare 이동 — bom 1행 삭제(Speciality BOM 412→411), receiving remark=Spare. 되돌릴 때 `scratch/speciality_20261230/BACKUP_bom_sp26491.csv`로 복원하고 remark 비움. 확인 목록 6번 갱신.
 - Support 패키지 목록 수량 62건(0373·0447 상자 수 1 → EA, 0533 SUP-002·004·005 선납 자재 포함)을 입고 상세 합계로 변경(사용자 승인). 백업 `scratch/speciality_20261230/BACKUP_support_packing_list_qty.csv`.
+- Material Status Valve Size DN→inch 통일(사용자 지시): 변환을 `extractDnSizeFromDesc`로 옮겨 Valve·By Vendor·Steam Blowing·Pending Design·Shortage Report·Excel에 적용, Size 필터 숫자순(`_bySize`), 34" 4행의 `-` 해소. app.js?v=20261230b. 로컬 화면에서 DN 0건 확인.

@@ -312,10 +312,13 @@ window.extractSizeLengthFromMatCode = function(matCode) {
     return m[2] ? `${m[1]}"x${m[2]}mm` : `${m[1]}"`;
 };
 
-// Valve(MatCode 없음) 등 description에 "DN xx" 형태로 박힌 사이즈 추출 — "DN 25" → "DN 25"
+// Valve BOM의 DN 표기는 화면·필터·Excel 모두 인치로 통일
+const DN_INCH = { 15: 0.5, 20: 0.75, 25: 1, 32: 1.25, 40: 1.5, 50: 2, 65: 2.5, 80: 3, 100: 4, 125: 5, 150: 6, 200: 8, 250: 10, 300: 12, 350: 14, 400: 16, 450: 18, 500: 20, 550: 22, 600: 24 };
+
+// Valve(MatCode 없음) 등 description에 "DN xx" 형태로 박힌 사이즈를 인치로 추출 — "DN 25" → 1"
 window.extractDnSizeFromDesc = function(desc) {
     const m = (desc || '').match(/\bDN\s*(\d+)\b/i);
-    return m ? 'DN ' + m[1] : null;
+    return m ? (DN_INCH[m[1]] ? `${DN_INCH[m[1]]}"` : 'DN ' + m[1]) : null;
 };
 
 // Speciality(MatCode 없음) full_description = "{ITEM}, {MAT2}, {SIZE}, {RATING}, {END TYPE}"
@@ -1616,7 +1619,7 @@ async function _loadValveSpecStockRows(cat) {
         const item = window.extractItemFromDesc(desc);
         let size, rating;
         if (cat === 'Valve') {
-            size = window.extractDnSizeFromDesc(desc);
+            size = window.extractDnSizeFromDesc(desc) || window.extractSizeFromDesc(desc);
             rating = getRatingForMatCode(null, null, desc);
         } else {
             ({ size, rating } = window.parseSpecialityDesc(desc));
@@ -1711,7 +1714,7 @@ async function _loadValveRefRows(category) {
     return bomRows.map(b => {
         const desc = b.full_description, item = window.extractItemFromDesc(desc), size = window.extractDnSizeFromDesc(desc);
         const steam = category === 'Valve Steam Blowing', pending = category === 'Valve Pending Design';
-        const rec = pending || (steam && /MOV/.test(b.tag)) ? db.receiving.find(r => r.tag === b.tag && isReceivingActive(r.plNo)) : !steam ? null : size === 'DN 50' ? pool.shift() : spare.shift();
+        const rec = pending || (steam && /MOV/.test(b.tag)) ? db.receiving.find(r => r.tag === b.tag && isReceivingActive(r.plNo)) : !steam ? null : size === '2"' ? pool.shift() : spare.shift();
         return {
             tag: b.tag, system: b.system || '-', iso: b.iso_dwg_no, line: b.line_no || '-', item, itemLabel: _valveItemLabel(item),
             matl: b.mat1 || '-', mat2: b.mat2 || '-', size: size || '-', rating: getRatingForMatCode(null, null, desc) || '-', conn: window.connType(null, desc) || '-',
@@ -1882,7 +1885,7 @@ const _tagStockFilled = {}, _tagStockBound = {};
 function _fillTagStockFilters(tab, rows) {
     if (_tagStockFilled[tab]) return;
     const { key, filters } = TAG_STOCK_TABS[tab];
-    const uniq = vals => [...new Set(vals.filter(v => v && v !== '-'))].sort();
+    const uniq = (vals, cmp) => [...new Set(vals.filter(v => v && v !== '-'))].sort(cmp);
     const fill = (id, vals, all, label = v => v) => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = `<option value="All">${all}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(label(v))}</option>`).join('');
@@ -1890,7 +1893,7 @@ function _fillTagStockFilters(tab, rows) {
     const recv = rows.flatMap(r => r.recv);
     fill(key + 'DocFilter', uniq(recv.map(x => x.doc)), 'All DOCs');
     fill(key + 'PkgFilter', uniq(recv.map(x => x.pkg)), 'All PKGs');
-    filters.forEach(f => fill(key + TAG_FILTER_META[f][0] + 'Filter', uniq(rows.map(r => r[f])), f === 'matl' && (tab === 'valve' || tab === 'speciality') ? 'All Mat 1' : TAG_FILTER_META[f][1],
+    filters.forEach(f => fill(key + TAG_FILTER_META[f][0] + 'Filter', uniq(rows.map(r => r[f]), f === 'size' ? _bySize : undefined), f === 'matl' && (tab === 'valve' || tab === 'speciality') ? 'All Mat 1' : TAG_FILTER_META[f][1],
         f === 'item' && ['valve', 'spare', 'valveVendor', 'valveSteam', 'valvePending'].includes(tab) ? _valveItemLabel : undefined));
     if (TAG_STOCK_TABS[tab].chain) _bindTagChain(tab, rows);
     _tagStockFilled[tab] = true;
@@ -1913,7 +1916,7 @@ function _bindTagChain(tab, rows) {
         else if (name === 'Short') vals = ['Shortage', 'Surplus'].filter(s => sub.some(r => _passShortFilter(s, r)));
         else vals = sub.map(r => r[field[name]]);
         vals = [...new Set(vals.filter(v => v && v !== '-'))];
-        if (name !== 'Status' && name !== 'Short') vals.sort();
+        if (name !== 'Status' && name !== 'Short') vals.sort(name === 'Size' ? _bySize : undefined);
         const sel = el(name), prev = sel.value, label = name === 'Item' && tab === 'valve' ? _valveItemLabel : v => v;
         sel.innerHTML = `<option value="All">${sel.options[0].text}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(label(v))}</option>`).join('');
         sel.value = vals.includes(prev) ? prev : 'All';
@@ -3074,9 +3077,6 @@ function _bomItemLabel(b, desc) {
     return op ? op[1].toUpperCase() : _valveItemLabel(item).toUpperCase();
 }
 
-// Valve BOM의 DN 표기를 인치로 통일
-const DN_INCH = { 15: 0.5, 20: 0.75, 25: 1, 32: 1.25, 40: 1.5, 50: 2, 65: 2.5, 80: 3, 100: 4, 125: 5, 150: 6, 200: 8, 250: 10, 300: 12, 350: 14, 400: 16, 450: 18, 500: 20, 600: 24 };
-
 // 화면·필터·Excel이 같은 값을 쓰도록 표시값을 한 번만 계산
 function _bomViewRow(b, masterMap) {
     let desc = (b.full_description || '-').replace(/_/g, '-');
@@ -3094,10 +3094,9 @@ function _bomViewRow(b, masterMap) {
     const item = _bomItemLabel(b, desc);
     // Steam Trap: description에 사이즈 정보 없을 때 기본값 1" (확인된 사실)
     if (size === '-' && /STEAM TRAP/i.test(item)) size = '1"';
-    // Valve 탭은 전부 Valve라 Description의 "VALVE"를 생략하고, DN 사이즈는 인치로 표시
+    // Valve 탭은 전부 Valve라 Description의 "VALVE"를 생략
     if (b.category === 'Valve') {
         desc = desc.replace(/\s*\bVALVE\b/gi, '');
-        size = size.replace(/^DN (\d+)$/, (m, dn) => DN_INCH[dn] ? `${DN_INCH[dn]}"` : m);
     }
     return {
         ...b, desc, item, size,
