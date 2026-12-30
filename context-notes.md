@@ -534,3 +534,10 @@
 - 계산 코드 검토에서 계산식 오류는 발견하지 못함. Tag 화면의 Installed/Ongoing은 ISO 용접 상태 추정이라 "미입고 + Ongoing"이 동시에 표시될 수 있음(현재 B1-MV-32194~32197).
 - 확인 목록: `Raw File/Material Check List (261229)/` 5개 파일(생성 `scratch/valve_retag_20261229/make_checklists.py`).
 - app.js 미사용 선언 13줄 제거. 전 화면·Excel 36개 확인, JS 오류 0.
+
+## 2026-12-30 불안정 점검·최적화·finish
+- Render 배포·로그(12-27 이후 경고 0), Supabase 24시간 로그(4xx/5xx 0)에는 장애 흔적 없음. 일반 순회에서도 JS 오류 0.
+- 재현된 버그: 시작 로딩 중에 연 Shipping(254/1,041건)·Data Health("0 of 0")·Others(필터 빈칸)가 로딩 후에도 그대로 남음 → `_syncReady` 대기·필터 재채움으로 수정.
+- 잠재 버그 수정: 조회 실패가 0건·일부 목록으로 보이던 것, 늦게 온 이전 응답 덮어쓰기(BOM Spool/Support, Support 입고), 필터 변경 후 페이지 이동 시 빈 표, 툴팁이 인치 기호에서 잘림.
+- `gunicorn.conf.py` 추가(worker 1, thread 4): Render 실제 시작 명령이 `gunicorn app:app`이라 render.yaml 옵션은 적용되지 않았음. 장애 로그 근거는 없는 예방 조치.
+- 사용자가 느낀 불안정의 원인이 위 로딩 중 버그인지는 확인되지 않음(증상 설명을 받으면 재확인). Render 무료 플랜의 15분 유휴 후 첫 접속 지연은 그대로.

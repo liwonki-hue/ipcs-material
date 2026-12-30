@@ -542,7 +542,7 @@ async function syncFromSupabase() {
                 if(id === 'piping_bom') { initBomTabs(); renderActiveBomTab(); }
                 if(id === 'receiving') { initReceivingTabs(); renderActiveReceivingTab(); }
                 // 로딩 중에 연 화면은 빈 데이터로 그려졌으므로 다시 그림(리포트는 _syncReady를 기다림)
-                if(id === 'material_status' && _msActiveTab === 'stock') renderActiveStockTab();
+                if(id === 'material_status' && _msActiveTab === 'stock') { initStockFilters(); renderActiveStockTab(); }
                 if(id === 'substitution') renderSubstitution();
             }, 200);
         }
@@ -2262,10 +2262,7 @@ async function computeSupportUnmatched() {
         .or('system.is.null,iso_dwg_no.is.null')
         .not('support_tag', 'is', null)
         .limit(5000);
-    if (error) {
-        console.error('computeSupportUnmatched 조회 실패:', error);
-        return { rows: [] };
-    }
+    if (error) throw error;
     // System/ISO 중 한쪽만 공란인 경우도 섞여 있어(둘 다 공란은 아님) 값이 있는 쪽은 그대로 보여줘서
     // 검증 시 참고할 수 있게 한다 — Support는 Line No 컬럼 자체가 없어(support_bom 스키마에 없음) 제공 불가.
     const rows = data.map(r => ({
@@ -2463,7 +2460,7 @@ async function computeIsoDrawingDiff() {
             .select('side,iso,category,bom_rows,revision,system,line_no,cause,candidates').limit(5000), 'v_iso_drawing_bom_diff'),
         fetchWithRetry(() => supabaseClient.from('v_drawing_iso_sync').select('synced_at'), 'v_drawing_iso_sync'),
     ]);
-    if (diff.error) console.error('v_iso_drawing_bom_diff 조회 실패:', diff.error);
+    if (diff.error) throw diff.error;
     const rows = (diff.data || []).map(r => ({
         side: r.side, iso: r.iso, cause: r.cause, category: r.category || '-', bomRows: r.bom_rows,
         revision: r.revision || '-', system: r.system || '-', lineNo: r.line_no || '-', candidates: r.candidates || '-',
@@ -2478,6 +2475,7 @@ async function computeIsoDrawingDiff() {
 async function computeIsoJointUnmatched() {
     const res = await fetchWithRetry(() => supabaseClient.from('v_iso_joint_unmatched')
         .select('iso_dwg_no,categories,bom_rows,cause,candidates').limit(5000), 'v_iso_joint_unmatched');
+    if (res.error) throw res.error;
     const NO_ISO = '(No ISO Drawing)';
     const rows = (res.data || []).map(r => ({
         iso: r.iso_dwg_no, category: r.categories, rows: r.bom_rows, cause: r.cause, candidates: r.candidates || '-'
@@ -2487,10 +2485,18 @@ async function computeIsoJointUnmatched() {
 }
 
 async function renderDataHealthCards() {
+    await _syncReady;   // 시작 로딩 중에 열면 BOM/입고가 비어 있어 0건으로 잘못 표시됨
     const valveResult  = computeValveTagMismatch();
     const bucketResult = computeBucketTagRegression();
     const newmatResult = computeNewMatUnregistered();
-    const [supportResult, isojmResult, isodwResult] = await Promise.all([computeSupportUnmatched(), computeIsoJointUnmatched(), computeIsoDrawingDiff()]);
+    let supportResult, isojmResult, isodwResult;
+    try {
+        [supportResult, isojmResult, isodwResult] = await Promise.all([computeSupportUnmatched(), computeIsoJointUnmatched(), computeIsoDrawingDiff()]);
+    } catch (e) {
+        console.error('Data Health 조회 실패:', e);
+        ['valve', 'support', 'bucket', 'newmat', 'nostatus', 'isojm', 'isodw'].forEach(k => _dhSetCard(k, '-', 'Failed to load. Reopen the tab to retry.'));
+        return;
+    }
 
     _dhRows.valve   = valveResult.unmatchedRows;
     _dhRows.bucket  = bucketResult.rows;
@@ -2710,7 +2716,7 @@ function renderMatCodeMaster() {
         return `<tr>
             <td style="text-align:center;"><strong><span class="status-badge ok">${m.matCode}</span></strong></td>
             <td style="text-align:center;"><span class="status-badge ${cb}">${m.category}</span></td>
-            <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${fullDesc}">${fullDesc}</td>
+            <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(fullDesc)}">${fullDesc}</td>
             <td style="text-align:center;">${m.itemDesc}</td>
             <td style="text-align:center;">${m.matlDesc}</td>
             <td style="text-align:center;">${m.size1}</td>
@@ -3144,6 +3150,7 @@ async function renderBomTable() {
         return;
     }
     if (!rows) return;
+    currentBomPage = Math.min(currentBomPage, Math.max(1, Math.ceil(rows.length / PAGE_SIZE)));
 
     tbody.innerHTML = rows.slice((currentBomPage - 1) * PAGE_SIZE, currentBomPage * PAGE_SIZE).map(b => {
         const badgeClass = (b.mat_code || '').includes('NEW-MAT') ? 'warn' : 'ok';
@@ -3160,7 +3167,7 @@ async function renderBomTable() {
             <td style="text-align:center;font-weight:600;">${b.size}</td>
             <td style="text-align:center;white-space:nowrap;">${b.rating}</td>
             <td style="text-align:center;white-space:nowrap;">${b.conn}</td>
-            <td title="${b.desc}">${b.desc.length > 55 ? b.desc.substring(0, 52) + '...' : b.desc}</td>
+            <td title="${esc(b.desc)}">${b.desc.length > 55 ? b.desc.substring(0, 52) + '...' : b.desc}</td>
             <td style="text-align:center;white-space:nowrap;">${b.uom || 'EA'}</td>
             <td style="text-align:center;white-space:nowrap;">${_bomQtyText(b)}</td>
         </tr>`;
@@ -3320,6 +3327,7 @@ async function renderVendorTable() {
         return;
     }
 
+    currentVendorPage = Math.min(currentVendorPage, Math.max(1, Math.ceil(rows.length / PAGE_SIZE)));
     tbody.innerHTML = rows.slice((currentVendorPage - 1) * PAGE_SIZE, currentVendorPage * PAGE_SIZE).map(b => {
         const desc = b.full_description || '-';
         return `<tr>
@@ -3334,7 +3342,7 @@ async function renderVendorTable() {
             <td style="text-align:center;font-weight:600;white-space:nowrap;">${b.size}</td>
             <td style="text-align:center;white-space:nowrap;">${b.rating}</td>
             <td style="text-align:center;white-space:nowrap;">${b.conn}</td>
-            <td title="${desc}">${desc}</td>
+            <td title="${esc(desc)}">${desc}</td>
             <td style="text-align:center;white-space:nowrap;">${b.uom || 'EA'}</td>
             <td style="text-align:center;white-space:nowrap;">${_qty(parseFloat(b.qty || 0))}</td>
         </tr>`;
@@ -3424,25 +3432,29 @@ async function _fetchBomSpoolRows({ page = 1, forExport = false } = {}) {
     return { rows: data || [], count: count || 0 };
 }
 
+let _bomSpoolSeq = 0;
 async function renderBomSpoolTable() {
     const tbody = document.querySelector('#bomSpoolTable tbody');
     if (!tbody) return;
     tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
+    const seq = ++_bomSpoolSeq;
     let rows, count;
     try {
         ({ rows, count } = await _fetchBomSpoolRows({ page: currentBomSpoolPage }));
     } catch (e) {
+        if (seq !== _bomSpoolSeq) return;
         tbody.innerHTML = `<tr><td colspan="12" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
         return;
     }
+    if (seq !== _bomSpoolSeq) return;   // 그 사이 새 조회가 시작됨
 
     tbody.innerHTML = rows.map(b => `<tr>
         <td style="text-align:center;font-weight:600;white-space:nowrap;">${b.tag_no || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.iso_dwg_no || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.line_no || '-'}</td>
-        <td style="text-align:center;" title="${b.description || ''}">${b.description || '-'}</td>
+        <td style="text-align:center;" title="${esc(b.description || '')}">${b.description || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.size || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.mat1 || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.mat2 || '-'}</td>
@@ -3585,27 +3597,31 @@ async function _fetchBomSupportRows({ page = 1, forExport = false } = {}) {
     return { rows: data || [], count: count || 0 };
 }
 
+let _bomSupportSeq = 0;
 async function renderBomSupportTable() {
     const tbody = document.querySelector('#bomSupportTable tbody');
     if (!tbody) return;
     tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:20px;color:#888;">Loading...</td></tr>';
 
+    const seq = ++_bomSupportSeq;
     let rows, count;
     try {
         ({ rows, count } = await _fetchBomSupportRows({ page: currentBomSupportPage }));
     } catch (e) {
+        if (seq !== _bomSupportSeq) return;
         tbody.innerHTML = `<tr><td colspan="10" style="color:red;text-align:center;">Error: ${e.message}</td></tr>`;
         return;
     }
+    if (seq !== _bomSupportSeq) return;   // 그 사이 새 조회가 시작됨
 
     tbody.innerHTML = rows.map(b => `<tr>
         <td style="text-align:center;white-space:nowrap;">${b.system || '-'}</td>
-        <td style="text-align:center;white-space:nowrap;" title="${b.iso_dwg_no || ''}">${b.iso_dwg_no || '-'}</td>
+        <td style="text-align:center;white-space:nowrap;" title="${esc(b.iso_dwg_no || '')}">${b.iso_dwg_no || '-'}</td>
         <td style="text-align:center;font-weight:600;white-space:nowrap;">${b.support_tag || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.type || '-'}</td>
-        <td style="text-align:center;" title="${b.item || ''}">${b.item || '-'}</td>
+        <td style="text-align:center;" title="${esc(b.item || '')}">${b.item || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${b.matl || '-'}</td>
-        <td style="text-align:center;white-space:nowrap;" title="${b.size_or_type || ''}">${b.size_or_type || '-'}</td>
+        <td style="text-align:center;white-space:nowrap;" title="${esc(b.size_or_type || '')}">${b.size_or_type || '-'}</td>
         <td style="text-align:center;white-space:nowrap;">${window.connType(null, b.size_or_type)}</td>
         <td style="text-align:center;white-space:nowrap;">${_qty(parseFloat(b.qty || 0))}</td>
         <td style="text-align:center;white-space:nowrap;">${b.package_no || '-'}</td>
@@ -3742,7 +3758,7 @@ async function _renderRecvCore(cfg) {
     const { data, masterMap, mat12Map, splitMat } = await _computeRecvCoreData(cfg);
     _setRecvCount(cfg.countId, data.length);
 
-    const page = cfg.getPage();
+    const page = Math.min(cfg.getPage(), Math.max(1, Math.ceil(data.length / PAGE_SIZE)));
     const rows = data.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(r => {
         const f = _buildRecvRowFields(r, { masterMap, mat12Map, splitMat });
         const catBadge = getCatBadge(f.catForBadge);
@@ -3754,7 +3770,7 @@ async function _renderRecvCore(cfg) {
             ${hideMatCode ? '' : `<td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${f.effMat || ''}"><span class="status-badge ${r.matCode ? 'ok' : (f.tagInfo ? 'warn' : '')}">${f.effMat || (f.tagInfo ? '(BOM)' : '-')}</span></td>`}
             ${(!cfg.catFirst && !cfg.hideCat) ? `<td style="text-align:center;white-space:nowrap;"><span class="status-badge ${catBadge}">${f.displayCat}</span></td>` : ''}
             ${hideTag ? '' : `<td style="text-align:center;">${r.tag || '-'}</td>`}
-            <td style="text-align:center;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${f.item}">${f.item}</td>
+            <td style="text-align:center;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(f.item)}">${f.item}</td>
             ${splitMat
                 ? `<td style="text-align:center;">${f.mat1Val}</td><td style="text-align:center;">${f.mat2Val}</td>`
                 : `<td style="text-align:center;">${f.matl}</td>`}
@@ -3960,7 +3976,7 @@ function _renderValveSpareCore(cfg) {
 
     const data = _filterValveSpareRows(cfg);
     _setRecvCount(cfg.countId, data.length);
-    const page = cfg.getPage();
+    const page = Math.min(cfg.getPage(), Math.max(1, Math.ceil(data.length / PAGE_SIZE)));
     const rows = data.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(r => {
         const item = r.item || window.extractItemFromDesc(r.valveType);
         const st = _recvStatusInfo(r.plNo);
@@ -4243,6 +4259,7 @@ function initSupportSubTabs() {
     });
 }
 
+let _srecSeq = 0;
 async function renderSupportReceivingTable() {
     const tbody = document.querySelector('#srecTable tbody');
     if (!tbody) return;
@@ -4278,6 +4295,7 @@ async function renderSupportReceivingTable() {
     const from = (currentSrecPage - 1) * PAGE_SIZE;
     const to   = currentSrecPage * PAGE_SIZE - 1;
 
+    const seq = ++_srecSeq;
     const [dataRes, countRes] = await Promise.all([
         applyFilters(supabaseClient.from('support_receiving')
             .select('pkg,package_no,system,iso_dwg_no,support_tag,type,part_no,id_no,item,matl,size_or_type,qty,delivery_date,remark')
@@ -4286,6 +4304,7 @@ async function renderSupportReceivingTable() {
         applyFilters(supabaseClient.from('support_receiving')
             .select('*', { count: 'exact', head: true })),
     ]);
+    if (seq !== _srecSeq) return;   // 그 사이 새 조회가 시작됨
 
     if (dataRes.error) {
         tbody.innerHTML = `<tr><td colspan="15" style="color:red;text-align:center;">Error: ${dataRes.error.message}</td></tr>`;
@@ -4915,6 +4934,7 @@ async function initShipping() {
     document.getElementById('shippingTbody').innerHTML =
         '<tr><td colspan="13" style="text-align:center;color:#888;padding:30px;"><i class="fas fa-spinner fa-spin"></i> Loading...</td></tr>';
     try {
+        await _syncReady;   // 시작 로딩 중에 열면 입고 데이터 일부만으로 목록이 만들어져 캐시에 남음
         // pl_updates는 아직 로드 안 됐을 때만 조회
         if (Object.keys(_plUpdatesCache).length === 0) {
             await loadPlUpdates();
@@ -4929,8 +4949,8 @@ async function initShipping() {
                 .order('pkg_seq', { ascending: true })
                 .order('id', { ascending: true })
                 .limit(5000);
-            if (spoolErr) console.error('spool_receiving(Shipping) 조회 실패:', spoolErr);
-            else _spoolShippingCache = spoolRows || [];
+            if (spoolErr) throw spoolErr;   // Spool이 빠진 목록을 만들지 않음(다시 열면 재시도)
+            _spoolShippingCache = spoolRows || [];
         }
 
         // support_packing_list: 캐시 있으면 재사용, 없을 때만 조회 (위와 동일한 이유로 실패 시 미캐싱)
@@ -4941,8 +4961,8 @@ async function initShipping() {
                 .order('pkg', { ascending: true })
                 .order('package_no', { ascending: true })
                 .limit(500);
-            if (suppErr) console.error('support_packing_list(Shipping) 조회 실패:', suppErr);
-            else _supportShippingCache = suppRows || [];
+            if (suppErr) throw suppErr;
+            _supportShippingCache = suppRows || [];
         }
 
         const spoolShipping = [];
@@ -5559,13 +5579,11 @@ async function initSpoolReceiving() {
             .select('tag_no')
             .limit(2000)
     ]);
-    if (recRes.error) {
+    const failed = recRes.error || bomRes.error;
+    if (failed) {
         const tb = document.getElementById('srTbody');
-        if (tb) tb.innerHTML = `<tr><td colspan="10" style="text-align:center;color:#c00;padding:40px;">Error: ${recRes.error.message}</td></tr>`;
+        if (tb) tb.innerHTML = `<tr><td colspan="12" style="text-align:center;color:#c00;padding:40px;">Error: ${failed.message}</td></tr>`;
         return;
-    }
-    if (bomRes.error) {
-        console.error('spool_bom fetch error:', bomRes.error);
     }
     _srData = recRes.data || [];
     _spoolBomTags = new Set((bomRes.data || []).map(r => (r.tag_no || '').trim()).filter(Boolean));
@@ -5648,7 +5666,7 @@ function renderSpoolReceiving() {
             <td style="font-size:12px;font-weight:600;white-space:nowrap;">${pkgShort}</td>
             <td style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.pkg_no || ''}">${r.pkg_no || ''}</td>
             <td>${sysBadge(r.system)}</td>
-            <td style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.description || ''}">${r.description || ''}</td>
+            <td style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(r.description || '')}">${r.description || ''}</td>
             <td style="font-weight:600;color:#0A2540;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.tag_no || ''}">${r.tag_no || ''}</td>
             <td>${r.item || 'Spool'}</td>
             <td>${r.size || ''}</td>
