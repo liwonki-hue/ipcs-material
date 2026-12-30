@@ -36,7 +36,6 @@ let db = {
     bom: [],           // bom_agg: aggregated by matCode+category+system
     bomDesc: {},       // bom_desc view: matCode → full_description (BOM 설계 원문)
     bomTagMap: {},     // bom_detail: tag → {matCode, fullDescription, lineNo, iso_dwg_no} (NULL matCode 입고 레코드 매칭용)
-    specialityItems: [], // Speciality category distinct items (mat_code NULL → desc 기반)
     receiving: []
 };
 
@@ -508,12 +507,6 @@ async function syncFromSupabase() {
                 };
             }
         });
-        // Speciality는 전 행에 Tag가 있어 Tag 조회 결과에서 Item 목록을 만듦(별도 조회 불필요)
-        db.specialityItems = [...new Set(
-            bomTagRaw.filter(b => b.category === 'Speciality')
-                .map(b => window.extractItemFromDesc(b.full_description)).filter(v => v && v !== '-')
-        )].sort();
-        
         if (recvRaw.length > 0) {
             db.receiving = recvRaw.map(_mapReceivingRow).filter(r => r.qty > 0);
         }
@@ -527,12 +520,6 @@ async function syncFromSupabase() {
         _stockMat12Map = null;   // Material Status Mat 1/Mat 2 캐시(bom_mat12_agg 기반)
         _steamRowsCache = null;  // db.receiving을 쓰므로 로딩 전에 만들어진 결과를 버림
         invalidateBomRows();
-        ['plMat1Filter','plMat2Filter','plRatingFilter','plConnFilter',
-         'fitMat1Filter','fitMat2Filter','fitRatingFilter','fitConnFilter',
-         'othMat1Filter','othMat2Filter','othRatingFilter','othConnFilter'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) delete el.dataset.filled;
-        });
         renderAllViews();
         initFilterOptions();
 
@@ -1088,35 +1075,25 @@ function initStockFilters() {
     const savedRating = stockRatingEl?.value || 'All';
     const savedConn   = stockConnEl?.value || 'All';
 
-    const catRows = db.receiving.filter(r => r.category === cat);
-    const uniq = vals => [...new Set(vals.filter(v => v && v !== '-'))].sort();
+    // 목록은 필터 없이 만든 표의 행에서 뽑음 — 표에서 빠지는 임시자재 등은 목록에도 없고, 미입고 BOM 항목의 값은 있음
+    const rows = _buildStockRows([cat], true);
+    const uniq = (vals, cmp) => [...new Set(vals.filter(v => v && v !== '-'))].sort(cmp);
     const sel = (el, vals, all) => {
         if (el) el.innerHTML = `<option value="All">${all}</option>` + vals.map(v => `<option value="${v.replace(/"/g,'&quot;')}">${v}</option>`).join('');
     };
     const restore = (el, v) => { if (el && [...el.options].some(o => o.value === v)) el.value = v; };
-    const sizesFor = item => {
-        const src = item === 'All' ? catRows : catRows.filter(r => window.extractItemFromMatCode(r.matCode) === item);
-        return uniq(src.map(r => {
-            const fromTag = window.getSizeFromTagInfo(db.bomTagMap[(r.tag || '').toUpperCase()]);
-            if (fromTag && fromTag !== '-') return fromTag;
-            return window.getEffectiveSize(r.matCode, r.desc, null);
-        }));
-    };
+    const itemOf = r => window.extractItemFromMatCode(r.matCode);
+    const sizesFor = item => uniq(rows.filter(r => item === 'All' || itemOf(r) === item).map(r => r.size), _bySize);
     const docEl = document.getElementById('stockDocFilter');
     const pkgEl = document.getElementById('stockPkgFilter');
-    const masterMap = _buildMasterMap();
-    // Mat 1/Mat 2 후보는 BOM(bom_mat12_agg) 기준 — 맵이 아직 없으면 빈 목록(로드 후 재호출됨)
-    const m12s = catRows.map(r => _stockMat12(r.matCode, masterMap));
 
-    sel(docEl, uniq(catRows.map(r => r.docNo)), 'All DOCs');
-    sel(pkgEl, uniq(catRows.map(r => r.plNo)), 'All PKGs');
-    sel(stockItemEl, uniq(catRows.map(r => window.extractItemFromMatCode(r.matCode))), 'All Items');
-    sel(stockMat1El, uniq(m12s.map(m => m.mat1)), 'All');
-    sel(stockMat2El, uniq(m12s.map(m => m.mat2)), 'All');
-    sel(stockRatingEl, uniq(catRows.map(r => getRatingForMatCode(r.matCode, masterMap))), 'All Ratings');
-    // 접속 방식은 미입고 BOM 항목도 목록에 나오므로 BOM까지 합쳐 후보를 만듦
-    sel(stockConnEl, uniq([...catRows.map(r => window.connType(r.matCode, r.desc)),
-        ...db.bom.filter(b => b.category === cat).map(b => window.connType(b.matCode, db.bomDesc[b.matCode]))]), 'All Conn. Types');
+    sel(docEl, uniq(rows.flatMap(r => r.docs)), 'All DOCs');
+    sel(pkgEl, uniq(rows.flatMap(r => r.pkgs)), 'All PKGs');
+    sel(stockItemEl, uniq(rows.map(itemOf)), 'All Items');
+    sel(stockMat1El, uniq(rows.map(r => r.mat1)), 'All');
+    sel(stockMat2El, uniq(rows.map(r => r.mat2)), 'All');
+    sel(stockRatingEl, uniq(rows.map(r => r.rating)), 'All Ratings');
+    sel(stockConnEl, uniq(rows.map(r => r.conn)), 'All Conn. Types');
     restore(docEl, savedDoc); restore(pkgEl, savedPkg); restore(stockItemEl, savedItem);
     restore(stockMat1El, savedMat1); restore(stockMat2El, savedMat2); restore(stockRatingEl, savedRating); restore(stockConnEl, savedConn);
     const refreshSize = () => sel(stockSizeEl, sizesFor(stockItemEl?.value || 'All'), 'All Sizes');
@@ -2743,34 +2720,6 @@ let _bomActiveTab = 'piping'; // 'piping' | 'fitting' | 'others'
 let currentPlPage = 1;
 let currentSrecPage = 1;
 
-// Valve BOM(Tag 기준) Description 목록 — Item/Rating 필터 옵션을 고정 목록 대신 실제 데이터에서 뽑기 위한 소스
-function _valveBomDescs() {
-    return db.bom.filter(b => b.category === 'Valve' && !b.matCode)
-        .map(b => (db.bomTagMap[b.key] || {}).fullDescription || '')
-        .filter(Boolean);
-}
-function getValveItems() {
-    return [...new Set(_valveBomDescs().map(d => window.extractItemFromDesc(d)).filter(v => v && v !== '-'))].sort();
-}
-// Category/Item/Size 필터 공통 헬퍼
-function getBomItemsForCat(cat) {
-    if (cat === 'Speciality') return db.specialityItems.slice();
-    const src = (cat === 'All' || cat === 'ALL') ? db.bom : db.bom.filter(b => b.category === cat);
-    const set = new Set(src.map(b => window.extractItemFromMatCode(b.matCode)).filter(v => v && v !== '-'));
-    if (cat === 'All' || cat === 'ALL' || cat === 'Valve') {
-        // Valve는 mat_code가 없어(Tag로만 매칭) MatCode 접두사로는 Item을 못 뽑음 — BOM Description에서 추출
-        getValveItems().forEach(i => set.add(i));
-        // BYPASS VALVE는 Description이 아니라 PKG NO(BYPS)로만 구분되는 Receiving 분류라 별도 유지
-        set.add('BYPASS VALVE');
-    }
-    return [...set].sort();
-}
-function getBomSizesForCatItem(cat, item) {
-    if (cat === 'Speciality') return [];
-    let src = (cat === 'All' || cat === 'ALL') ? db.bom : db.bom.filter(b => b.category === cat);
-    if (item !== 'All' && item !== 'ALL') src = src.filter(b => window.extractItemFromMatCode(b.matCode) === item);
-    return [...new Set(src.map(b => window.extractSizeFromMatCode(b.matCode)).filter(v => v && v !== '-'))].sort((a, b) => parseFloat(a) - parseFloat(b));
-}
 function getMasterItemsForCat(cat) {
     const src = cat === 'All' ? db.matCodeMaster : db.matCodeMaster.filter(m => (m.category || '') === cat);
     return [...new Set(src.map(m => window.extractItemFromMatCode(m.matCode)).filter(v => v && v !== '-'))].sort();
@@ -2857,7 +2806,7 @@ function initFilterOptions() {
 
         try {
             const data = (await _fetchTableParallel('support_receiving', 'pkg,package_no,system,iso_dwg_no,support_tag'))
-                .filter(r => r.system != null);
+                .filter(r => r.support_tag && r.support_tag !== 'BULK' && r.support_tag !== '-');   // 표와 같은 대상(system 빈 행 포함)
 
             window._srecAllRows = data;
 
@@ -2902,43 +2851,27 @@ function initFilterOptions() {
         pkgEl.innerHTML = '<option value="All">All PKGs</option>' + pkgs.map(p => `<option value="${p}">${p}</option>`).join('');
     };
 
-    // PL Filters (Pipe) — catEl이 없는 고정 카테고리 탭이라 getItems/getSizes를 해당 카테고리로 고정해서 넘김
-    // (그냥 getBomItemsForCat을 넘기면 내부적으로 cat='All'로 호출돼 전체 카테고리 Item이 섞여 나오는 버그가 있었음)
+    // Pipe/Fitting/Others/Speciality의 Item·Size 등은 화면을 그릴 때 _fillRecvOptions가 채움
     const plDoc = document.getElementById('plDocFilter'), plPkg = document.getElementById('plPkgFilter');
     if (plDoc && plPkg) {
         setDocPkg(plDoc, plPkg, recByCat.Pipe);
-        setupCatItemSize(null, document.getElementById('plItemFilter'), document.getElementById('plSizeFilter'),
-            () => getBomItemsForCat('Pipe'), (cat, item) => getBomSizesForCatItem('Pipe', item), 'All');
     }
 
     // Fitting Filters
     const fitDoc = document.getElementById('fitDocFilter'), fitPkg = document.getElementById('fitPkgFilter');
     if (fitDoc && fitPkg) {
         setDocPkg(fitDoc, fitPkg, recByCat.Fitting);
-        setupCatItemSize(null, document.getElementById('fitItemFilter'), document.getElementById('fitSizeFilter'),
-            () => getBomItemsForCat('Fitting'), (cat, item) => getBomSizesForCatItem('Fitting', item), 'All');
     }
 
     // Others Filters
     const othDoc = document.getElementById('othDocFilter'), othPkg = document.getElementById('othPkgFilter');
     if (othDoc && othPkg) {
         setDocPkg(othDoc, othPkg, recByCat.Others);
-        setupCatItemSize(null, document.getElementById('othItemFilter'), document.getElementById('othSizeFilter'),
-            () => getBomItemsForCat('Others'), (cat, item) => getBomSizesForCatItem('Others', item), 'All');
     }
 
     // Valve Filters
     const valDoc = document.getElementById('valDocFilter'), valPkg = document.getElementById('valPkgFilter');
     if (valDoc && valPkg) setDocPkg(valDoc, valPkg, recByCat.Valve);
-    const _tagItem = r => {
-        const ti = db.bomTagMap[(r.tag || '').toUpperCase()];
-        const effM = r.matCode || (ti ? ti.matCode : '');
-        const bd   = ti ? ti.fullDescription : '';
-        const mi   = window.extractItemFromMatCode(effM);
-        const raw  = (mi && mi !== '-') ? mi : window.extractItemFromDesc(bd || r.desc);
-        return (r.plNo || '').toUpperCase().includes('BYPS') ? 'BYPASS VALVE' : raw;
-    };
-
     // Item/Size는 Valve 자체 필드(valveType/size)에서 직접 뽑음 — MatCode 없이도 안정적으로 동작
     const valItemEl = document.getElementById('valItemFilter');
     if (valItemEl) {
@@ -2975,20 +2908,6 @@ function initFilterOptions() {
     // Speciality Filters
     const splDoc = document.getElementById('splDocFilter'), splPkg = document.getElementById('splPkgFilter');
     if (splDoc && splPkg) setDocPkg(splDoc, splPkg, recByCat.Speciality);
-    const splItemEl = document.getElementById('splItemFilter');
-    if (splItemEl) {
-        const items = [...new Set(recByCat.Speciality.map(_tagItem).filter(v => v && v !== '-'))].sort();
-        splItemEl.innerHTML = '<option value="All">All Items</option>'
-            + items.map(i => `<option value="${i.replace(/"/g,'&quot;')}">${i}</option>`).join('');
-    }
-    const splSizeEl = document.getElementById('splSizeFilter');
-    if (splSizeEl) {
-        const sizes = [...new Set(recByCat.Speciality.map(_specialitySize).filter(v => v && v !== '-'))]
-            .sort((a, b) => parseFloat(a) - parseFloat(b));
-        splSizeEl.innerHTML = '<option value="All">All Sizes</option>'
-            + sizes.map(s => `<option value="${s.replace(/"/g,'&quot;')}">${s}</option>`).join('');
-    }
-
     // Spare Filters — Valve/Speciality의 SPARE 합성 태그 예비 본체만 별도 집계
     const spareRows = db.receiving.filter(r => isReceivingActive(r.plNo) && isSpareBodyRow(r));
     const sprDoc = document.getElementById('sprDocFilter'), sprPkg = document.getElementById('sprPkgFilter');
@@ -3640,21 +3559,25 @@ async function _computeRecvCoreData(cfg) {
     const doc     = document.getElementById(cfg.docId)?.value    || 'All';
     const pkg     = document.getElementById(cfg.pkgId)?.value    || 'All';
     const cat     = document.getElementById(cfg.catId)?.value || 'All';
-    const itemF   = document.getElementById(cfg.itemId)?.value   || 'All';
-    const sizeF   = document.getElementById(cfg.sizeId)?.value   || 'All';
     const statusF = document.getElementById(cfg.statusId)?.value || 'All';
-    const mat1F   = splitMat ? (document.getElementById(cfg.mat1Id)?.value || 'All') : 'All';
-    const mat2F   = splitMat ? (document.getElementById(cfg.mat2Id)?.value || 'All') : 'All';
-    const ratingF = splitMat ? (document.getElementById(cfg.ratingId)?.value || 'All') : 'All';
-    const connF   = splitMat ? (document.getElementById(cfg.connId)?.value || 'All') : 'All';
 
     const masterMap = _buildMasterMap();
     let mat12Map = {};
     if (splitMat) {
         const agg = await loadMssItemAgg();
         agg.forEach(r => { mat12Map[r.matCode] = { mat1: r.mat1, mat2: r.mat2 }; });
-        refreshMat12RatingFilterOptions(cfg, agg, masterMap);
     }
+    // 필터 목록과 비교 모두 표에 표시되는 값(_buildRecvRowFields)을 씀 — 목록에 있으면 반드시 행이 있고, 행의 값은 목록에 있음
+    const fields = new Map(db.receiving
+        .filter(r => !isSpareBodyRow(r) && !isAccessoryRow(r) && (!Array.isArray(cfg.forcedCats) || cfg.forcedCats.includes(r.category)))
+        .map(r => [r, _buildRecvRowFields(r, { masterMap, mat12Map, splitMat })]));
+    _fillRecvOptions(cfg, [...fields.values()]);
+    const itemF   = document.getElementById(cfg.itemId)?.value   || 'All';
+    const sizeF   = document.getElementById(cfg.sizeId)?.value   || 'All';
+    const mat1F   = splitMat ? (document.getElementById(cfg.mat1Id)?.value || 'All') : 'All';
+    const mat2F   = splitMat ? (document.getElementById(cfg.mat2Id)?.value || 'All') : 'All';
+    const ratingF = splitMat ? (document.getElementById(cfg.ratingId)?.value || 'All') : 'All';
+    const connF   = splitMat ? (document.getElementById(cfg.connId)?.value || 'All') : 'All';
 
     const data = db.receiving.filter(r => {
         if (isSpareBodyRow(r) || isAccessoryRow(r)) return false; // Spare 예비 본체와 부속 자재는 각자의 탭에서 관리
@@ -3663,25 +3586,16 @@ async function _computeRecvCoreData(cfg) {
         const matchPkg     = pkg  === 'All' || r.plNo  === pkg;
         const matchForcedCat = !Array.isArray(cfg.forcedCats) || cfg.forcedCats.includes(r.category);
         const matchCat     = matchForcedCat && (cat === 'All' || r.category === cat);
-        const _tagInfo     = db.bomTagMap[(r.tag || '').toUpperCase()];
-        const effMat       = r.matCode || (_tagInfo ? _tagInfo.matCode : '');
-        const _bomDesc     = _tagInfo ? _tagInfo.fullDescription : '';
-        const _mcItem      = window.extractItemFromMatCode(effMat);
-        const _rawItem     = (_mcItem && _mcItem !== '-') ? _mcItem : window.extractItemFromDesc(_bomDesc || r.desc);
-        const itemFromMat  = (r.plNo || '').toUpperCase().includes('BYPS') ? 'BYPASS VALVE' : _rawItem;
-        const matchItemF   = itemF === 'All' || itemFromMat === itemF || (itemFromMat === '-' && window.extractItemFromDesc(r.desc) === itemF);
-        const _msz = window.extractSizeFromMatCode(effMat);
-        const matchSizeF = sizeF === 'All' || (r.category === 'Speciality' ? _specialitySize(r) === sizeF
-            : _msz && _msz !== '-' ? _msz === sizeF
-            : window.extractSizeFromLineNo(db.bomTagMap[(r.tag||'').toUpperCase()]?.lineNo) === sizeF);
+        const f            = fields.get(r);
+        const matchItemF   = itemF === 'All' || f?.item === itemF;
+        const matchSizeF   = sizeF === 'All' || f?.size === sizeF;
         const pkgSt        = (_plUpdatesCache[r.plNo] || {}).status || '';
         const pkgIssueDateF = (_plUpdatesCache[r.plNo] || {}).issue_date || '';
         const matchStatusF = statusF === 'All' || (statusF === 'Issued' ? !!pkgIssueDateF : pkgSt === statusF);
-        const m12          = splitMat ? getMat12WithFallback(effMat, masterMap, mat12Map) : {};
-        const matchMat1    = mat1F   === 'All' || (m12.mat1 || '-') === mat1F;
-        const matchMat2    = mat2F   === 'All' || (m12.mat2 || '-') === mat2F;
-        const matchRating  = ratingF === 'All' || getRatingForMatCode(effMat, masterMap) === ratingF;
-        const matchConn    = connF === 'All' || _recvConn(effMat, r.desc, _bomDesc) === connF;
+        const matchMat1    = mat1F   === 'All' || f?.mat1Val === mat1F;
+        const matchMat2    = mat2F   === 'All' || f?.mat2Val === mat2F;
+        const matchRating  = ratingF === 'All' || f?.rating === ratingF;
+        const matchConn    = connF   === 'All' || f?.conn === connF;
         return matchSearch && matchDoc && matchPkg && matchCat && matchItemF && matchSizeF && matchStatusF && matchMat1 && matchMat2 && matchRating && matchConn;
     }).sort((a, b) => {
         if (cfg.catOrder) {
@@ -3825,38 +3739,28 @@ function _writeRecvExcel(rows, sheetName, filename) {
     XLSX.writeFile(wb, filename);
 }
 
-// Mat 1/Mat 2/Rating 필터 옵션을 카테고리 범위 내에서 1회만 채움(선택값 유지를 위해 재채움 안 함)
-function refreshMat12RatingFilterOptions(cfg, agg, masterMap) {
-    const mat1El   = document.getElementById(cfg.mat1Id);
-    const mat2El   = document.getElementById(cfg.mat2Id);
-    const ratingEl = document.getElementById(cfg.ratingId);
-    const connEl   = document.getElementById(cfg.connId);
-    if (connEl && connEl.dataset.filled !== '1') {
-        const vals = _uniqSorted(db.receiving.filter(r => !cfg.forcedCats || cfg.forcedCats.includes(r.category)).map(r => {
-            const tag = db.bomTagMap[(r.tag || '').toUpperCase()];
-            return _recvConn(r.matCode || tag?.matCode, r.desc, tag?.fullDescription);
-        }));
-        connEl.innerHTML = '<option value="All">All Conn. Types</option>' + vals.map(v => `<option value="${v}">${v}</option>`).join('');
-        connEl.dataset.filled = '1';
-    }
-    if (!mat1El && !mat2El && !ratingEl) return;
-    const catRows = Array.isArray(cfg.forcedCats) ? agg.filter(r => cfg.forcedCats.includes(r.category)) : agg;
-
-    if (mat1El && mat1El.dataset.filled !== '1') {
-        const vals = [...new Set(catRows.map(r => r.mat1).filter(Boolean))].sort();
-        mat1El.innerHTML = '<option value="All">All Mat 1</option>' + vals.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
-        mat1El.dataset.filled = '1';
-    }
-    if (mat2El && mat2El.dataset.filled !== '1') {
-        const vals = [...new Set(catRows.map(r => r.mat2).filter(Boolean))].sort();
-        mat2El.innerHTML = '<option value="All">All Mat 2</option>' + vals.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
-        mat2El.dataset.filled = '1';
-    }
-    if (ratingEl && ratingEl.dataset.filled !== '1') {
-        const vals = [...new Set(catRows.map(r => getRatingForMatCode(r.matCode, masterMap)).filter(v => v && v !== '-'))].sort();
-        ratingEl.innerHTML = '<option value="All">All Ratings</option>' + vals.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
-        ratingEl.dataset.filled = '1';
-    }
+// 입고 탭 필터 목록 — 입고 행의 표시값으로 채우고 선택값은 유지. Size 목록은 선택한 Item 범위로 좁힘
+function _fillRecvOptions(cfg, rows) {
+    const fill = (id, values, allLabel, cmp) => {
+        const el = id && document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        const vals = [...new Set(values.filter(v => v && v !== '-'))].sort(cmp);
+        el.innerHTML = `<option value="All">${allLabel}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+        el.value = vals.includes(prev) ? prev : 'All';
+    };
+    const itemEl = document.getElementById(cfg.itemId);
+    const fillSize = () => {
+        const item = itemEl?.value || 'All';
+        fill(cfg.sizeId, rows.filter(f => item === 'All' || f.item === item).map(f => f.size), 'All Sizes', _bySize);
+    };
+    fill(cfg.itemId, rows.map(f => f.item), 'All Items');
+    fillSize();
+    if (itemEl) itemEl.onchange = fillSize;
+    fill(cfg.mat1Id, rows.map(f => f.mat1Val), 'All Mat 1');
+    fill(cfg.mat2Id, rows.map(f => f.mat2Val), 'All Mat 2');
+    fill(cfg.ratingId, rows.map(f => f.rating), 'All Ratings');
+    fill(cfg.connId, rows.map(f => f.conn), 'All Conn. Types');
 }
 
 // 현재 활성 receiving 섹션/탭 상태
@@ -4349,6 +4253,7 @@ window._srecGoPage = function(p) { currentSrecPage = p; renderSupportReceivingTa
 // BOM 수량(참고용)과 Received 수량을 함께 보여준다. Tag 매칭이 불가능한 항목이라 %는 계산하지 않는다.
 let _srecBulkExpanded = new Set(); // 펼친 자재 key
 let _srecBulkVisibleKeys = [];
+const _srecBulkAuto = new Set(); // 패키지 필터 때문에 자동으로 펼친 key
 let _srecBulkFilterSig = ''; // 패키지 관련 필터가 바뀔 때만 자동 펼침(사용자가 접은 상태를 다시 펼치지 않기 위함)
 let _srecBulkData = null; // { bom, rec } — 탭 진입 시 1회 조회, 필터는 이 캐시에서 클라이언트 처리
 async function renderSupportBulkTable() {
@@ -4470,7 +4375,10 @@ function paintSupportBulkTable() {
     };
     _srecBulkVisibleKeys = allKeys.filter(isExpandable);
     const filterSig = [fPkg, fPkgNo, fStatus, fIssued].join('|');
-    if (pkgFilterOn && filterSig !== _srecBulkFilterSig) _srecBulkVisibleKeys.forEach(k => _srecBulkExpanded.add(k));
+    if (pkgFilterOn && filterSig !== _srecBulkFilterSig) _srecBulkVisibleKeys.forEach(k => {
+        if (!_srecBulkExpanded.has(k)) { _srecBulkExpanded.add(k); _srecBulkAuto.add(k); }
+    });
+    if (!pkgFilterOn) { _srecBulkAuto.forEach(k => _srecBulkExpanded.delete(k)); _srecBulkAuto.clear(); }
     _srecBulkFilterSig = filterSig;
 
     const toggleBtn = document.getElementById('btnToggleSrecBulk');
