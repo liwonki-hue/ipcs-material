@@ -57,7 +57,8 @@ tag_qty = r'''select tag, sum(qty), string_agg(distinct pkg_no, ',') from receiv
     where category in ('Valve','Speciality') and tag ~ '^B[0-2]-[A-Z]+-[0-9]{5}$' and remark is %s distinct from 'Spare'
     group by tag having sum(qty)>1 order by tag'''
 check('Tag 자재 입고 2 EA 이상', tag_qty % '')
-check('Tag 자재 Spare 입고 2 EA 이상', tag_qty % 'not', warn=True)
+# B1·B2-SG-32007은 예비품 각 2 EA로 사용자 확인(2026-12-30)
+check('Tag 자재 Spare 입고 2 EA 이상(미확인)', (tag_qty % 'not').replace('group by', "and tag not in ('B1-SG-32007','B2-SG-32007') group by"), warn=True)
 
 print('[과거 정정 유지]')
 lo = [f'B1-MV-524{n}' for n in (51, 52, 53, 65, 66, 67, 68)] + [f'B2-MV-524{n}' for n in (54, 55, 56, 65, 66, 67, 68)] + [f'B2-MV-525{n}' for n in (61, 62, 63, 64)]

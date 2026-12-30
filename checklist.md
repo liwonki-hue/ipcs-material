@@ -233,8 +233,9 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [x] (12-28) PENDING DESIGN 서브탭(213건)
 - [x] (12-28) Speciality Check List 답 43건 반영
 - [x] (12-30) B0-FJ-36004·36005(8", 각 1 EA), B1·B2-ED-34001(4" x 3") 반영
-- [ ] B1-SP-26491 설계 확인
-- [ ] B1·B2-SG-32007 입고 2 EA — 사용자 통보 대기
+- [ ] B1-SP-26491 설계 확인 중
+- [x] (12-30) B1·B2-SG-32007 입고 각 2 EA 확인
+- [x] (12-30) Speciality 확인 목록 4·5·7·8·9번 확인 완료(Approval Y)
 - [x] (12-30) data_check에 Tag 자재 입고 2 EA 이상 검사 추가
 - [x] (12-28) Support 입고 Part No 재연결·선납 자재 DB 반영 (Shortage 6,414→1,572건)
 - [ ] Speciality Check List (261228) '3 Support' 시트 26건 답 (Snubber 10 Tag, Tag 상이 3, PL에 없음 7, C200 4, 공통 2)
