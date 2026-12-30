@@ -575,3 +575,4 @@
 - (사용자 지시 2026-12-30 'B안으로 복구') 직전 A안 반영을 백업으로 되돌리고 0562 명판 유래 11행만 삭제: B2-MV-26516~26518·31414·31415(CL1500), B2-MV-42407·42501~42505(CL600 F316). 명판 PL 순서의 마지막부터 임의 지정(600# 6, 900# 5). 0562 Valve 344(SPARE 0), Valve BOM 미입고 15(11 + 32194~32197).
 - (설계팀 확인, 사용자 지시 2026-12-30) 5/8" x 90mm Stud Bolt는 x100 사용. 부족은 A193-B8 SS304 52개뿐(B7 HDG는 x90 입고 276 ≥ BOM 240). material_substitution에 Approved 52(short X90, sub X100, approved_by Design Team) 등록. BOM·receiving 원본 불변. x90 SS304 부족 0, x100 SS304 여분 55→3. 취소는 Substitution 화면에서 Cancel.
 - (2026-12-30 최적화·finish) 문법·미사용 함수·디버그 출력 0, 전 화면 37개 열기·Excel 다운로드 확인(JS 오류 0), 시작 4.0초·DB 요청 18, data_check 실패 0. 전 필터 조합 점검(audit.py)은 오늘 앞서 통과했고 소요가 1시간 이상이라 재실행을 중단함. 성능상 추가 수정 없음.
+- (사용자 결정 2026-12-30) Material Status Valve의 'No ISO' 상태 표시·필터 항목 제거(재고 상태로 표시). bom.iso_check 값(N 226)은 DB에 유지. Speciality의 No ISO(12)는 변경 없음. app.js?v=20261230e.

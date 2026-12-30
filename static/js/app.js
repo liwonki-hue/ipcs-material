@@ -1606,7 +1606,7 @@ async function _loadValveSpecStockRows(cat) {
             item, itemLabel: cat === 'Valve' ? _valveItemLabel(item) : item,
             matl: b.mat1 || '-', mat2: b.mat2 || '-', size: size || '-', rating: rating || '-', conn: window.connType(null, desc),
             bom: parseFloat(b.qty) || 0, recv: recvByTag[b.tag] || [],
-            isoCheck: isoCheck[b.tag], noPl: !plTags.has(b.tag),
+            isoCheck: cat === 'Valve' && isoCheck[b.tag] === 'N' ? '' : isoCheck[b.tag], noPl: !plTags.has(b.tag),
             text: `${b.tag || ''} ${b.iso_dwg_no || ''} ${desc || ''}`.toUpperCase(),
         };
     });
