@@ -550,3 +550,5 @@
 - 백업 `scratch/speciality_20261230/`, 확인 목록(261229) 2_Speciality 1번 답 기입.
 - B2-ED-34001: 사용자 지시로 도면대로 4" x 3" — receiving(size, full_description) 8"→4" x 3", bom(full_description) 4"→4" x 3". 백업 `scratch/speciality_20261230/BACKUP_*_ed.csv`, 확인 목록 3번 답 기입.
 - B1-ED-34001: 사용자 지시로 4" x 3" — receiving 3"→4" x 3"(BOM은 이미 4" x 3"). 확인 목록 2번 답 기입.
+- 36005 수량 2의 원인: 2026-08-12 누락분 36004·36005를 `Raw File/Packing List.xlsx`(Detail PL)로 추가 등록할 때 36005가 2 EA로 적혀 있었고 그대로 반영(당시 Surplus +1로 기록 후 미처리). 해당 파일은 지금 없어 원문 재확인 불가.
+- 교차 확인: PGU-DE-0516 EJT-007의 8" x 350L Gasket 32(본체당 4)·Tie Rod 16(본체당 2) = 본체 8개 = 35001·35002·38026·38027·38039·38041·36004·36005 각 1. 8월의 10" 확정도 오류였음.
