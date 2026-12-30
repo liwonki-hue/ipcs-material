@@ -42,7 +42,7 @@ check('Support 패키지 목록과 입고 합계 불일치', '''
     select coalesce(a.p, b.p), a.q, b.q from
     (select package_no p, sum(qty) q from support_receiving group by 1) a
     full join (select package_no p, sum(qty) q from support_packing_list group by 1) b on a.p=b.p
-    where a.q is distinct from b.q''', limit=3, warn=True)   # 0373·0447은 상자 수 1, 선납 자재는 PL에 없음 — Shipping 표시만 다름
+    where a.q is distinct from b.q''', limit=3, warn=True)   # Shipping 화면 수량. 2026-12-30에 상세 합계로 맞춤
 check('Shipping 상태 없는 입고 PKG(receiving) — 화면은 입고로 계산', 'select distinct pkg_no from receiving r where not exists(select 1 from pl_updates p where p.pkg_no=r.pkg_no)', limit=3, warn=True)
 check('Shipping 상태 없는 입고 PKG(support) — 화면은 입고로 계산', 'select distinct package_no from support_receiving r where not exists(select 1 from pl_updates p where p.pkg_no=r.package_no)', limit=3, warn=True)
 check('Pipe 단위가 M이 아님', "select id,pkg_no,unit from receiving where category='Pipe' and unit is distinct from 'M'")
