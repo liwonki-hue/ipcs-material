@@ -557,3 +557,5 @@
 - B1-SP-34001: 사용자 지시로 입고 기록 MIXER 3"→8"(size, full_description). BOM(EDUCTOR 8")은 그대로. 백업 `scratch/speciality_20261230/BACKUP_receiving_sp34001.csv`.
 - B1-STR-29182: 사용자 확인 "1\"가 맞음" — receiving(size, full_description) 2"→1". BOM·B2 입고는 이미 1". 백업 `scratch/speciality_20261230/BACKUP_receiving_str29182.csv`, 확인 목록 5번 답 갱신.
 - Mixer/Eductor 구분(사용자 확인, 도면 CCP-XK00-P0ZEN-146109 STATIC MIXER 목록 참조): BOM B1·B2-SP-33001·34001 품명 EDUCTOR→STATIC MIXER(4행). Eductor는 B1·B2-ED-34001만. 앞서 "B1-SP-34001 EDUCTOR 8\"→MIXER 8\""은 BOM 품명 정정 뜻이었는데 입고 Size만 고쳤었다. 백업 `scratch/speciality_20261230/BACKUP_bom_mixer.csv`.
+- RO BOM은 도면 CCP-XK00-P0ZEN-146106 참조(사용자 지시). 4쪽 Tag 29 vs BOM 28: Size·Rating·접속 일치, B2-RO-32001은 By Vendor라 제외 유지. Line No 5건 정정(B1-RO-26001·26002 BA2→BA1, B2-RO-33001·33002 GB2→GB1, B2-RO-33003 FB2→FB1; 배관 BOM과도 일치). B0-RO-35001(014/015)·B2-RO-30001(501/502)은 ISO 번호가 BOM과 같아 유지. 입고 Rating 차이: 46001·46002 CL600(도면 150#), B1·B2-RO-29002 CL150(도면 300#) — 실물 명판 확인 권고. 백업 `scratch/speciality_20261230/BACKUP_bom_ro_line.csv`.
+- 도면 146109 그림 확인: SP-33001·34001 = LINE MIXER, ED-34001 = EDUCTOR 4"x3" — 품명 정정 4건 맞음.
