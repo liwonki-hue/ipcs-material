@@ -541,3 +541,9 @@
 - 잠재 버그 수정: 조회 실패가 0건·일부 목록으로 보이던 것, 늦게 온 이전 응답 덮어쓰기(BOM Spool/Support, Support 입고), 필터 변경 후 페이지 이동 시 빈 표, 툴팁이 인치 기호에서 잘림.
 - `gunicorn.conf.py` 추가(worker 1, thread 4): Render 실제 시작 명령이 `gunicorn app:app`이라 render.yaml 옵션은 적용되지 않았음. 장애 로그 근거는 없는 예방 조치.
 - 사용자가 느낀 불안정의 원인이 위 로딩 중 버그인지는 확인되지 않음(증상 설명을 받으면 재확인). Render 무료 플랜의 15분 유휴 후 첫 접속 지연은 그대로.
+
+## 2026-12-30 B0-FJ-36004·36005 Size 정정
+- 사용자 확인: 실물은 8" (도면 C03과 일치). 8월의 10" 확정을 대체.
+- receiving(size, full_description) 2행, bom(full_description) 2행을 10"→8"로 수정. 길이 350L은 그대로(확인 안 함).
+- `Raw File/Speciality.xlsx` 원본에는 10"가 남아 있을 수 있음 — Speciality BOM을 다시 적재하면 8"를 다시 반영할 것.
+- 백업 `scratch/speciality_20261230/`, 확인 목록(261229) 2_Speciality 1번 답 기입.
