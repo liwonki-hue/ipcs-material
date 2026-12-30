@@ -2872,10 +2872,10 @@ function initFilterOptions() {
     // Valve Filters
     const valDoc = document.getElementById('valDocFilter'), valPkg = document.getElementById('valPkgFilter');
     if (valDoc && valPkg) setDocPkg(valDoc, valPkg, recByCat.Valve);
-    // Item/Size는 Valve 자체 필드(valveType/size)에서 직접 뽑음 — MatCode 없이도 안정적으로 동작
+    // Item은 BOM 탭과 같은 표기, Size는 Valve 자체 필드(size) 사용
     const valItemEl = document.getElementById('valItemFilter');
     if (valItemEl) {
-        const items = [...new Set(recByCat.Valve.map(r => window.extractItemFromDesc(r.valveType)).filter(v => v && v !== '-'))].sort();
+        const items = [...new Set(recByCat.Valve.filter(VALVE_CFG.rowFilter).map(_valveRecvItem).filter(v => v && v !== '-'))].sort();
         valItemEl.innerHTML = '<option value="All">All Items</option>'
             + items.map(i => `<option value="${i.replace(/"/g,'&quot;')}">${i}</option>`).join('');
     }
@@ -3883,18 +3883,21 @@ function _renderValveSpareCore(cfg) {
     const rows = data.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(r => {
         const item = r.item || window.extractItemFromDesc(r.valveType);
         const st = _recvStatusInfo(r.plNo);
+        const tag = `<td style="text-align:center;">${cfg.tagCell(r)}</td>`;
+        const desc = `<td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${(r.desc || '').replace(/"/g, '&quot;')}">${r.desc || '-'}</td>`;
+        const pkg = `<td style="text-align:center;white-space:nowrap;">${r.docNo}</td>
+            <td style="text-align:center;white-space:nowrap;">${r.plNo}</td>`;
         return `<tr${st.onSite ? '' : ' style="color:#999;"'}>
-            <td style="text-align:center;white-space:nowrap;">${r.docNo}</td>
-            <td style="text-align:center;white-space:nowrap;">${r.plNo}</td>
-            <td style="text-align:center;">${cfg.tagCell(r)}</td>
+            ${cfg.bomLayout ? tag + pkg : pkg + tag}
             ${cfg.hideOpType ? '' : `<td style="text-align:center;white-space:nowrap;">${r.opType}</td>`}
             <td style="text-align:center;font-weight:600;white-space:nowrap;">${item}</td>
-            <td style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${(r.desc || '').replace(/"/g, '&quot;')}">${r.desc || '-'}</td>
+            ${cfg.bomLayout ? '' : desc}
             <td style="text-align:center;">${r.mat1}</td>
             <td style="text-align:center;">${r.mat2}</td>
             <td style="text-align:center;font-weight:600;">${r.size}</td>
             <td style="text-align:center;">${r.rating}</td>
             <td style="text-align:center;">${window.connType(r.matCode, r.desc)}</td>
+            ${cfg.bomLayout ? desc : ''}
             <td style="white-space:nowrap;text-align:center;">${r.unit || 'EA'}</td>
             <td style="white-space:nowrap;text-align:center;">${Math.round(r.qty).toLocaleString()}</td>
             ${_recvStatusCells(st)}
@@ -3905,11 +3908,23 @@ function _renderValveSpareCore(cfg) {
     renderPagination(cfg.paginationId, page, Math.max(1, Math.ceil(data.length / PAGE_SIZE)), cfg.goPageFn);
 }
 
+// Receiving Valve의 Item은 BOM 탭과 같은 표기(Tag로 BOM 참조). BOM에 없는 Tag는 같은 규칙을 입고 자료에 적용
+function _valveRecvItem(r) {
+    const bom = db.bomTagMap[(r.tag || '').toUpperCase()];
+    if (bom) return _bomItemLabel({ category: 'Valve', tag: r.tag }, bom.fullDescription);
+    const op = (r.tag || '').match(VALVE_OP_TAG_RE) || (r.plNo || '').match(VALVE_OP_TAG_RE);
+    if (op) return op[1].toUpperCase();
+    const family = `${r.valveType} ${r.desc}`.toUpperCase().match(/\b(GATE|GLOBE|BALL|CHECK|BUTTERFLY)\b/);
+    return family ? family[1] : '-';
+}
+
 // Valve/Spare 화면 렌더러·Export가 공유하는 설정 (필터 id 접두사, 행 predicate, TAG 컬럼 표시)
 const VALVE_CFG = {
     tableId: 'valTable', idPrefix: 'val', countId: 'valCountLabel',
     rowFilter: r => r.category === 'Valve' && !isSpareBodyRow(r) && !isAccessoryRow(r), // Spare 본체/부속 자재는 각자의 탭에서 관리
     includeTagInSearch: true,
+    bomLayout: true,   // BOM Valve 탭과 같은 열 순서(Tag 맨 앞, Description은 Conn. Type 뒤)
+    mapRow: r => ({ ...r, item: _valveRecvItem(r), desc: (r.desc || '').replace(/\s*\bVALVE\b/gi, '') }),
     tagCell: r => (r.tag && r.tag !== '-' ? r.tag : '-'),
     getPage: () => currentValPage,
     paginationId: 'valPagination', goPageFn: '_valGoPage'
@@ -4687,7 +4702,7 @@ function attachEventListeners() {
     function _buildValveSpareExportRows(cfg) {
         return _filterValveSpareRows(cfg).map(r => {
             const st = _recvStatusInfo(r.plNo);
-            return {
+            const row = {
                 'PKG':     r.docNo || '-',
                 'PKG NO':  r.plNo  || '-',
                 'TAG NO':  cfg.tagCell(r),
@@ -4705,6 +4720,10 @@ function attachEventListeners() {
                 'Date':    st.date,
                 'Remark':  r.remark || '-',
             };
+            if (!cfg.bomLayout) return row;
+            // BOM Valve 탭과 같은 열 순서
+            const order = ['TAG NO', 'PKG', 'PKG NO', 'Operation Type', 'Item', 'Mat 1', 'Mat 2', 'Size', 'Rating', 'Conn. Type', 'Description', 'Unit', 'Qty', 'Status', 'Date', 'Remark'];
+            return Object.fromEntries(order.map(k => [k, row[k]]));
         });
     }
 
@@ -4720,7 +4739,7 @@ function attachEventListeners() {
     const btnExportVal = document.getElementById('btnExportVal');
     if (btnExportVal) {
         btnExportVal.addEventListener('click', () => {
-            _exportTagRecvRows(_buildValveSpareExportRows(VALVE_CFG), 'Valve', 'Valve_Receiving');
+            _exportTagRecvRows(_buildValveSpareExportRows(VALVE_CFG), 'Valve', 'Valve_Receiving', [18, 12, 30, 14, 16, 8, 12, 8, 9, 10, 46, 6, 6, 10, 12, 16]);
         });
     }
 
