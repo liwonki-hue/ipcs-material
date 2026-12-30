@@ -52,6 +52,12 @@ check('MatCode 마스터에 없음(입고)', "select distinct mat_code from rece
 check('MatCode 마스터에 없음(BOM)', "select distinct mat_code from bom where coalesce(mat_code,'') not in ('','None') and upper(trim(mat_code)) not in (select upper(trim(mat_code)) from matcode_master) and mat_code<>'Insulation Kit'")
 check('Valve/Speciality에 MatCode 있음', "select tag,mat_code from bom where (category like 'Valve%' or category='Speciality') and coalesce(mat_code,'')<>''")
 check('Valve/Speciality BOM Tag 중복', "select tag,count(*) from bom where category in ('Valve','Speciality','Valve By Vendor') group by 1 having count(*)>1")
+# Tag 자재는 Tag당 1 EA가 원칙. 2 EA 이상이면 Packing List를 확인한다(B0-FJ-36005 사례). Spare 표시분은 예비품일 수 있어 표시만
+tag_qty = r'''select tag, sum(qty), string_agg(distinct pkg_no, ',') from receiving
+    where category in ('Valve','Speciality') and tag ~ '^B[0-2]-[A-Z]+-[0-9]{5}$' and remark is %s distinct from 'Spare'
+    group by tag having sum(qty)>1 order by tag'''
+check('Tag 자재 입고 2 EA 이상', tag_qty % '')
+check('Tag 자재 Spare 입고 2 EA 이상', tag_qty % 'not', warn=True)
 
 print('[과거 정정 유지]')
 lo = [f'B1-MV-524{n}' for n in (51, 52, 53, 65, 66, 67, 68)] + [f'B2-MV-524{n}' for n in (54, 55, 56, 65, 66, 67, 68)] + [f'B2-MV-525{n}' for n in (61, 62, 63, 64)]
