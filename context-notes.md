@@ -561,3 +561,4 @@
 - 도면 146109 그림 확인: SP-33001·34001 = LINE MIXER, ED-34001 = EDUCTOR 4"x3" — 품명 정정 4건 맞음.
 - B1·B2-RO-29002: 사용자 플랜지 확인 300# — receiving rating·full_description CL150→CL300(2행). 백업 `scratch/speciality_20261230/BACKUP_receiving_ro29002.csv`, 확인 목록 8번 갱신. RO 남은 확인은 B0-RO-46001·46002(CL600 vs 150#).
 - B0-RO-46001·46002: 사용자 확인 — Packing List에는 46001·46002가 없고 48001·48002가 있음. 48001·48002는 BOM·입고·도면 146106에 없음. 0504 부속 입고(ACC)는 600# DN50 4세트(30001·31001 1·2호기)와 150# S/80 DN50 2세트(ACC-077~084)라, 46001·46002의 Flange는 150#로 보임(추정). DB는 변경하지 않고 사용자 답 대기.
+- B0-RO-46001·46002: 사용자 승인 — receiving rating·full_description CL600→CL150, remark `PL Tag Error: B0-RO-48001/48002`. Tag는 유지. 백업 `scratch/speciality_20261230/BACKUP_receiving_ro46001.csv`, 확인 목록 7번 갱신. RO Rating·Tag 확인 항목 모두 종결.
