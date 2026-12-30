@@ -71,6 +71,7 @@ check('임시자재 표시 불일치(Steam Blowing인데 Temporary 아님)', "se
 check('PL 0523 Rev.4 (19패키지 10,782 EA)', "select count(distinct package_no), sum(qty) from support_receiving where package_no like 'PGU-DE-0523%' having count(distinct package_no)<>19 or sum(qty)<>10782")
 check('Valve 설계 Keep 반영(Pending Design 0건)', "select tag from bom where category='Valve Pending Design'")
 check('삭제 확정 Valve 35161·35162', "select tag from bom where tag in ('B0-MV-35161','B0-MV-35162')")
+check('0562 본체 Retag B0-36432~35 → B1·B2', "select tag from receiving where tag ~ '^B0-MV-3643[2-5]$' union all select tag from receiving where category='Valve' and tag ~ '^B[12]-MV-3643[2-5]$' group by tag having count(*)>1")
 
 print(f'\n실패 {fails}건')
 sys.exit(1 if fails else 0)
