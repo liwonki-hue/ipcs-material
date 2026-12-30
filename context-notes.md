@@ -544,7 +544,8 @@
 
 ## 2026-12-30 B0-FJ-36004·36005 Size 정정
 - 사용자 확인: 실물은 8" (도면 C03과 일치). 8월의 10" 확정을 대체.
-- receiving(size, full_description) 2행, bom(full_description) 2행을 10"→8"로 수정. 길이 350L은 그대로(확인 안 함).
+- receiving(size, full_description) 2행, bom(full_description) 2행을 10"→8"로 수정.
+- 사용자 지시: 입고 수량은 각 1 EA — B0-FJ-36005 receiving.qty 2→1(초과 1 EA는 Spare로 옮기지 않고 수량만 정정). 길이 350L은 그대로(확인 안 함).
 - `Raw File/Speciality.xlsx` 원본에는 10"가 남아 있을 수 있음 — Speciality BOM을 다시 적재하면 8"를 다시 반영할 것.
 - 백업 `scratch/speciality_20261230/`, 확인 목록(261229) 2_Speciality 1번 답 기입.
 - B2-ED-34001: 사용자 지시로 도면대로 4" x 3" — receiving(size, full_description) 8"→4" x 3", bom(full_description) 4"→4" x 3". 백업 `scratch/speciality_20261230/BACKUP_*_ed.csv`, 확인 목록 3번 답 기입.
