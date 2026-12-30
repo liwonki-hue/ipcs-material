@@ -546,7 +546,7 @@
 - 사용자 확인: 실물은 8" (도면 C03과 일치). 8월의 10" 확정을 대체.
 - receiving(size, full_description) 2행, bom(full_description) 2행을 10"→8"로 수정.
 - 사용자 지시: 입고 수량은 각 1 EA — B0-FJ-36005 receiving.qty 2→1(초과 1 EA는 Spare로 옮기지 않고 수량만 정정). 길이 350L은 그대로(확인 안 함).
-- `Raw File/Speciality.xlsx` 원본에는 10"가 남아 있을 수 있음 — Speciality BOM을 다시 적재하면 8"를 다시 반영할 것.
+- 12-30 확인: `Raw File/Speciality.xlsx`의 36004·36005 Size는 이미 8"(파일은 맞고 DB 설명만 10"였음). ED-34001은 파일에 B1 3, B2 4로 한쪽 구경만 있으나 설명은 DB 값을 승계하므로 재적재해도 4" x 3" 유지.
 - 백업 `scratch/speciality_20261230/`, 확인 목록(261229) 2_Speciality 1번 답 기입.
 - B2-ED-34001: 사용자 지시로 도면대로 4" x 3" — receiving(size, full_description) 8"→4" x 3", bom(full_description) 4"→4" x 3". 백업 `scratch/speciality_20261230/BACKUP_*_ed.csv`, 확인 목록 3번 답 기입.
 - B1-ED-34001: 사용자 지시로 4" x 3" — receiving 3"→4" x 3"(BOM은 이미 4" x 3"). 확인 목록 2번 답 기입.

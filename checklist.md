@@ -232,7 +232,10 @@ Plan: Raw File Detail PL·구매팀 PDF(9차/6차 예정 제외)를 receiving과
 - [ ] Pending Design 213건(입고 211) 설계 회신 후 BOM 추가 또는 제외
 - [x] (12-28) PENDING DESIGN 서브탭(213건)
 - [x] (12-28) Speciality Check List 답 43건 반영
-- [ ] 남은 4건: B0-FJ-36004·36005, B2-ED-34001 실물 Size / B1-SP-26491 설계 확인
+- [x] (12-30) B0-FJ-36004·36005(8", 각 1 EA), B1·B2-ED-34001(4" x 3") 반영
+- [ ] B1-SP-26491 설계 확인
+- [ ] B1·B2-SG-32007 입고 2 EA — 사용자 통보 대기
+- [x] (12-30) data_check에 Tag 자재 입고 2 EA 이상 검사 추가
 - [x] (12-28) Support 입고 Part No 재연결·선납 자재 DB 반영 (Shortage 6,414→1,572건)
 - [ ] Speciality Check List (261228) '3 Support' 시트 26건 답 (Snubber 10 Tag, Tag 상이 3, PL에 없음 7, C200 4, 공통 2)
 - [x] (12-28) Bulk 절단 형강 1,521행 Shortage 제외 (remark='Cut from Bulk')
