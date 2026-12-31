@@ -578,3 +578,4 @@
 - (사용자 결정 2026-12-30) Material Status Valve의 'No ISO' 상태 표시·필터 항목 제거(재고 상태로 표시). bom.iso_check 값(N 226)은 DB에 유지. Speciality의 No ISO(12)는 변경 없음. app.js?v=20261230e.
 - (사용자 지시 2026-12-31) 사이드바: BOM은 Overview 아래, Substitution·Data Health는 Report로 이동(Data Health 맨 아래), 간격 축소. BOM ISO 필터에 '(No ISO Drawing)' 추가. BOM의 (TEMP) ISO 4건(FG-118~121)은 3번 시트이며 Data Health 대조에서만 일치 처리(docs/sql/20261231_temp_iso_match.sql, 운영 DB 적용). Installed/Ongoing 수량에는 연결하지 않기로 결정.
 - (2026-12-31 finish) 문법 확인, 사이드바 22개 화면 열기(JS 오류 0), data_check 실패 0.
+- (2026-12-31 finish 2) 사용자 지적(간격이 너무 좁음)으로 사이드바 메뉴를 창 높이에 맞춰 균등 분배(30~40px). 1920x940에서 22개 메뉴 스크롤 없음 확인, data_check 실패 0.
