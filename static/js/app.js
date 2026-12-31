@@ -3019,6 +3019,7 @@ function _bomViewRow(b, masterMap) {
     }
     return {
         ...b, desc, item, size,
+        isoKey: b.iso_dwg_no && b.iso_dwg_no !== '-' ? b.iso_dwg_no : '(No ISO Drawing)',  // ISO 없는 행도 필터에서 고를 수 있게
         rating: getRatingForMatCode(b.mat_code, masterMap, b.full_description),
         conn: window.connType(b.mat_code, b.full_description),
         text: [b.iso_dwg_no, b.mat_code, b.category, b.full_description, b.tag].join('\n').toLowerCase(),
@@ -3040,7 +3041,7 @@ function getBomRows(cat) {
 
 const BOM_FILTERS = [
     ['bomSystemFilter', 'system', 'All Systems'],
-    ['bomIsoFilter', 'iso_dwg_no', 'All ISO'],
+    ['bomIsoFilter', 'isoKey', 'All ISO'],
     ['bomLineFilter', 'line_no', 'All Lines'],
     ['bomItemFilter', 'item', 'All Items'],
     ['bomSizeFilter', 'size', 'All Sizes', _bySize],
