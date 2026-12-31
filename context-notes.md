@@ -579,3 +579,6 @@
 - (사용자 지시 2026-12-31) 사이드바: BOM은 Overview 아래, Substitution·Data Health는 Report로 이동(Data Health 맨 아래), 간격 축소. BOM ISO 필터에 '(No ISO Drawing)' 추가. BOM의 (TEMP) ISO 4건(FG-118~121)은 3번 시트이며 Data Health 대조에서만 일치 처리(docs/sql/20261231_temp_iso_match.sql, 운영 DB 적용). Installed/Ongoing 수량에는 연결하지 않기로 결정.
 - (2026-12-31 finish) 문법 확인, 사이드바 22개 화면 열기(JS 오류 0), data_check 실패 0.
 - (2026-12-31 finish 2) 사용자 지적(간격이 너무 좁음)으로 사이드바 메뉴를 창 높이에 맞춰 균등 분배(30~40px). 1920x940에서 22개 메뉴 스크롤 없음 확인, data_check 실패 0.
+- (사용자 지시 2026-12-31) Valve·Spare Receiving에서 Operation Type 열·필터·Excel 열 삭제(DB 값은 유지).
+- (사용자 설명 2026-12-31) ISO 없는 Valve는 기기(FE·Tank 등) 직결, HRSG 설치 등으로 ISO Drawing 자체가 없는 것이 정상. ISO를 채우지 않는다. DB 변경 없음.
+- (2026-12-31 finish 3) 22개 화면 열기 JS 오류 0, Valve·Spare Excel 열 확인, data_check 실패 0.
