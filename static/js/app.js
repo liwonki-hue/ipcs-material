@@ -75,7 +75,6 @@ function _mapReceivingRow(r) {
         unit:     r.unit || 'EA',
         qty:      parseFloat(r.qty) || 0,
         purpose:  r.purpose || '',
-        opType:   r.op_type || '-',
         valveType: r.valve_type || '-',
         mat1:     r.mat1 || '-',
         mat2:     r.mat2 || '-',
@@ -2886,12 +2885,6 @@ function initFilterOptions() {
         valSizeEl.innerHTML = '<option value="All">All Sizes</option>'
             + sizes.map(s => `<option value="${s.replace(/"/g,'&quot;')}">${s}</option>`).join('');
     }
-    const valOpTypeEl = document.getElementById('valOpTypeFilter');
-    if (valOpTypeEl) {
-        const opTypes = [...new Set(recByCat.Valve.map(r => r.opType).filter(v => v && v !== '-'))].sort();
-        valOpTypeEl.innerHTML = '<option value="All">All Op. Types</option>'
-            + opTypes.map(o => `<option value="${o.replace(/"/g,'&quot;')}">${o}</option>`).join('');
-    }
     const valMat1El = document.getElementById('valMat1Filter');
     if (valMat1El) {
         const mat1s = [...new Set(recByCat.Valve.map(r => r.mat1).filter(v => v && v !== '-'))].sort();
@@ -2924,12 +2917,6 @@ function initFilterOptions() {
             .sort((a, b) => parseFloat(a) - parseFloat(b));
         sprSizeEl.innerHTML = '<option value="All">All Sizes</option>'
             + sizes.map(s => `<option value="${s.replace(/"/g,'&quot;')}">${s}</option>`).join('');
-    }
-    const sprOpTypeEl = document.getElementById('sprOpTypeFilter');
-    if (sprOpTypeEl) {
-        const opTypes = [...new Set(spareRows.map(r => r.opType).filter(v => v && v !== '-'))].sort();
-        sprOpTypeEl.innerHTML = '<option value="All">All Op. Types</option>'
-            + opTypes.map(o => `<option value="${o.replace(/"/g,'&quot;')}">${o}</option>`).join('');
     }
     const sprMat1El = document.getElementById('sprMat1Filter');
     if (sprMat1El) {
@@ -3821,7 +3808,7 @@ function renderBulkOthersTable() {
 }
 
 // Valve Receiving — MatCode가 없는 카테고리라 공용 _renderRecvCore(MatCode 기준) 대신
-// Tag/Operation Type/Valve Type/Mat1/Mat2/Size/Rating 자체 필드를 직접 사용하는 전용 렌더러.
+// Tag/Valve Type/Mat1/Mat2/Size/Rating 자체 필드를 직접 사용하는 전용 렌더러.
 // Valve/Spare Receiving 공용 필터+정렬 — 화면 렌더러(_renderValveSpareCore)와 Export(_buildValveSpareExportRows)가
 // 동일한 조건을 재사용해 "화면엔 필터 걸었는데 Export는 전체가 나오는" 불일치를 원천 차단
 function _filterValveSpareRows(cfg) {
@@ -3829,7 +3816,6 @@ function _filterValveSpareRows(cfg) {
     const search   = (document.getElementById(`${p}ItemSearch`)?.value || '').trim().toUpperCase();
     const doc      = document.getElementById(`${p}DocFilter`)?.value    || 'All';
     const pkg      = document.getElementById(`${p}PkgFilter`)?.value    || 'All';
-    const opTypeF  = document.getElementById(`${p}OpTypeFilter`)?.value || 'All';
     const itemF    = document.getElementById(`${p}ItemFilter`)?.value   || 'All';
     const mat1F    = document.getElementById(`${p}Mat1Filter`)?.value   || 'All';
     const mat2F    = document.getElementById(`${p}Mat2Filter`)?.value   || 'All';
@@ -3851,7 +3837,6 @@ function _filterValveSpareRows(cfg) {
             || (r.remark || '').toUpperCase().includes(search);
         const matchDoc    = doc === 'All' || r.docNo === doc;
         const matchPkg    = pkg === 'All' || r.plNo  === pkg;
-        const matchOpType = opTypeF === 'All' || r.opType === opTypeF;
         const matchItemF  = itemF === 'All' || item === itemF;
         const matchMat1F  = mat1F === 'All' || r.mat1 === mat1F;
         const matchMat2F  = mat2F === 'All' || r.mat2 === mat2F;
@@ -3862,7 +3847,7 @@ function _filterValveSpareRows(cfg) {
         const pkgSt       = (_plUpdatesCache[r.plNo] || {}).status || '';
         const pkgIssueDateF = (_plUpdatesCache[r.plNo] || {}).issue_date || '';
         const matchStatusF = statusF === 'All' || (statusF === 'Issued' ? !!pkgIssueDateF : pkgSt === statusF);
-        return matchSearch && matchDoc && matchPkg && matchOpType && matchItemF && matchMat1F && matchMat2F && matchSizeF && matchRatingF && matchConnF && matchParentF && matchStatusF;
+        return matchSearch && matchDoc && matchPkg && matchItemF && matchMat1F && matchMat2F && matchSizeF && matchRatingF && matchConnF && matchParentF && matchStatusF;
     }).sort((a, b) => a.docNo.localeCompare(b.docNo) || a.plNo.localeCompare(b.plNo));
 }
 
@@ -3890,7 +3875,6 @@ function _renderValveSpareCore(cfg) {
             <td style="text-align:center;white-space:nowrap;">${r.plNo}</td>`;
         return `<tr${st.onSite ? '' : ' style="color:#999;"'}>
             ${cfg.bomLayout ? tag + pkg : pkg + tag}
-            ${cfg.hideOpType ? '' : `<td style="text-align:center;white-space:nowrap;">${r.opType}</td>`}
             <td style="text-align:center;font-weight:600;white-space:nowrap;">${item}</td>
             ${cfg.bomLayout ? '' : desc}
             <td style="text-align:center;">${r.mat1}</td>
@@ -3959,7 +3943,6 @@ const ACCESSORY_CFG = {
     tableId: 'accTable', idPrefix: 'acc',
     rowFilter: r => isAccessoryRow(r) && r.category === _accCategory(), mapRow: toAccessoryRow,
     includeTagInSearch: true,
-    hideOpType: true,
     tagCell: r => `<span title="${r.tag}">${r.tag}</span>`,
     getPage: () => currentAccPage,
     paginationId: 'accPagination', goPageFn: '_accGoPage'
@@ -4699,7 +4682,7 @@ function attachEventListeners() {
     });
 
     // Valve/Spare Export 공용 — 화면 렌더러와 동일한 _filterValveSpareRows로 필터 상태를 그대로 반영
-    // (MatCode가 없는 카테고리라 Operation Type/Valve Type/Mat1/Mat2 등 자체 필드를 직접 사용)
+    // (MatCode가 없는 카테고리라 Valve Type/Mat1/Mat2 등 자체 필드를 직접 사용)
     function _buildValveSpareExportRows(cfg) {
         return _filterValveSpareRows(cfg).map(r => {
             const st = _recvStatusInfo(r.plNo);
@@ -4707,7 +4690,6 @@ function attachEventListeners() {
                 'PKG':     r.docNo || '-',
                 'PKG NO':  r.plNo  || '-',
                 'TAG NO':  cfg.tagCell(r),
-                'Operation Type': r.opType || '-',
                 'Item':    r.item || window.extractItemFromDesc(r.valveType),
                 'Description': r.desc || '-',
                 'Mat 1':   r.mat1 || '-',
@@ -4723,12 +4705,12 @@ function attachEventListeners() {
             };
             if (!cfg.bomLayout) return row;
             // BOM Valve 탭과 같은 열 순서
-            const order = ['TAG NO', 'PKG', 'PKG NO', 'Operation Type', 'Item', 'Mat 1', 'Mat 2', 'Size', 'Rating', 'Conn. Type', 'Description', 'Unit', 'Qty', 'Status', 'Date', 'Remark'];
+            const order = ['TAG NO', 'PKG', 'PKG NO', 'Item', 'Mat 1', 'Mat 2', 'Size', 'Rating', 'Conn. Type', 'Description', 'Unit', 'Qty', 'Status', 'Date', 'Remark'];
             return Object.fromEntries(order.map(k => [k, row[k]]));
         });
     }
 
-    function _exportTagRecvRows(rows, sheetName, filenamePrefix, widths = [10, 18, 12, 22, 14, 30, 10, 10, 8, 8, 11, 8, 10, 14, 12]) {
+    function _exportTagRecvRows(rows, sheetName, filenamePrefix, widths = [10, 18, 12, 14, 30, 10, 10, 8, 8, 11, 8, 10, 14, 12]) {
         const ws = XLSX.utils.json_to_sheet(rows);
         ws['!cols'] = widths.map(w => ({ wch: w }));
         const wb = XLSX.utils.book_new();
@@ -4740,7 +4722,7 @@ function attachEventListeners() {
     const btnExportVal = document.getElementById('btnExportVal');
     if (btnExportVal) {
         btnExportVal.addEventListener('click', () => {
-            _exportTagRecvRows(_buildValveSpareExportRows(VALVE_CFG), 'Valve', 'Valve_Receiving', [18, 12, 30, 14, 16, 8, 12, 8, 9, 10, 46, 6, 6, 10, 12, 16]);
+            _exportTagRecvRows(_buildValveSpareExportRows(VALVE_CFG), 'Valve', 'Valve_Receiving', [18, 12, 30, 16, 8, 12, 8, 9, 10, 46, 6, 6, 10, 12, 16]);
         });
     }
 
@@ -4754,8 +4736,8 @@ function attachEventListeners() {
     const btnExportAcc = document.getElementById('btnExportAcc');
     if (btnExportAcc) {
         btnExportAcc.addEventListener('click', () => {
-            // 화면 컬럼과 맞춤: TAG NO → Parent Tag, Operation Type 제외
-            const rows = _buildValveSpareExportRows({ ...ACCESSORY_CFG, tagCell: r => r.tag }).map(({ 'TAG NO': tag, 'Operation Type': _op, PKG, 'PKG NO': pkgNo, ...rest }) =>
+            // 화면 컬럼과 맞춤: TAG NO → Parent Tag
+            const rows = _buildValveSpareExportRows({ ...ACCESSORY_CFG, tagCell: r => r.tag }).map(({ 'TAG NO': tag, PKG, 'PKG NO': pkgNo, ...rest }) =>
                 ({ PKG, 'PKG NO': pkgNo, 'Parent Tag': tag, ...rest }));
             _exportTagRecvRows(rows, 'Accessory', `${_accCategory()}_Accessory_Receiving`,
                 [14, 28, 22, 22, 60, 10, 22, 20, 12, 11, 7, 7, 12, 12]);

@@ -1022,10 +1022,6 @@
                                         <select id="valPkgFilter" class="form-control" style="width:100%;"><option value="All">All PKGs</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
-                                        <label>Operation Type</label>
-                                        <select id="valOpTypeFilter" class="form-control" style="width:100%;"><option value="All">All Op. Types</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
                                         <label>Item</label>
                                         <select id="valItemFilter" class="form-control" style="width:100%;"><option value="All">All Items</option></select>
                                     </div>
@@ -1069,13 +1065,12 @@
                             <div class="table-responsive">
                                 <table class="data-table" id="valTable" style="table-layout:fixed;width:100%;">
                                     <colgroup>
-                                        <col style="width:8%;"><col style="width:8%;"><col style="width:13%;"><col style="width:6%;"><col style="width:9%;"><col style="width:5%;"><col style="width:7%;"><col style="width:4%;"><col style="width:5%;"><col style="width:5%;"><col style="width:20%;"><col style="width:4%;"><col style="width:5%;"><col style="width:5%;"><col style="width:6%;"><col style="width:8%;"></colgroup>
+                                        <col style="width:8%;"><col style="width:8%;"><col style="width:13%;"><col style="width:9%;"><col style="width:5%;"><col style="width:7%;"><col style="width:4%;"><col style="width:5%;"><col style="width:5%;"><col style="width:20%;"><col style="width:4%;"><col style="width:5%;"><col style="width:5%;"><col style="width:6%;"><col style="width:8%;"></colgroup>
                                     <thead>
                                         <tr>
                                             <th>TAG NO</th>
                                             <th>PKG</th>
                                             <th>PKG NO</th>
-                                            <th>Operation Type</th>
                                             <th>Item</th>
                                             <th>Mat 1</th>
                                             <th>Mat 2</th>
@@ -1450,10 +1445,6 @@
                                         <select id="sprPkgFilter" class="form-control" style="width:100%;"><option value="All">All PKGs</option></select>
                                     </div>
                                     <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
-                                        <label>Operation Type</label>
-                                        <select id="sprOpTypeFilter" class="form-control" style="width:100%;"><option value="All">All Op. Types</option></select>
-                                    </div>
-                                    <div class="form-group" style="flex:1;min-width:0;margin-bottom:0;">
                                         <label>Item</label>
                                         <select id="sprItemFilter" class="form-control" style="width:100%;"><option value="All">All Items</option></select>
                                     </div>
@@ -1498,7 +1489,7 @@
                                 <table class="data-table" id="sprTable" style="table-layout:fixed;width:100%;">
                                     <colgroup>
                                         <col style="width:8%;"><col style="width:13%;">
-                                        <col style="width:8%;"><col style="width:6%;">
+                                        <col style="width:8%;">
                                         <col style="width:8%;"><col style="width:21%;">
                                         <col style="width:6%;"><col style="width:7%;">
                                         <col style="width:4%;"><col style="width:5%;"><col style="width:5%;">
@@ -1509,7 +1500,6 @@
                                         <tr>
                                             <th style="text-align:center;">PKG</th><th style="text-align:center;">PKG NO</th>
                                             <th style="text-align:center;">TAG NO</th>
-                                            <th style="text-align:center;">Operation Type</th>
                                             <th style="text-align:center;">Item</th>
                                             <th style="text-align:center;">Description</th>
                                             <th style="text-align:center;">Mat 1</th>
@@ -2984,7 +2974,7 @@
 
     <!-- Scripts -->
     <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261211c"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261231a"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261231b"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;
