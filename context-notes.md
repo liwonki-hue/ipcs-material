@@ -582,3 +582,7 @@
 - (사용자 지시 2026-12-31) Valve·Spare Receiving에서 Operation Type 열·필터·Excel 열 삭제(DB 값은 유지).
 - (사용자 설명 2026-12-31) ISO 없는 Valve는 기기(FE·Tank 등) 직결, HRSG 설치 등으로 ISO Drawing 자체가 없는 것이 정상. ISO를 채우지 않는다. DB 변경 없음.
 - (2026-12-31 finish 3) 22개 화면 열기 JS 오류 0, Valve·Spare Excel 열 확인, data_check 실패 0.
+
+## 2027-01-01 IG-036 Flame Arrestor 연결부 자재 BOM 제외
+- Flange, Gasket, Stud Bolt & Nut은 Flame Arrestor 납품분(사용자 지시). IG-036-2 4개 ISO에서 10행 삭제(Gasket 4, Stud Bolt 4행 16EA, Flange 2). 백업 scratch/BACKUP_bom_ig036_flame_arrestor_20270101.csv.
+- BOM 원본 엑셀은 고치지 않았다. BOM 재적재 시 이 행들이 되살아나지 않게 할 것.
