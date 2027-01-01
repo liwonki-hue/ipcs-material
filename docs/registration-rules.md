@@ -77,6 +77,7 @@ Packing List 또는 BOM 파일만 받아도 아래 규칙을 모두 적용해 DB
 - **0558 Air Trap Tag(2027-01-01)**: PL의 B0-AT-40056은 BOM·ISO의 B0-AT-40012로 등록하고 remark에 `PL Tag: B0-AT-40056`을 남긴다(2027-01-01 사용자 확정). 0558을 다시 등록하면 다시 넣는다.
 - **B0-MOV-28021 CL300(2027-01-01 사용자 지시)**: PL PGU-DE-072의 설명·Rating 열은 300이다(150은 호칭경 DN150). BOM 기준 파일이 CL150이어도 Valve BOM 교체 후 `scratch/pl_audit_20270101/fix_28021_cl300.py`의 BOM 갱신 조건으로 다시 적용하고, 0072를 다시 등록하면 입고도 CL300으로 한다.
 - **PL Tag 비고(2027-01-01)**: PL과 다른 Tag로 등록한 입고 행은 remark에 `PL Tag: 원래 표기`를 남긴다. 해당 패키지를 다시 등록하면 `python scratch/pl_audit_20270101/apply_pl_tag_remarks.py`(대상 `pl_tag_remarks.csv`)를 다시 실행한다.
+- **PL 0504 Orifice는 Assembly 공급(2027-01-01 사용자 확정)**: PL의 Tag별 `ORIFICE PLATE`·`BODY` 행은 따로 등록하지 않고 본체 1 EA에 포함한다. PL 합계 1,248 EA와 DB 1,186 EA의 차이 62는 정상이며 누락이 아니다.
 - **Valve BOM 기준 파일은 `Raw File/Valve/Report/Fixed BOP Valve List (261026).xlsx`(2026-12-28 DB 교체)**: 시트가 바뀌면 `scratch/valve_bom_20261228/load_valve.py`로 다시 등록(건수 assert와 백업 파일명 갱신). 위의 0474 CL150·LO Ball 18개·단조 변경은 이 파일에 이미 반영되어 있어 재적용 불필요. B1/B2-MV-32490은 옛 번호라 이 파일에 없으므로 다시 추가하지 않는다.
 - **By Vendor·Steam Blowing Valve**: `bom.category`를 `Valve By Vendor` / `Valve Steam Blowing`, `qty`를 0으로 등록. qty를 1로 넣으면 ISO Readiness와 Overview가 틀어진다. Steam Blowing은 실제 구매하는 임시 자재이므로 화면에서는 행당 소요 1로 집계하고, 입고 행은 `purpose=Temporary`·`remark=Steam Blowing`으로 등록한다.
 - **Spare를 Steam Blowing에 배정**: 해당 Spare 입고 행의 `remark`를 `Steam Blowing`, `purpose`를 `Temporary`로 바꾼다. Tag는 그대로 두며, SPARE VALVE 재고에서 자동으로 빠진다.
