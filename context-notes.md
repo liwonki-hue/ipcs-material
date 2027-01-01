@@ -592,3 +592,8 @@
 - 입고 ISO 표기 '(2OF5)'는 도면 '-2' 시트, 끝 공백 있는 값이 있어 trim 필요.
 - Drawing only 147→50 (SB 46, CCW 3, GT MISC 1). HP·LP 0. 이전 뷰 백업 scratch/BACKUP_view_iso_drawing_bom_diff_20270101.sql.
 - tools/sync_drawing_iso.py의 뷰 정의가 옛 버전이라 재실행 시 (TEMP) 수정이 되돌아가는 상태였음 → 최신 정의로 교체.
+
+## 2027-01-01 Drawing DB에 없는 ISO의 Support BOM 삭제 (사용자 지시)
+- BOM only 31 ISO(FG 계열, LO, UW, 81-PI-P02)의 support_bom 552행 838 EA 삭제. 배관 bom 행은 해당 없음. 백업 scratch/BACKUP_support_bom_not_in_drawing_20270101.csv.
+- Support Tag 313개는 support_receiving에 541행 입고 기록이 있고 다른 BOM 행이 없음. 입고 기록은 삭제하지 않음.
+- Support BOM 원본 엑셀은 고치지 않았다. 재적재 시 이 ISO가 되살아나지 않게 할 것.
