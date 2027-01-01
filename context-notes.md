@@ -638,6 +638,6 @@
 ## 2027-01-02 부족 Fitting 도면 대조분 BOM 반영 (18건)
 - 사용자 지시: IG-034-5(B111) Flange 1" 3 EA(도면에 없음)는 제외, 나머지 18건은 도면대로 수정. Skid 25mm RFFE Flange 공급 주체 확인 전까지 BOM 유지.
 - BOM 행 -7. 백업 `scratch/fit_short_20270101/BACKUP_bom_fitting_18.csv`(해당 ISO 216행), 스크립트 `apply.py`.
-- MatCode 마스터에 `CAP-CS05-D010-C3K-SW` 1건 추가(ST-403-1 도면은 SW, BOM은 THRD였음).
+- MatCode 마스터에 `CAP-CS05-D010-C3K-SW` 1건 추가(ST-403-1은 도면과 BOM 설명이 SW인데 MatCode만 TH였음. 같은 불일치 CAP 29행, CPH 2행은 미수정).
 - 결과: 부족 Fitting 21종 170 EA. 대조 보고의 예상 162 EA와 차이는 Flange 제외 3, SW Cap 신규 부족 4(THRD Cap은 123 EA 여유), WD-013-1 Coupling 추가 부족 1. 대조 보고 때 SW Cap·Coupling 신규 부족을 빠뜨렸음.
 - data_check 실패 0건.
