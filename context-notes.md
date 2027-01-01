@@ -613,3 +613,4 @@
 - 반영(2027-01-01, 사용자 지시): `B0-MOV-28021` 입고·BOM CL150→CL300. 백업 `scratch/BACKUP_28021_cl300_20270101.xlsx`. BOM 원본 파일은 수정하지 않음.
 - 반영(2027-01-01, 사용자 지시): PL과 Tag가 다른 75행의 remark에 `PL Tag: …` 기록(0504 29001→33003 2건은 estimated). Tag·수량 변경 없음. 검토 파일의 -TANK 8건 원본 Tag 표기 오류도 정정.
 - 사용자 확정(2027-01-01): 0504 Orifice의 PLATE·BODY는 Assembly 공급이라 현재 DB(본체 1행)가 맞음. PL 대조의 62 EA 차이는 종결.
+- 반영(2027-01-01, 사용자 지시): NV 30203·30204(B1) 입고 사이즈 6"→3", Rating 표기 42행 CL 형태로 통일. 백업 `scratch/BACKUP_receiving_nv_rating_20270101.xlsx`.

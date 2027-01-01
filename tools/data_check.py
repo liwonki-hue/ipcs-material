@@ -80,6 +80,8 @@ check('0558 Air Trap 비고에 PL Tag 40056', "select id,remark from receiving w
 check('B0-MOV-28021 입고·BOM CL300', "select 'receiving',rating from receiving where tag='B0-MOV-28021' and rating is distinct from 'CL300' union all select 'bom',full_description from bom where tag='B0-MOV-28021' and full_description not like '%CL300%'")
 check('PL Tag 비고 75건 유지', r"select count(*) from receiving where remark like 'PL Tag: %' and tag not in ('B0-AT-40012','0454-BOP-VLV-021-SPARE-002') having count(*)<75")
 check('PL 0504 Orifice Assembly 기준 1,186 EA', "select sum(qty) from receiving where doc_no='PGU-DE-0504' having sum(qty) is distinct from 1186")
+check('입고 Rating 표기(C150·CL 3000 형태)', r"select id,pkg_no,rating from receiving where rating ~ '^(C[0-9]|CL )'")
+check('NV 30203·30204 입고 3"', "select tag,size from receiving where tag ~ '^B[12]-NV-3[01]20[34]$' and size is distinct from '3\"'")
 check('삭제 확정 Valve 35161·35162', "select tag from bom where tag in ('B0-MV-35161','B0-MV-35162')")
 check('0562 본체 Retag B0-36432~35 → B1·B2', "select tag from receiving where tag ~ '^B0-MV-3643[2-5]$' union all select tag from receiving where category='Valve' and tag ~ '^B[12]-MV-3643[2-5]$' group by tag having count(*)>1")
 
