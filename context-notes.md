@@ -586,3 +586,9 @@
 ## 2027-01-01 IG-036 Flame Arrestor 연결부 자재 BOM 제외
 - Flange, Gasket, Stud Bolt & Nut은 Flame Arrestor 납품분(사용자 지시). IG-036-2 4개 ISO에서 10행 삭제(Gasket 4, Stud Bolt 4행 16EA, Flange 2). 백업 scratch/BACKUP_bom_ig036_flame_arrestor_20270101.csv.
 - BOM 원본 엑셀은 고치지 않았다. BOM 재적재 시 이 행들이 되살아나지 않게 할 것.
+
+## 2027-01-01 Data Health Drawing only에서 Spool 공급 도면 제외
+- HP·LP 배관 자재는 Spool로 공급되어 bom에 없는 것이 정상(사용자 설명). spool_receiving에 ISO가 있으면 Drawing only에서 제외. bom에는 행을 추가하지 않는다(Spool은 spool_bom으로 따로 집계, 이중 계산 방지).
+- 입고 ISO 표기 '(2OF5)'는 도면 '-2' 시트, 끝 공백 있는 값이 있어 trim 필요.
+- Drawing only 147→50 (SB 46, CCW 3, GT MISC 1). HP·LP 0. 이전 뷰 백업 scratch/BACKUP_view_iso_drawing_bom_diff_20270101.sql.
+- tools/sync_drawing_iso.py의 뷰 정의가 옛 버전이라 재실행 시 (TEMP) 수정이 되돌아가는 상태였음 → 최신 정의로 교체.

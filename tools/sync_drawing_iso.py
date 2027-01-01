@@ -42,7 +42,7 @@ def fetch_latest_drawings():
     return list(latest.values())
 
 
-DDL = """
+DDL = r"""
 create table if not exists public.drawing_iso_snapshot (
     drawing_no  text primary key,
     revision    text,
@@ -55,41 +55,87 @@ create table if not exists public.drawing_iso_snapshot (
 );
 alter table public.drawing_iso_snapshot enable row level security;  -- 정책 없음: 화면은 아래 뷰로만 조회
 
-create or replace view public.v_iso_drawing_bom_diff as
-with dw as (
-    select * from public.drawing_iso_snapshot where coalesce(revision, '') <> 'VOID'
-), b as (
-    select iso_dwg_no, string_agg(distinct category, ', ' order by category) as categories, count(*) as bom_rows
-    from public.bom where coalesce(iso_dwg_no, '') <> '' group by iso_dwg_no
-    union all
-    select iso_dwg_no, 'Support', count(*)
-    from public.support_bom where coalesce(iso_dwg_no, '') <> '' group by iso_dwg_no
-), bom_only as (
-    select b.* from b where not exists (select 1 from dw where dw.drawing_no = b.iso_dwg_no)
-)
-select 'BOM only' as side, o.iso_dwg_no as iso, o.categories as category, o.bom_rows,
-       v.revision, v.system, v.line_no,
-       case when v.drawing_no is not null then 'VOID in Drawing DB (deleted drawing)'
-            when cand.list is not null then 'Missing sheet suffix'
-            else 'Not in Drawing DB' end as cause,
-       cand.list as candidates
-from bom_only o
-left join public.drawing_iso_snapshot v on v.drawing_no = o.iso_dwg_no and v.revision = 'VOID'
-left join lateral (
-    -- '{ISO}-{숫자}' 형태의 도면 시트를 후보로 제시
-    select string_agg(dw.drawing_no, ', ' order by dw.drawing_no) as list
-    from dw
-    where left(dw.drawing_no, length(o.iso_dwg_no) + 1) = o.iso_dwg_no || '-'
-      and substr(dw.drawing_no, length(o.iso_dwg_no) + 2) ~ '^[0-9]+$'
-) cand on true
-union all
-select 'Drawing only', dw.drawing_no, null, 0,
-       dw.revision, dw.system, dw.line_no,
-       case when exists (select 1 from public.support_bom s where s.iso_dwg_no = dw.drawing_no)
-            then 'Support BOM only (no piping BOM)' else 'Not in BOM' end,
-       null
-from dw
-where not exists (select 1 from public.bom x where x.iso_dwg_no = dw.drawing_no);
+create or replace view public.v_iso_drawing_bom_diff AS
+ WITH dw AS (
+         SELECT drawing_iso_snapshot.drawing_no,
+            drawing_iso_snapshot.revision,
+            drawing_iso_snapshot.line_no,
+            drawing_iso_snapshot.system,
+            drawing_iso_snapshot.bore,
+            drawing_iso_snapshot.title,
+            drawing_iso_snapshot.issued_date,
+            drawing_iso_snapshot.synced_at
+           FROM drawing_iso_snapshot
+          WHERE COALESCE(drawing_iso_snapshot.revision, ''::text) <> 'VOID'::text
+        ), b AS (
+         SELECT bom.iso_dwg_no,
+            string_agg(DISTINCT bom.category, ', '::text ORDER BY bom.category) AS categories,
+            count(*) AS bom_rows
+           FROM bom
+          WHERE COALESCE(bom.iso_dwg_no, ''::text) <> ''::text
+          GROUP BY bom.iso_dwg_no
+        UNION ALL
+         SELECT support_bom.iso_dwg_no,
+            'Support'::text,
+            count(*) AS count
+           FROM support_bom
+          WHERE COALESCE(support_bom.iso_dwg_no, ''::text) <> ''::text
+          GROUP BY support_bom.iso_dwg_no
+        ), bom_only AS (
+         SELECT b.iso_dwg_no,
+            b.categories,
+            b.bom_rows
+           FROM b
+          WHERE NOT (EXISTS ( SELECT 1
+                   FROM dw
+                  WHERE dw.drawing_no = b.iso_dwg_no))
+            AND NOT (b.iso_dwg_no LIKE '%(TEMP)' AND EXISTS ( SELECT 1
+                   FROM dw
+                  WHERE regexp_replace(dw.drawing_no, '-[0-9]+$', '') = replace(b.iso_dwg_no, '(TEMP)', '')
+                     OR dw.drawing_no = replace(b.iso_dwg_no, '(TEMP)', '')))
+        )
+ SELECT 'BOM only'::text AS side,
+    o.iso_dwg_no AS iso,
+    o.categories AS category,
+    o.bom_rows,
+    v.revision,
+    v.system,
+    v.line_no,
+        CASE
+            WHEN v.drawing_no IS NOT NULL THEN 'VOID in Drawing DB (deleted drawing)'::text
+            WHEN cand.list IS NOT NULL THEN 'Missing sheet suffix'::text
+            ELSE 'Not in Drawing DB'::text
+        END AS cause,
+    cand.list AS candidates
+   FROM bom_only o
+     LEFT JOIN drawing_iso_snapshot v ON v.drawing_no = o.iso_dwg_no AND v.revision = 'VOID'::text
+     LEFT JOIN LATERAL ( SELECT string_agg(dw.drawing_no, ', '::text ORDER BY dw.drawing_no) AS list
+           FROM dw
+          WHERE "left"(dw.drawing_no, length(o.iso_dwg_no) + 1) = (o.iso_dwg_no || '-'::text)
+            AND substr(dw.drawing_no, length(o.iso_dwg_no) + 2) ~ '^[0-9]+$'::text) cand ON true
+UNION ALL
+ SELECT 'Drawing only'::text AS side,
+    dw.drawing_no AS iso,
+    NULL::text AS category,
+    0 AS bom_rows,
+    dw.revision,
+    dw.system,
+    dw.line_no,
+        CASE
+            WHEN (EXISTS ( SELECT 1
+               FROM support_bom s
+              WHERE s.iso_dwg_no = dw.drawing_no)) THEN 'Support BOM only (no piping BOM)'::text
+            ELSE 'Not in BOM'::text
+        END AS cause,
+    NULL::text AS candidates
+   FROM dw
+  WHERE NOT (EXISTS ( SELECT 1
+           FROM bom x
+          WHERE x.iso_dwg_no = dw.drawing_no))
+    -- Spool로 공급된 도면은 배관 자재가 BOM에 없는 것이 정상. 입고 ISO의 '(2OF5)'는 도면의 '-2' 시트
+    AND NOT (EXISTS ( SELECT 1
+           FROM spool_receiving sp
+          WHERE regexp_replace(trim(sp.iso_dwg_no), '\(([0-9]+)OF[0-9]+\)$', '-\1') = dw.drawing_no));
 
 create or replace view public.v_drawing_iso_sync as
 select max(synced_at) as synced_at, count(*) as drawings,
