@@ -608,3 +608,4 @@
 - 반영(2027-01-01, 사용자 지시): BOM의 같은 MOV 8개도 WCB→WCC. 백업 `scratch/BACKUP_bom_0072_wcc_20270101.xlsx`, 원본 Fixed BOP Valve List 파일은 수정하지 않음.
 - 반영(2027-01-01): 0478 누락 Spool `HS-B2-26/021-2-P011` 등록(spool_receiving, Spool BOM에는 없는 Tag라 입고만 있음). 0558 Air Trap은 PL 40056 / BOM·ISO 등록 40012이며 40056은 다른 자료에 없음. P&ID·ISO PDF는 내려받지 못함. DB Tag는 40012 유지.
 - 반영(2027-01-01, 사용자 지시): 0558 receiving id 14884 remark에 `PL Tag: B0-AT-40056` 기록.
+- 사용자 확정(2027-01-01): 0558 Air Trap은 DB `B0-AT-40012` 유지. 확인 대기 아님.
