@@ -4828,8 +4828,6 @@ function isCountableReceiving(r) {
     return isReceivingActive(r.plNo) && r.purpose !== 'Temporary';
 }
 
-let _packingToPkgNos  = {};  // packing → [pkg_no, ...]  (전체 필터 기준)
-let _pkgNoToPacking   = {};  // pkg_no  → packing
 // Packing 단위로 공통 관리되는 필드
 const PACKING_LEVEL_FIELDS = ['status', 'on_site', 'custom_clear'];
 
@@ -5163,15 +5161,6 @@ function renderShippingTable(rows) {
     const totalPages = Math.max(1, Math.ceil(_shippingFilteredRows.length / PAGE_SIZE));
     if (_shippingPage > totalPages) _shippingPage = totalPages;
 
-    // packing ↔ pkg_no 매핑 재구성 (전체 필터 행 기준)
-    _packingToPkgNos = {};
-    _pkgNoToPacking  = {};
-    _shippingFilteredRows.forEach(r => {
-        if (!_packingToPkgNos[r.packing]) _packingToPkgNos[r.packing] = [];
-        _packingToPkgNos[r.packing].push(r.pkg_no);
-        _pkgNoToPacking[r.pkg_no] = r.packing;
-    });
-
     // KPI는 renderShippingKpi()에서 전체 데이터 기준으로 별도 관리
     // 필터된 행 수는 테이블 라벨에만 반영
     const allMerged = _shippingFilteredRows.map(mergeRow);
@@ -5429,9 +5418,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!pkg || !field) return;
 
             if (PACKING_LEVEL_FIELDS.includes(field)) {
-                // Packing 레벨: 동일 packing의 모든 pkg_no에 전파
-                const packing = _pkgNoToPacking[pkg] || el.dataset.packing;
-                const siblings = _packingToPkgNos[packing] || [pkg];
+                // Packing 레벨: 필터와 무관하게 동일 packing의 모든 pkg_no에 전파
+                const packing = el.dataset.packing;
+                const siblings = packing ? _shippingData.filter(r => r.packing === packing).map(r => r.pkg_no) : [pkg];
                 siblings.forEach(sibPkg => {
                     if (!_plChanges[sibPkg]) _plChanges[sibPkg] = {};
                     _plChanges[sibPkg][field] = el.value;

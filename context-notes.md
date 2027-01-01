@@ -622,3 +622,4 @@
 - 현재 데이터 영향 없음. bom 분할 조회 정렬 없음(3회 시험 누락 0), Data Health 저장의 갱신 행 수 미확인, 일부 innerHTML 미이스케이프.
 - 코드는 사용자 결정 전까지 수정하지 않음.
 - (같은 날 수정) 사용자 지시로 위 5건을 app.js에서 수정. Logistics는 PKG 전체 행을 합산(_mergeByPkg, 단위가 섞이면 "120 + 4" 표기), Items Pending은 MatCode별 BOM 한도 입고, 팝업의 Valve·Speciality는 입고 칸·부속 파서 값, Support No는 정확 일치, Material-Ready ISO는 승인 대체·Support 포함. 브라우저 확인 완료, DB 변경 없음.
+- (같은 날) 사용자 결정으로 Logistics의 Status·On-Site Date·Custom Clear는 필터와 무관하게 같은 Packing 전체 PKG에 적용. 로컬 확인(1행만 보이는 상태에서 6 PKG 반영, 저장은 안 함).
