@@ -614,3 +614,10 @@
 - 반영(2027-01-01, 사용자 지시): PL과 Tag가 다른 75행의 remark에 `PL Tag: …` 기록(0504 29001→33003 2건은 estimated). Tag·수량 변경 없음. 검토 파일의 -TANK 8건 원본 Tag 표기 오류도 정정.
 - 사용자 확정(2027-01-01): 0504 Orifice의 PLATE·BODY는 Assembly 공급이라 현재 DB(본체 1행)가 맞음. PL 대조의 62 EA 차이는 종결.
 - 반영(2027-01-01, 사용자 지시): NV 30203·30204(B1) 입고 사이즈 6"→3", Rating 표기 42행 CL 형태로 통일. 백업 `scratch/BACKUP_receiving_nv_rating_20270101.xlsx`.
+
+## 2027-01-01 전체 코드 리뷰 (수정 전, 결과 기록)
+
+- 범위. app.js 전체, accessory_parse.js, app.py, tools 5개, index.html 스크립트. style.css·화면 마크업·DB 뷰 SQL은 제외.
+- 영향 확인됨. Logistics 목록이 PKG 첫 행만 표시(787 중 339 PKG가 여러 행), Dashboard Items Pending이 Item+Size 합산이라 부족 누락(Pipe 81→0, Fitting 181→42), Packing List 팝업의 Valve/Speciality Item·Size 빈칸, Support No 필터 앞부분 일치(SPARE-1~5), Material-Ready ISO의 승인 대체·Support 미반영.
+- 현재 데이터 영향 없음. bom 분할 조회 정렬 없음(3회 시험 누락 0), Data Health 저장의 갱신 행 수 미확인, 일부 innerHTML 미이스케이프.
+- 코드는 사용자 결정 전까지 수정하지 않음.
