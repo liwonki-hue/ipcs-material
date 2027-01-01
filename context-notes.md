@@ -597,3 +597,11 @@
 - BOM only 31 ISO(FG 계열, LO, UW, 81-PI-P02)의 support_bom 552행 838 EA 삭제. 배관 bom 행은 해당 없음. 백업 scratch/BACKUP_support_bom_not_in_drawing_20270101.csv.
 - Support Tag 313개는 support_receiving에 541행 입고 기록이 있고 다른 BOM 행이 없음. 입고 기록은 삭제하지 않음.
 - Support BOM 원본 엑셀은 고치지 않았다. 재적재 시 이 ISO가 되살아나지 않게 할 것.
+
+## 2027-01-01 PL 원본 전수 대조 (조회만, DB 미변경)
+- 대상: `Raw File/Packing List/` 전체 Detail PL ↔ receiving·support_receiving·spool_receiving.
+- 결과 목록: `Raw File/PL vs DB Check (270101).xlsx` (확인·수정 필요 / Tag 변경 비고없음 76건 / 기록된 차이).
+- 사용자 결정: 0131·0234·0569·0607(DB 없음), 0461·0537·0596(파일 없음), 0523(Rev.4 파일 없음)은 대조 대상에서 제외.
+- 주요 건: 0516 Loose Part 312 EA 누락, 0558 Spare 4 EA 누락·Tag 변경, 0478 Spool 1건 누락, 0504 Plate 행 통합, 072 WCC→WCB 8건.
+- 수정은 사용자 결정 대기.
+- 반영(2027-01-01, 사용자 승인): 0516 부속 3행 312 EA·0558 Spare 4 EA 추가(receiving id 15900~15904), 072 MOV 8개 재질 WCC. BOM의 해당 8개 Tag는 WCB 그대로. 백업 `scratch/BACKUP_receiving_0516_0558_0072_20270101.xlsx`, 스크립트 `scratch/pl_audit_20270101/apply_fix.py`.
