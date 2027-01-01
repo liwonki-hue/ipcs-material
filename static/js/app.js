@@ -767,12 +767,16 @@ async function exportMaterialReadyIso() {
         }
         lines = lines.filter(l => l.iso_dwg_no && (parseFloat(l.qty) || 0) > 0);
 
+        await _syncReady;
+        const [supportRows] = await Promise.all([_loadSupportStockRows(), ensureSubstitutions()]);
         const supply = {};      // matCode → 남은 입고량
         const recTags = new Set();
         db.receiving.filter(isCountableReceiving).forEach(r => {
             if (r.matCode) supply[r.matCode] = (supply[r.matCode] || 0) + r.qty;
             else if (r.tag && r.tag !== '-') recTags.add(r.tag.trim().toUpperCase());
         });
+        // 설계 승인된 대체 수량 반영(Short ISO 목록과 동일)
+        Object.entries(_subApprovedDelta()).forEach(([m, d]) => { supply[m] = (supply[m] || 0) + d; });
 
         lines.sort((a, b) => systemRank(a.system) - systemRank(b.system)
             || (a.iso_dwg_no < b.iso_dwg_no ? -1 : a.iso_dwg_no > b.iso_dwg_no ? 1 : 0));
@@ -795,6 +799,14 @@ async function exportMaterialReadyIso() {
             e.total++;
             if (ok) e.covered++;
             else if (e.short.length < 10) e.short.push(mat || l.tag || '-');
+        });
+        // Support — Tag::Part 단위 입고 여부
+        supportRows.forEach(t => {
+            if (!t.iso || t.iso === '-') return;
+            const e = isoMap[t.iso] || (isoMap[t.iso] = { system: t.system || '-', iso: t.iso, total: 0, covered: 0, short: [] });
+            e.total++;
+            if (t.recv.reduce((a, x) => a + x.qty, 0) >= t.bom - 0.001) e.covered++;
+            else if (e.short.length < 10) e.short.push(`${t.tag}::${t.partNo}`);
         });
 
         const rows = Object.values(isoMap)
@@ -831,31 +843,19 @@ document.addEventListener('click', e => { if (e.target.closest('#btnExportReadyI
 
 // Pipe/Fitting을 대표 Item+Size 단위로 집계(Mat1/Mat2는 무시). Item 이름은 카테고리별로
 // 겹치지 않으므로(예: PIPE=Pipe 전용, ELBOW 90D=Fitting 전용) category 없이 item+size로만 묶어도 안전.
+// 입고는 MatCode별 BOM 수량까지만 인정 — 한 재질의 여분이 다른 재질의 부족을 가리지 않음(KPI 카드와 같은 기준)
 function computeItemSizeSummary() {
     const sizeAgg = {}; // "item|size" -> { category, item, size, unit, bom, rec }
 
-    const recByMatCode = {};
-    db.receiving.forEach(r => {
-        if (!isCountableReceiving(r)) return;
-        if (!['Pipe', 'Fitting'].includes(r.category)) return;
-        recByMatCode[r.matCode] = (recByMatCode[r.matCode] || 0) + (r.qty || 0);
-    });
-    db.bom.forEach(b => {
-        if (!['Pipe', 'Fitting'].includes(b.category)) return;
-        const item = window.extractItemFromMatCode(b.matCode);
+    _buildStockRows(['Pipe', 'Fitting'], true).forEach(r => {
+        if (!(r.bom > 0)) return;
+        const item = window.extractItemFromMatCode(r.matCode);
         if (!item || item === '-') return;
-        const size = window.extractSizeFromMatCode(b.matCode) || '-';
+        const size = window.extractSizeFromMatCode(r.matCode) || '-';
         const key = `${item}|${size}`;
-        if (!sizeAgg[key]) sizeAgg[key] = { category: b.category, item, size, unit: b.category === 'Pipe' ? 'M' : 'EA', bom: 0, rec: 0 };
-        sizeAgg[key].bom += b.qty;
-    });
-    Object.keys(recByMatCode).forEach(mc => {
-        const item = window.extractItemFromMatCode(mc);
-        if (!item || item === '-') return;
-        const size = window.extractSizeFromMatCode(mc) || '-';
-        const key = `${item}|${size}`;
-        if (!sizeAgg[key]) return;
-        sizeAgg[key].rec += recByMatCode[mc];
+        if (!sizeAgg[key]) sizeAgg[key] = { category: r.cat, item, size, unit: r.cat === 'Pipe' ? 'M' : 'EA', bom: 0, rec: 0 };
+        sizeAgg[key].bom += r.bom;
+        sizeAgg[key].rec += Math.min(r.rec, r.bom);
     });
 
     return Object.values(sizeAgg);
@@ -870,6 +870,7 @@ async function renderPendingItemsList() {
     const container = document.getElementById('pendingItemsList');
     if (!container) return;
     const reqId = ++_pendingItemsReqId;
+    await ensureSubstitutions().catch(err => console.error('material_substitution load failed:', err));
 
     const rows = computeItemSizeSummary();
     if (reqId !== _pendingItemsReqId) return; // 이후에 시작된 더 최신 호출이 있으면 이 결과는 폐기
@@ -2587,6 +2588,7 @@ window.openPackingListModal = function(pkgNo, packing) {
         </table>`;
     } else {
         const rows = db.receiving.filter(r => r.plNo === pkgNo);
+        const masterMap = _buildMasterMap();
         tableHtml = `<table style="width:100%;border-collapse:collapse;">
             <thead><tr style="background:#0A2540;color:#fff;">
                 <th style="padding:6px;text-align:center;width:36px;">No</th>
@@ -2600,9 +2602,17 @@ window.openPackingListModal = function(pkgNo, packing) {
             </tr></thead>
             <tbody>${rows.map((r, i) => {
                 const parts = (r.matCode || '').split('-');
-                const item  = window.extractItemFromMatCode(r.matCode) || '—';
-                const matl  = parts[1] || '—';
-                const size  = window.extractSizeFromMatCode(r.matCode) || parts[2] || '—';
+                let item  = window.extractItemFromMatCode(r.matCode) || '—';
+                let matl  = parts[1] || '—';
+                let size  = window.extractSizeFromMatCode(r.matCode) || parts[2] || '—';
+                if (!r.matCode) {   // Valve·Speciality는 MatCode가 없어 Receiving(부속은 Accessory) 화면과 같은 값을 씀
+                    const acc = isAccessoryRow(r) ? toAccessoryRow(r) : null;
+                    const v = acc || r;
+                    const f = _buildRecvRowFields(r, { masterMap, mat12Map: {}, splitMat: false });
+                    item = acc ? acc.item : r.category === 'Valve' ? _valveRecvItem(r) : f.item;
+                    matl = [v.mat2, v.mat1].find(x => x && x !== '-') || '—';
+                    size = [v.size, f.size].find(x => x && x !== '-') || '—';
+                }
                 return `<tr style="${i%2?'background:#f8fafc':''}">
                 <td style="padding:5px;text-align:center;">${i+1}</td>
                 <td style="padding:5px;text-align:center;font-size:10px;">${r.tag || '—'}</td>
@@ -2750,6 +2760,10 @@ function setupCatItemSize(catEl, itemEl, sizeEl, getItems, getSizes, allVal) {
     });
 }
 
+// Support No 목록은 Tag 끝의 "(Type)"을 뗀 값 — 조회는 그 번호의 실제 Tag만 정확히 일치(앞부분 일치는 SPARE-1에 SPARE-10이 섞임)
+const _stripSupportType = tag => tag ? tag.replace(/\([^)]+\)$/, '') : tag;
+const _srecFullTags = no => [...new Set((window._srecAllRows || []).map(r => r.support_tag).filter(t => _stripSupportType(t) === no))];
+
 let _srecFiltersLoaded = false;
 function ensureSrecFilters() {
     if (_srecFiltersLoaded || !window._initSrecFilters) return;
@@ -2765,7 +2779,6 @@ function initFilterOptions() {
         const srecSys = document.getElementById('srecSystemFilter');
         if (!srecSys) return;
 
-        const stripType = tag => tag ? tag.replace(/\([^)]+\)$/, '') : tag;
         const el = id => document.getElementById(id);
 
         const rebuildIsoFilter = (rows) => {
@@ -2775,7 +2788,7 @@ function initFilterOptions() {
         };
 
         const rebuildTagFilter = (rows) => {
-            const tags = [...new Set(rows.map(r => stripType(r.support_tag)).filter(Boolean))].sort();
+            const tags = [...new Set(rows.map(r => _stripSupportType(r.support_tag)).filter(Boolean))].sort();
             if (el('srecTagFilter'))
                 el('srecTagFilter').innerHTML = '<option value="All">All Support No</option>' + tags.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
         };
@@ -4185,7 +4198,7 @@ async function renderSupportReceivingTable() {
         if (packageNo !== 'All') q = q.eq('package_no', packageNo);
         if (sys !== 'All')       q = q.eq('system', sys);
         if (iso !== 'All')       q = q.eq('iso_dwg_no', iso);
-        if (tag !== 'All')       q = q.ilike('support_tag', `${tag}%`);
+        if (tag !== 'All')       q = q.in('support_tag', _srecFullTags(tag));
         if (type === 'SPECIAL')  q = q.eq('type', 'SPECIAL');
         else if (type !== 'All') q = q.ilike('type', `(${type}-%`);
         if (search) q = q.or(
@@ -4602,7 +4615,7 @@ function attachEventListeners() {
                     if (packageNo !== 'All') q = q.eq('package_no', packageNo);
                     if (sys !== 'All')       q = q.eq('system', sys);
                     if (iso !== 'All')       q = q.eq('iso_dwg_no', iso);
-                    if (tag !== 'All')       q = q.ilike('support_tag', `${tag}%`);
+                    if (tag !== 'All')       q = q.in('support_tag', _srecFullTags(tag));
                     if (type === 'SPECIAL') q = q.eq('type', 'SPECIAL');
                     else if (type !== 'All') q = q.ilike('type', `(${type}-%`);
                     if (search) q = q.or(`iso_dwg_no.ilike.%${search}%,support_tag.ilike.%${search}%,item.ilike.%${search}%,matl.ilike.%${search}%,id_no.ilike.%${search}%,remark.ilike.%${search}%`);
@@ -4876,10 +4889,7 @@ async function initShipping() {
 
         const spoolShipping = [];
         if (_spoolShippingCache) {
-            const spoolSeen = new Set();
             _spoolShippingCache.forEach(r => {
-                if (spoolSeen.has(r.pkg_no)) return;
-                spoolSeen.add(r.pkg_no);
                 const packing = (r.pkg_no || '').match(/^(PGU-DE-\d+)/)?.[1] || r.pkg_no || '';
                 spoolShipping.push({
                     packing,
@@ -4899,14 +4909,8 @@ async function initShipping() {
             });
         }
 
-        // PKG NO당 1행만 표시 (밸브+악세사리 중복 방지) — 첫 번째 항목 기준
-        const pkgSeen = new Set();
-        _shippingData = db.receiving
-            .filter(r => {
-                if (pkgSeen.has(r.plNo)) return false;
-                pkgSeen.add(r.plNo);
-                return true;
-            })
+        // PKG NO당 1행 표시 — Q'ty·Item·Category·검색은 그 PKG의 전체 행을 합쳐서 만든다(_mergeByPkg)
+        _shippingData = _mergeByPkg(db.receiving
             .map(r => {
                 // Receiving 테이블과 동일한 Item 산출 방식 (TAG → BOM 매칭 우선)
                 const tagInfo    = db.bomTagMap[(r.tag || '').toUpperCase()];
@@ -4931,10 +4935,11 @@ async function initShipping() {
                 issue_date:   '',
                 remark:       '',
                 };
-            });
+            }));
+        const pkgSeen = new Set(_shippingData.map(r => r.pkg_no));
 
         // spool_receiving 병합 (중복 PKG NO 제외)
-        spoolShipping.forEach(s => {
+        _mergeByPkg(spoolShipping).forEach(s => {
             if (!pkgSeen.has(s.pkg_no)) {
                 pkgSeen.add(s.pkg_no);
                 _shippingData.push(s);
@@ -4943,24 +4948,24 @@ async function initShipping() {
 
         // support_packing_list 병합 (중복 PKG NO 제외)
         if (_supportShippingCache) {
-            _supportShippingCache.forEach(s => {
-                if (!pkgSeen.has(s.package_no)) {
-                    pkgSeen.add(s.package_no);
-                    _shippingData.push({
-                        packing:      s.pkg || (s.package_no || '').match(/^(PGU-DE-\d+)/)?.[1] || '',
-                        pkg_no:       s.package_no,
-                        category:     'Support',
-                        description:  s.description || 'Support',
-                        item:         'SUPPORT',
-                        qty:          s.qty || 1,
-                        unit:         s.unit || 'EA',
-                        purpose:      'Permanent',
-                        status:       '',
-                        on_site:      '',
-                        custom_clear: '',
-                        issue_date:   '',
-                        remark:       s.block_info || '',
-                    });
+            _mergeByPkg(_supportShippingCache.map(s => ({
+                packing:      s.pkg || (s.package_no || '').match(/^(PGU-DE-\d+)/)?.[1] || '',
+                pkg_no:       s.package_no,
+                category:     'Support',
+                description:  s.description || 'Support',
+                item:         'SUPPORT',
+                qty:          s.qty || 1,
+                unit:         s.unit || 'EA',
+                purpose:      'Permanent',
+                status:       '',
+                on_site:      '',
+                custom_clear: '',
+                issue_date:   '',
+                remark:       s.block_info || '',
+            }))).forEach(s => {
+                if (!pkgSeen.has(s.pkg_no)) {
+                    pkgSeen.add(s.pkg_no);
+                    _shippingData.push(s);
                 }
             });
         }
@@ -4975,6 +4980,34 @@ async function initShipping() {
             '<tr><td colspan="13" style="text-align:center;color:#e53935;padding:30px;">Failed to load data.</td></tr>';
     }
 }
+
+// 같은 PKG NO의 행을 하나로 합침. 단위가 섞이면 단위별 합계를 "120 + 4" / "M + EA"로 표기
+function _mergeByPkg(lines) {
+    const groups = new Map();
+    lines.forEach(l => {
+        if (!groups.has(l.pkg_no)) groups.set(l.pkg_no, []);
+        groups.get(l.pkg_no).push(l);
+    });
+    return [...groups.values()].map(g => {
+        const uniq = f => [...new Set(g.map(f).filter(v => v && v !== '-'))];
+        const byUnit = new Map();
+        g.forEach(l => { const u = l.unit || 'EA'; byUnit.set(u, (byUnit.get(u) || 0) + (parseFloat(l.qty) || 0)); });
+        const items = uniq(l => l.item), cats = uniq(l => l.category), descs = uniq(l => l.description);
+        return {
+            ...g[0],
+            items, cats,
+            item:        items.join(', ') || '-',
+            category:    cats.join(', ') || '-',
+            description: (descs[0] || '') + (descs.length > 1 ? ` (+${descs.length - 1} more)` : ''),
+            searchText:  descs.join('\n').toLowerCase(),
+            qty:         byUnit.size === 1 ? [...byUnit.values()][0] : [...byUnit.values()].map(v => Math.round(v).toLocaleString()).join(' + '),
+            unit:        [...byUnit.keys()].join(' + '),
+        };
+    });
+}
+
+// 수동 지정한 Item이 있으면 그 값만, 없으면 PKG 안의 전체 Item
+const _pkgItems = r => { const m = mergeRow(r).item; return m === r.item ? r.items : [m]; };
 
 function buildShippingGroupFilter(data) {
     const groups = [...new Set(data.map(r => r.packing))].sort();
@@ -4998,7 +5031,7 @@ function buildShippingGroupFilter(data) {
         });
     }
 
-    const categories = [...new Set(data.map(r => r.category).filter(v => v && v !== '-'))].sort();
+    const categories = [...new Set(data.flatMap(r => r.cats))].sort();
     const catSel = document.getElementById('shippingCategoryFilter');
     if (catSel) {
         catSel.innerHTML = '<option value="">All</option>';
@@ -5010,7 +5043,7 @@ function buildShippingGroupFilter(data) {
     }
 
     // 수동 지정된 Item(pl_updates.item)이 있으면 그 값 기준으로 필터 옵션 구성
-    const items = [...new Set(data.map(r => mergeRow(r).item).filter(v => v && v !== '-'))].sort();
+    const items = [...new Set(data.flatMap(_pkgItems).filter(v => v && v !== '-'))].sort();
     const itemSel = document.getElementById('shippingItemFilter');
     if (itemSel) {
         itemSel.innerHTML = '<option value="">All</option>';
@@ -5036,10 +5069,10 @@ function getShippingFiltered() {
         .filter(r => {
             if (group && r.packing !== group) return false;
             if (pkgF  && r.pkg_no  !== pkgF)  return false;
-            if (catF  && (r.category || '-') !== catF) return false;
-            if (itemF && mergeRow(r).item !== itemF) return false;
+            if (catF  && !r.cats.includes(catF)) return false;
+            if (itemF && !_pkgItems(r).includes(itemF)) return false;
             if (search && !r.pkg_no.toLowerCase().includes(search)
-                       && !r.description.toLowerCase().includes(search)) return false;
+                       && !r.searchText.includes(search)) return false;
             const needMerge = statusF || customF || issuedF || osdF || (_shippingKpiFilter && _shippingKpiFilter !== 'all');
             if (!needMerge) return true;
             const m = mergeRow(r);
@@ -5172,7 +5205,7 @@ function renderShippingTable(rows) {
         const packingCell = newGroup
             ? `<td style="text-align:center;font-weight:700;color:#0A2540;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:2px solid #e0e7ef;" title="${r.packing}">${r.packing}</td>`
             : `<td style="text-align:center;color:#ccc;border-top:none;white-space:nowrap;">↳</td>`;
-        const qtyDisplay = r.qty !== '' ? Number(r.qty).toLocaleString() : '—';
+        const qtyDisplay = typeof r.qty === 'string' ? r.qty || '—' : r.qty.toLocaleString();
         const pkg = r.pkg_no;
 
         const statusOpts = ['', 'Preparing', 'Shipping', 'On-Site'].map(v =>
@@ -5262,7 +5295,7 @@ function _shippingExportRows() {
         'Category':     r.category || '-',
         'Item':         r.item || '-',
         'Description':  r.description,
-        "Q'ty":         Math.round(r.qty || 0),
+        "Q'ty":         typeof r.qty === 'string' ? r.qty : Math.round(r.qty || 0),
         'Unit':         r.unit || '',
         'Status':       r.status || '',
         'On-Site Date': r.on_site || '',

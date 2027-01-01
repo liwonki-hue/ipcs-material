@@ -621,3 +621,4 @@
 - 영향 확인됨. Logistics 목록이 PKG 첫 행만 표시(787 중 339 PKG가 여러 행), Dashboard Items Pending이 Item+Size 합산이라 부족 누락(Pipe 81→0, Fitting 181→42), Packing List 팝업의 Valve/Speciality Item·Size 빈칸, Support No 필터 앞부분 일치(SPARE-1~5), Material-Ready ISO의 승인 대체·Support 미반영.
 - 현재 데이터 영향 없음. bom 분할 조회 정렬 없음(3회 시험 누락 0), Data Health 저장의 갱신 행 수 미확인, 일부 innerHTML 미이스케이프.
 - 코드는 사용자 결정 전까지 수정하지 않음.
+- (같은 날 수정) 사용자 지시로 위 5건을 app.js에서 수정. Logistics는 PKG 전체 행을 합산(_mergeByPkg, 단위가 섞이면 "120 + 4" 표기), Items Pending은 MatCode별 BOM 한도 입고, 팝업의 Valve·Speciality는 입고 칸·부속 파서 값, Support No는 정확 일치, Material-Ready ISO는 승인 대체·Support 포함. 브라우저 확인 완료, DB 변경 없음.
