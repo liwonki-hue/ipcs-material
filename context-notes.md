@@ -624,3 +624,8 @@
 - (같은 날 수정) 사용자 지시로 위 5건을 app.js에서 수정. Logistics는 PKG 전체 행을 합산(_mergeByPkg, 단위가 섞이면 "120 + 4" 표기), Items Pending은 MatCode별 BOM 한도 입고, 팝업의 Valve·Speciality는 입고 칸·부속 파서 값, Support No는 정확 일치, Material-Ready ISO는 승인 대체·Support 포함. 브라우저 확인 완료, DB 변경 없음.
 - (같은 날) 사용자 결정으로 Logistics의 Status·On-Site Date·Custom Clear는 필터와 무관하게 같은 Packing 전체 PKG에 적용. 로컬 확인(1행만 보이는 상태에서 6 PKG 반영, 저장은 안 함).
 - (같은 날) PGU-DE-390-CBV-022 선적 상태 등록(On-Site 2025-11-22, Cleared). 사용자 확인, 같은 Packing 22개 동일.
+
+## 2027-01-01 FO-024-3 BOM 정정
+- 20" Elbow 45°/90° 수량이 뒤바뀌어 있어 도면(C03, 전 Revision 동일)대로 45° 5개·90° 1개로 수정.
+- 20" Pipe 7개 절단 길이를 도면 값으로 수정 (21.799 → 22.386 m).
+- 백업·스크립트: scratch/fo024_3_20270101/. 다른 20" 도면 16장의 Elbow 수량은 자재표와 일치.
