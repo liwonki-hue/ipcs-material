@@ -634,3 +634,10 @@
 - 관련 ISO 310건의 자재표를 OCR로 읽고, 다른 곳은 눈으로 확인. 비교 범위는 부족 코드의 품목·규격만.
 - 차이 목록: scratch/fit_short_20270101/FITTING_SHORTAGE_DWG_CHECK_20270102.xlsx (부족 174 → 162 EA 예상). 사용자 확인 후 반영.
 - (TEMP) BOM에 해당하는 "GT Performance Test" 표: FG-118·119는 3번 시트, FG-121은 5번 시트.
+
+## 2027-01-02 부족 Fitting 도면 대조분 BOM 반영 (18건)
+- 사용자 지시: IG-034-5(B111) Flange 1" 3 EA(도면에 없음)는 제외, 나머지 18건은 도면대로 수정. Skid 25mm RFFE Flange 공급 주체 확인 전까지 BOM 유지.
+- BOM 행 -7. 백업 `scratch/fit_short_20270101/BACKUP_bom_fitting_18.csv`(해당 ISO 216행), 스크립트 `apply.py`.
+- MatCode 마스터에 `CAP-CS05-D010-C3K-SW` 1건 추가(ST-403-1 도면은 SW, BOM은 THRD였음).
+- 결과: 부족 Fitting 21종 170 EA. 대조 보고의 예상 162 EA와 차이는 Flange 제외 3, SW Cap 신규 부족 4(THRD Cap은 123 EA 여유), WD-013-1 Coupling 추가 부족 1. 대조 보고 때 SW Cap·Coupling 신규 부족을 빠뜨렸음.
+- data_check 실패 0건.
