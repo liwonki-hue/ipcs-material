@@ -605,3 +605,4 @@
 - 주요 건: 0516 Loose Part 312 EA 누락, 0558 Spare 4 EA 누락·Tag 변경, 0478 Spool 1건 누락, 0504 Plate 행 통합, 072 WCC→WCB 8건.
 - 수정은 사용자 결정 대기.
 - 반영(2027-01-01, 사용자 승인): 0516 부속 3행 312 EA·0558 Spare 4 EA 추가(receiving id 15900~15904), 072 MOV 8개 재질 WCC. BOM의 해당 8개 Tag는 WCB 그대로. 백업 `scratch/BACKUP_receiving_0516_0558_0072_20270101.xlsx`, 스크립트 `scratch/pl_audit_20270101/apply_fix.py`.
+- 반영(2027-01-01, 사용자 지시): BOM의 같은 MOV 8개도 WCB→WCC. 백업 `scratch/BACKUP_bom_0072_wcc_20270101.xlsx`, 원본 Fixed BOP Valve List 파일은 수정하지 않음.

@@ -74,6 +74,7 @@ check('0562 명판은 입고 수량 제외(Valve 344)', "select count(*) from re
 check('PL 0516 EJT-004 부속 12행 836 EA', "select count(*), sum(qty) from receiving where pkg_no='PGU-DE-0516-BOP-EJT-004' having count(*)<>12 or sum(qty)<>836")
 check('PL 0558 Air Trap 5 EA (Spare 4 포함)', "select sum(qty) from receiving where doc_no='PGU-DE-0558' having sum(qty) is distinct from 5")
 check('PL 072 MOV 30002·31002 재질 WCC', "select tag,mat2 from receiving where doc_no='PGU-DE-0072' and tag ~ '^B[12]-MOV-3[01]002[AB]$' and mat2 is distinct from 'A216-WCC'")
+check('BOM 072 MOV 30002·31002 재질 WCC', "select tag,mat2 from bom where tag ~ '^B[12]-MOV-3[01]002[AB]$' and mat2 is distinct from 'A216-WCC'")
 check('삭제 확정 Valve 35161·35162', "select tag from bom where tag in ('B0-MV-35161','B0-MV-35162')")
 check('0562 본체 Retag B0-36432~35 → B1·B2', "select tag from receiving where tag ~ '^B0-MV-3643[2-5]$' union all select tag from receiving where category='Valve' and tag ~ '^B[12]-MV-3643[2-5]$' group by tag having count(*)>1")
 
