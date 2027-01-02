@@ -664,3 +664,7 @@
 - VOID 도면 53개. BOM·spool_bom·spool_receiving·vendor에는 해당 행 0건이라 DB 삭제 없음.
 - 검토 대상에 잘못 들어가 있던 23개를 `fetch.py`와 결과 Excel에서 제외. Drawing No BOM 170→147, Spool 아닌 도면 73→50(앞의 "67건"은 폐기).
 - `support_receiving`에는 VOID 도면의 입고 행 254건(23개 ISO)이 있음. 실제 입고 기록이라 유지, 사용자 확인 대상.
+
+## 2027-01-02 원문 대조 시트의 (TEMP) 분리
+- `Qty Difference` 523행 중 24행(FG-118-3, FG-119-3, FG-121-5)이 (TEMP) BOM 수량 때문인 거짓 차이. `TEMP Rows`로 이동: Qty Difference 499행, TEMP Rows 32행.
+- 원본 xlsx가 Excel에 열려 있어 `ISO_vs_BOM_DIFF_20270102_r2.xlsx`로 저장. 이 파일이 최신.
