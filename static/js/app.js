@@ -2064,6 +2064,7 @@ async function _loadMssItemAggFetch() {
 // Tag 없는 Bulk 구조재(support_tag 공란)는 v_support_kpi와 동일하게 제외한다.
 let _mssSupportBomCache = null;
 let _mssSupportRecvCache = null;
+let _supportBomAll = [], _supportRecvAll = [];   // Bulk·임시자재 포함 전체 행 (같은 규격 여유분 계산용)
 
 // 행 수를 먼저 확인한 뒤 5,000행 구간을 병렬 조회 — id 정렬로 구간 사이 누락/중복 방지 (PostgREST 행 상한 10,000 이하)
 async function _fetchTableParallel(table, cols, step = 5000) {
@@ -2082,13 +2083,15 @@ async function loadSupportBomTagRows() {
     if (_mssSupportBomCache) return _mssSupportBomCache;
     const all = await _fetchTableParallel('support_bom', 'support_tag, part_no, system, iso_dwg_no, type, item, matl, size_or_type, qty, remark');
     // 실패 시 예외가 올라가 캐시되지 않으므로 다음 호출에서 재시도됨
+    _supportBomAll = all;
     _mssSupportBomCache = all.filter(r => !r.remark && r.support_tag && r.support_tag.trim() !== '' && r.support_tag !== '-' && r.support_tag !== 'BULK');   // BULK는 Bulk 탭, 임시자재는 Steam Blowing 탭에서 관리
     return _mssSupportBomCache;
 }
 
 async function loadSupportReceivingRows() {
     if (_mssSupportRecvCache) return _mssSupportRecvCache;
-    const all = await _fetchTableParallel('support_receiving', 'support_tag, part_no, package_no, qty, remark');
+    const all = await _fetchTableParallel('support_receiving', 'support_tag, part_no, package_no, item, matl, size_or_type, qty, remark');
+    _supportRecvAll = all;
     _mssSupportRecvCache = all.filter(r => !r.remark);
     return _mssSupportRecvCache;
 }
@@ -5811,6 +5814,41 @@ const _rptResize = new ResizeObserver(() => {
 });
 Object.values(RPT_VIEWS).forEach(v => { const el = document.getElementById(v.section); if (el) _rptResize.observe(el); });
 
+// Support 부족은 Tag::Part No 매칭 결과라, 같은 품목·재질·규격의 전체(Tag+Bulk) 입고 − BOM 여유분을 Remark로 알려 준다.
+// 규격 표기 차이(PL 접두어, T/x)는 합치고, 뒤의 치수(/ A=117, / H=100)가 붙은 입고로만 충당되면 확인 표시
+function _supportSpecKey(item, matl, size) {
+    const name = String(item || '-').toUpperCase().trim().replace(/^CLAMP SHOE$/, 'PIPE CLAMP SHOE');
+    const dim = String(size || '-').toUpperCase().replace(/\s/g, '').replace(/\/[A-Z]=.*$/, '').replace(/^PL/, '').replace(/^(\d+)TX/, '$1X');
+    return [name, String(matl || '-').toUpperCase().trim(), dim].join('|');
+}
+function _supportSpecBalance() {
+    const map = new Map();
+    const at = r => {
+        const k = _supportSpecKey(r.item, r.matl, r.size_or_type);
+        if (!map.has(k)) map.set(k, { bom: 0, rec: 0, variant: 0 });
+        return map.get(k);
+    };
+    // 'Cut from Bulk'는 10M 자재를 잘라 쓰는 조각 수라 입고 본수와 비교하지 않음
+    _supportBomAll.forEach(r => { if (r.remark !== 'Cut from Bulk') at(r).bom += parseFloat(r.qty) || 0; });
+    _supportRecvAll.forEach(r => {
+        const e = at(r), q = parseFloat(r.qty) || 0;
+        e.rec += q;
+        if (/\/\s*[AH]=/i.test(r.size_or_type || '')) e.variant += q;   // D=(Bolt 구멍 지름)는 같은 자재라 제외
+    });
+    return map;
+}
+function _supportSpareRemark(g, e) {
+    if (!e || !e.rec) return ['No receipt of same spec'];
+    const balance = e.rec - e.bom;
+    const covered = bal => Math.round(Math.max(0, g.short - Math.max(0, -bal)));
+    const n = covered(balance), net = Math.round(g.short) - n;
+    if (!n) return ['No spare in same spec'];
+    const lines = [`Same spec (Tag+Bulk) covers ${n} EA - Net Short ${net}`];
+    if (balance > 0) lines.push(`Spare after all BOM ${_subNum(balance)} EA`);
+    if (covered(balance - e.variant) < n) lines.push('Includes A=/H= sizes - verify');
+    return lines;
+}
+
 async function _loadReportData() {
     // 서로 독립인 조회를 한꺼번에 시작(순차 실행 시 약 11초 → 병렬 약 2초)
     const tagLoads = Promise.all(['valve', 'speciality', 'support'].map(t => TAG_STOCK_TABS[t].load()));
@@ -5848,8 +5886,9 @@ async function _loadReportData() {
             if (Math.round(short) >= 1) { g.short += short; g.shortTags++; sm.count++; sm.qty += short; }
             if (Math.round(sur) >= 1) { g.sur += sur; g.surTags++; su.count++; su.qty += sur; }
         });
+        const balance = cat === 'Support' ? _supportSpecBalance() : null;
         grp.forEach(g => {
-            if (g.short >= 1) rows.push({ ...g, qty: g.short, tags: g.shortTags });
+            if (g.short >= 1) rows.push({ ...g, qty: g.short, tags: g.shortTags, spare: balance ? _supportSpareRemark(g, balance.get(_supportSpecKey(g.item, g.mat1, g.size))) : null });
             if (g.sur >= 1) surRows.push({ ...g, rec: g.recAll, qty: g.sur, tags: g.surTags });
         });
     }
@@ -5857,7 +5896,7 @@ async function _loadReportData() {
     // 부족 행은 대체 가능한 상위 자재, 잉여 행은 이 잉여로 대체할 수 있는 부족 자재
     const masterMap = _buildMasterMap(), cands = buildSubstitutionCandidates();
     const remark = (list, key, other, text) => list.forEach(r => {
-        r.remark = cands.filter(c => c[key] === r.code).sort((a, b) => b[text.qty] - a[text.qty]).map(c => {
+        r.remark = r.spare || cands.filter(c => c[key] === r.code).sort((a, b) => b[text.qty] - a[text.qty]).map(c => {
             const a = _subLabel(c[key], masterMap), b = _subLabel(c[other], masterMap);
             return `${b.item === a.item ? b.matl : `${b.item} / ${b.matl}`} ${b.rating} - ${text.word} ${_subNum(c[text.qty])} ${c.unit}`;
         });
