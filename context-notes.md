@@ -641,3 +641,8 @@
 - MatCode 마스터에 `CAP-CS05-D010-C3K-SW` 1건 추가(ST-403-1은 도면과 BOM 설명이 SW인데 MatCode만 TH였음. 같은 불일치 CAP 29행, CPH 2행은 미수정).
 - 결과: 부족 Fitting 21종 170 EA. 대조 보고의 예상 162 EA와 차이는 Flange 제외 3, SW Cap 신규 부족 4(THRD Cap은 123 EA 여유), WD-013-1 Coupling 추가 부족 1. 대조 보고 때 SW Cap·Coupling 신규 부족을 빠뜨렸음.
 - data_check 실패 0건.
+
+## 2027-01-02 전체 ISO vs BOM 대조 (Pipe·Fitting·Gasket·Stud)
+- 산출물 `scratch/iso_all_20270102/ISO_vs_BOM_DIFF_20270102.xlsx`, 코드 같은 폴더(fetch → shx → extract(OCR) → compare → report). DB 수정 없음.
+- 4,074장 중 2,671장은 PDF 주석(AutoCAD SHX Text)에 자재표 원문이 있어 그대로 읽는다(개정 구름 안의 행 포함). 나머지만 OCR.
+- 표본 대조 결과 원문 방식 17/18, OCR 방식 6/15만 실제 차이. OCR 결과는 `Qty Check (OCR)` 시트로 분리했고 확정 자료로 쓰지 않는다.
