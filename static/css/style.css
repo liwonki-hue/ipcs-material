@@ -66,6 +66,7 @@ ul { list-style: none; }
 /* Views */
 .view-section { display: none; flex: 1; min-height: 0; padding: 14px 20px 50px; overflow-y: auto; }
 .view-section.active { display: block; }
+#report, #surplus_report { padding-bottom: 6px; }   /* 리포트 표를 화면 아래까지 채움 */
 .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
 .page-header h1 { font-size: 20px; color: var(--color-primary); margin-bottom: 2px; font-weight: 600; }
 .subtitle { color: var(--text-secondary); font-size: 14px; }

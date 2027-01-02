@@ -5787,8 +5787,13 @@ function _fitRptRows(kind) {
             const count = body.querySelectorAll('tr[data-iso], tr:not([data-iso])').length;
             const secRect = sec.getBoundingClientRect();
             const bottomEl = pager.innerHTML ? pager : table.parentElement;
-            const contentBottom = bottomEl.getBoundingClientRect().bottom - secRect.top + sec.scrollTop;
-            const slack = (sec.clientHeight - 92) - contentBottom;      // 92 = 페이지 번호 아래의 패널 여백 + 섹션 하단 패딩(50) 실측값
+            // 화면 전체에 zoom이 걸려 있어 rect(확대 후)와 offsetHeight·scrollTop·CSS px(확대 전)의 단위를 맞춰 계산한다
+            const z = secRect.height / sec.offsetHeight || 1;
+            const bottomRect = bottomEl.getBoundingClientRect();
+            const below = bottomEl.closest('.panel').getBoundingClientRect().bottom - bottomRect.bottom
+                        + (parseFloat(getComputedStyle(sec).paddingBottom) + 2) * z;   // 패널 아래 여백 + 섹션 하단 패딩
+            const contentBottom = bottomRect.bottom - secRect.top + sec.scrollTop * z;
+            const slack = secRect.height - below - contentBottom;
             const avg = Math.max(20, (body.getBoundingClientRect().height || 1) / Math.max(1, count));
             const delta = Math.floor(slack / avg);
             const cur = isIso ? RPT_ISO_PAGE_SIZE : v.size;
