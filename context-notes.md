@@ -712,3 +712,10 @@
 - 사용자 지시. HP(B126·B226 HS), LP(B127·B227 LS) 도면은 Spool 공급이라 보고서 2종에서 제외. Steam Blowing Valve 행(수량 0)만 있는 6장도 제외.
 - Qty Difference 704→551, 차이 도면 274→242, 비Spool Fix List 544→497, Drawing No BOM 147→56, No BOM Qty Detail 191→70.
 - B114·B115·B214·B215의 HS·LS(BOM system SS)는 HP·LP 계통이 아니어서 대상에 남긴다.
+
+## 2027-01-02 화면 개선 (finish)
+
+- 리포트 표 행 수: html zoom 때문에 rect와 offsetHeight 단위가 섞여 계산이 틀렸다. 같은 단위로 맞춤.
+- Short ISO 표는 모든 행에 System·ISO·Status를 표시.
+- Support 부족 행 Remark에 같은 규격(Tag+Bulk) 여유분 표시. Shortage 56 EA는 그대로이며 Net Short는 22 EA. A=/H= 치수 표기 입고로 충당되는 Clamp Shoe DN25·250·400은 현장 확인 대상.
+- 점검: 메뉴 22개 JS 오류 0, data_check 실패 0, 문법 검사 통과.

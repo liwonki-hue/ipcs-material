@@ -6165,7 +6165,7 @@ function renderRptIsoTable(keepPage) {
     const rows = _rptIsoFiltered();
     const lineCnt = rows.reduce((a, e) => a + e.view.length, 0);
     document.getElementById('rptIsoCount').textContent = `(${rows.length.toLocaleString()} ISO, ${lineCnt.toLocaleString()} short materials)`;
-    // 13행 단위로 페이지를 나눔(ISO 정보는 모든 행에 표시, ISO가 바뀌는 곳에만 구분선)
+    // 화면 높이에 맞춘 행 수로 페이지를 나눔(ISO 정보는 모든 행에 표시, ISO가 바뀌는 곳에만 구분선)
     const flat = rows.flatMap(e => e.view.map(s => ({ e, s })));
     const isoPages = Math.max(1, Math.ceil(flat.length / RPT_ISO_PAGE_SIZE));
     _rptIsoPage = Math.min(_rptIsoPage, isoPages);
