@@ -668,3 +668,8 @@
 ## 2027-01-02 원문 대조 시트의 (TEMP) 분리
 - `Qty Difference` 523행 중 24행(FG-118-3, FG-119-3, FG-121-5)이 (TEMP) BOM 수량 때문인 거짓 차이. `TEMP Rows`로 이동: Qty Difference 499행, TEMP Rows 32행.
 - 원본 xlsx가 Excel에 열려 있어 `ISO_vs_BOM_DIFF_20270102_r2.xlsx`로 저장. 이 파일이 최신.
+
+## 2027-01-02 최종 보고서 2종을 Report 폴더에 작성
+- `Report/Fitting_Shortage_Drawing_Check_20270102.xlsx`(`scratch/fit_short_20270101/final.py`): 현재 부족 21종 170 EA. ISO별 252행 중 도면 일치 249, IG-034-5(B111) Flange 3 EA 상이, ISO 없는 BOM 2행(3 EA).
+- `Report/BOM_vs_ISO_Drawing_20270102.xlsx`(`report.py` → `nobom.py`): 못 읽었던 60장을 눈으로 확인(차이 2건, 8" Gasket). 눈 확인 ISO 227, Qty Difference 491행, Checked 207행, Drawing No BOM 147. Spec Difference 149행은 미확인.
+- 옛 Excel 4개는 `scratch/_archive/old/superseded/`로 이동. DB 수정 없음. `Report/`는 git에 넣지 않음.
