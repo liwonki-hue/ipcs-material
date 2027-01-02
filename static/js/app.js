@@ -6137,8 +6137,8 @@ function _rptIsoFiltered() {
     const q = (document.getElementById('rptIsoSearch')?.value || '').trim().toLowerCase();
     const fv = id => document.getElementById(id)?.value || 'All';
     const [fm, fs, fr, fi, fl] = [fv('rptIsoMatFilter'), fv('rptIsoSizeFilter'), fv('rptIsoRatingFilter'), fv('rptIsoIsoFilter'), fv('rptIsoLineFilter')];
-    const fc = fv('rptIsoConnFilter');
-    const pass = s => (cat === 'All' || s.cat === cat) && (fm === 'All' || s.material === fm) && (fs === 'All' || s.size === fs) &&
+    const fc = fv('rptIsoConnFilter'), ft = fv('rptIsoItemFilter');
+    const pass = s => (cat === 'All' || s.cat === cat) && (ft === 'All' || s.item === ft) && (fm === 'All' || s.material === fm) && (fs === 'All' || s.size === fs) &&
         (fr === 'All' || s.rating === fr) && (fc === 'All' || s.conn === fc) && (fl === 'All' || s.lines.has(fl));
     return (_rptIsoRows || []).filter(e => fi === 'All' || e.iso === fi).map(e => ({ ...e, view: e.shorts.filter(pass) }))
         .filter(e => e.view.length && (sys === 'All' || e.system === sys) &&
@@ -6156,6 +6156,7 @@ function renderRptIsoTable(keepPage) {
     }
     const isoCat = document.getElementById('rptIsoCatFilter')?.value || 'All';
     const all = _rptIsoRows.flatMap(e => e.shorts).filter(x => isoCat === 'All' || x.cat === isoCat);
+    _fillSelect('rptIsoItemFilter', _uniqSorted(all.map(s => s.item)), 'All Items');
     _fillSelect('rptIsoMatFilter', _uniqSorted(all.map(s => s.material)), 'All Materials');
     _fillSelect('rptIsoSizeFilter', _uniqSorted(all.map(s => s.size)), 'All Sizes');
     _fillSelect('rptIsoRatingFilter', _uniqSorted(all.map(s => s.rating)), 'All Ratings');
@@ -6216,7 +6217,7 @@ function _initRptIsoTab() {
         if (iso) _openRptIsoTab();
         requestAnimationFrame(() => _fitRptRows(iso ? 'iso' : 'rpt'));
     }));
-    ['rptIsoSearch', 'rptIsoCatFilter', 'rptIsoSysFilter', 'rptIsoMatFilter', 'rptIsoSizeFilter', 'rptIsoRatingFilter', 'rptIsoConnFilter', 'rptIsoIsoFilter', 'rptIsoLineFilter'].forEach(id => {
+    ['rptIsoSearch', 'rptIsoSysFilter', 'rptIsoCatFilter', 'rptIsoItemFilter', 'rptIsoMatFilter', 'rptIsoSizeFilter', 'rptIsoRatingFilter', 'rptIsoConnFilter', 'rptIsoIsoFilter', 'rptIsoLineFilter'].forEach(id => {
         const el = document.getElementById(id);
         el?.addEventListener(id === 'rptIsoSearch' ? 'input' : 'change', () => { if (_rptIsoRows) renderRptIsoTable(); });
     });
