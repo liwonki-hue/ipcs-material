@@ -731,3 +731,4 @@
 ## 2027-01-02 삭제 Support Drawing 확인
 - Supply List(261215) REMARK=DELETED 2행(RW-024 U-208·W-209 clamp shoe, PIP-008)을 support_bom에서 삭제(id 67107·67108). 추가분 행(PIP-021·019)은 유지. 백업 scratch/BACKUP_support_bom_deleted_RW024_20270102.csv. Supply List를 다시 적재하면 DELETED 행을 제외할 것.
 - BOM Tag는 모두 Supply List에 있음. 도면 목록에 없는 1,778 Tag는 Report/Support_Deleted_Drawing_Check_20270102.xlsx에 분류, 사용자 판정 전 삭제 금지.
+- 2027-01-02 34/050 Sliding Plate: DEL된 VSG-12 2행(id 73422·73423) 삭제, ADD된 VSG-13 2행(74377·74387)을 Tag로 연결. 백업 scratch/BACKUP_support_bom_VSG_AS050_20270102.csv. Supply List에는 VSG-12 행이 남아 있어 재적재 시 제외.
