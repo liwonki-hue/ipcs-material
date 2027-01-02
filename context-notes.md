@@ -673,3 +673,10 @@
 - `Report/Fitting_Shortage_Drawing_Check_20270102.xlsx`(`scratch/fit_short_20270101/final.py`): 현재 부족 21종 170 EA. ISO별 252행 중 도면 일치 249, IG-034-5(B111) Flange 3 EA 상이, ISO 없는 BOM 2행(3 EA).
 - `Report/BOM_vs_ISO_Drawing_20270102.xlsx`(`report.py` → `nobom.py`): 못 읽었던 60장을 눈으로 확인(차이 2건, 8" Gasket). 눈 확인 ISO 227, Qty Difference 491행, Checked 207행, Drawing No BOM 147. Spec Difference 149행은 미확인.
 - 옛 Excel 4개는 `scratch/_archive/old/superseded/`로 이동. DB 수정 없음. `Report/`는 git에 넣지 않음.
+
+## 2027-01-02 Qty Difference 491행 눈 확인
+
+- 대상 214개 도면의 자재표를 이미지로 확인했다. 판독 오류는 8개 도면(같은 표를 두 번 읽음 4, 1" Pipe의 "HOLD" 표시 4)이며 가짜 차이 17행을 뺐다.
+- 표를 두 번 읽는 오류가 일치 판정 도면에 숨어 있는지 원문 대조 전체를 검사했다. 전체가 중복된 도면은 없었다.
+- 결과는 Qty Difference 한 시트 681행(275 ISO)이다. Checked 시트는 합쳤고 Check Result 열이 확인 경로를 표시한다.
+- Spec Difference 149행은 눈 확인을 하지 않았다. DB는 수정하지 않았다.
