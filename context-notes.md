@@ -658,3 +658,9 @@
 - 73건 중 6건은 PDF에 VOID 도장(LO-411·461, WD-477·516). 도면 DB에는 VOID 표시가 없음. 나머지 67건 235행을 `scratch/iso_all_20270102/DRAWING_NO_BOM_QTY_20270102.xlsx`로 정리(`nobom.py`). DB 수정 없음.
 - 56개 도면은 원문 글자, 11개는 눈 확인. 23개 ISO는 같은 Line의 다른 시트가 BOM에 있어 등록 전 중복 확인이 필요.
 - Spectacle ass'y, Thermowell, Target Plate는 대조 범위 밖이라 제외.
+
+## 2027-01-02 VOID 도면 제외
+- ipcs-drawing `dwg_iso`는 VOID를 `revision='VOID'` 행으로 기록. 이전 Revision 행이 남아 있어도 삭제된 도면이다(사용자 지시: BOM·검토 대상에서 제외).
+- VOID 도면 53개. BOM·spool_bom·spool_receiving·vendor에는 해당 행 0건이라 DB 삭제 없음.
+- 검토 대상에 잘못 들어가 있던 23개를 `fetch.py`와 결과 Excel에서 제외. Drawing No BOM 170→147, Spool 아닌 도면 73→50(앞의 "67건"은 폐기).
+- `support_receiving`에는 VOID 도면의 입고 행 254건(23개 ISO)이 있음. 실제 입고 기록이라 유지, 사용자 확인 대상.
