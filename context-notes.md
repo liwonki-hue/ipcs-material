@@ -653,3 +653,8 @@
 - FG-120-3의 8행은 BOM (TEMP) 수량 때문이라 `TEMP Rows` 시트로 분리(BOM 수정 대상 아님).
 - 잘라 본 영역 위로 표가 벗어나는 도면이 있었음. "도면 < BOM" 건은 표 전체를 다시 확인해야 함.
 - 결과: `ISO_vs_BOM_DIFF_20270102.xlsx`의 `Qty Difference (Checked)`. Qty Unread는 81행 남음.
+
+## 2027-01-02 BOM 없는 Spool 아닌 도면의 품목별 수량
+- 73건 중 6건은 PDF에 VOID 도장(LO-411·461, WD-477·516). 도면 DB에는 VOID 표시가 없음. 나머지 67건 235행을 `scratch/iso_all_20270102/DRAWING_NO_BOM_QTY_20270102.xlsx`로 정리(`nobom.py`). DB 수정 없음.
+- 56개 도면은 원문 글자, 11개는 눈 확인. 23개 ISO는 같은 Line의 다른 시트가 BOM에 있어 등록 전 중복 확인이 필요.
+- Spectacle ass'y, Thermowell, Target Plate는 대조 범위 밖이라 제외.
