@@ -2585,7 +2585,7 @@
                             <h3><i class="fas fa-diagram-project"></i> ISO Drawings with Short Materials <span id="rptIsoCount" style="font-size:11px;color:#666;font-weight:400;"></span></h3>
                         </div>
                         <div class="filter-row" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;padding:10px 16px;border-bottom:1px solid #e5e9ef;">
-                            <input type="text" id="rptIsoSearch" class="form-control" placeholder="ISO Drawing / Material..." style="width:160px;height:32px;font-size:12px;">
+                            <input type="text" id="rptIsoSearch" class="form-control" placeholder="ISO Drawing / Line No / Material..." style="width:260px;height:32px;font-size:12px;">
                             <select id="rptIsoSysFilter" class="form-control" style="width:120px;height:32px;font-size:12px;"><option value="All">All Systems</option></select>
                             <select id="rptIsoCatFilter" class="form-control" style="width:140px;height:32px;font-size:12px;">
                                 <option value="All">All Categories</option><option value="Pipe">Pipe</option><option value="Fitting">Fitting</option><option value="Others">Others</option>
@@ -2596,8 +2596,6 @@
                             <select id="rptIsoSizeFilter" class="form-control" style="width:100px;height:32px;font-size:12px;"><option value="All">All Sizes</option></select>
                             <select id="rptIsoRatingFilter" class="form-control" style="width:110px;height:32px;font-size:12px;"><option value="All">All Ratings</option></select>
                             <select id="rptIsoConnFilter" class="form-control" style="width:110px;height:32px;font-size:12px;"><option value="All">All Conn. Types</option></select>
-                            <select id="rptIsoIsoFilter" class="form-control" style="width:190px;height:32px;font-size:12px;"><option value="All">All ISO</option></select>
-                            <select id="rptIsoLineFilter" class="form-control" style="width:150px;height:32px;font-size:12px;"><option value="All">All Lines</option></select>
                             <button class="btn btn-primary" id="rptIsoSearchBtn" style="height:32px;font-size:12px;"><i class="fas fa-search"></i> Search</button>
                             <button class="btn btn-outline" id="btnRptIsoExport" style="height:32px;font-size:12px;margin-left:auto;"><i class="fas fa-file-excel" style="color:#1d6f42;"></i> Excel</button>
                             <button class="btn btn-outline" id="btnRptIsoPrint" style="height:32px;font-size:12px;"><i class="fas fa-print"></i> Print</button>
@@ -2975,7 +2973,7 @@
 
     <!-- Scripts -->
     <script src="{{ url_for('static', filename='js/accessory_parse.js') }}?v=20261211c"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=20270102d"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20270102e"></script>
     <script>
         (function () {
             var BASE_W = 1920, BASE_H = 1080;

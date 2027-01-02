@@ -6136,13 +6136,14 @@ function _rptIsoFiltered() {
     const sys = document.getElementById('rptIsoSysFilter')?.value || 'All';
     const q = (document.getElementById('rptIsoSearch')?.value || '').trim().toLowerCase();
     const fv = id => document.getElementById(id)?.value || 'All';
-    const [fm, fs, fr, fi, fl] = [fv('rptIsoMatFilter'), fv('rptIsoSizeFilter'), fv('rptIsoRatingFilter'), fv('rptIsoIsoFilter'), fv('rptIsoLineFilter')];
+    const [fm, fs, fr] = [fv('rptIsoMatFilter'), fv('rptIsoSizeFilter'), fv('rptIsoRatingFilter')];
     const fc = fv('rptIsoConnFilter'), ft = fv('rptIsoItemFilter');
     const pass = s => (cat === 'All' || s.cat === cat) && (ft === 'All' || s.item === ft) && (fm === 'All' || s.material === fm) && (fs === 'All' || s.size === fs) &&
-        (fr === 'All' || s.rating === fr) && (fc === 'All' || s.conn === fc) && (fl === 'All' || s.lines.has(fl));
-    return (_rptIsoRows || []).filter(e => fi === 'All' || e.iso === fi).map(e => ({ ...e, view: e.shorts.filter(pass) }))
-        .filter(e => e.view.length && (sys === 'All' || e.system === sys) &&
-            (!q || e.iso.toLowerCase().includes(q) || e.view.some(s => [s.item, s.material, s.size, s.rating, s.tag || ''].join(' ').toLowerCase().includes(q))));
+        (fr === 'All' || s.rating === fr) && (fc === 'All' || s.conn === fc);
+    // 검색은 부분 일치 — ISO 번호가 맞으면 그 도면 전체, 아니면 Line No·자재·Tag가 맞는 행만
+    const hit = (e, s) => !q || e.iso.toLowerCase().includes(q) || [s.item, s.material, s.size, s.rating, s.tag || '', ...s.lines].join(' ').toLowerCase().includes(q);
+    return (_rptIsoRows || []).map(e => ({ ...e, view: e.shorts.filter(s => pass(s) && hit(e, s)) }))
+        .filter(e => e.view.length && (sys === 'All' || e.system === sys));
 }
 
 function renderRptIsoTable(keepPage) {
@@ -6161,8 +6162,6 @@ function renderRptIsoTable(keepPage) {
     _fillSelect('rptIsoSizeFilter', _uniqSorted(all.map(s => s.size)), 'All Sizes');
     _fillSelect('rptIsoRatingFilter', _uniqSorted(all.map(s => s.rating)), 'All Ratings');
     _fillSelect('rptIsoConnFilter', _uniqSorted(all.map(s => s.conn)), 'All Conn. Types');
-    _fillSelect('rptIsoIsoFilter', _rptIsoRows.map(e => e.iso), 'All ISO');
-    _fillSelect('rptIsoLineFilter', _uniqSorted(all.flatMap(s => [...s.lines])), 'All Lines');
     const rows = _rptIsoFiltered();
     const lineCnt = rows.reduce((a, e) => a + e.view.length, 0);
     document.getElementById('rptIsoCount').textContent = `(${rows.length.toLocaleString()} ISO, ${lineCnt.toLocaleString()} short materials)`;
@@ -6217,7 +6216,7 @@ function _initRptIsoTab() {
         if (iso) _openRptIsoTab();
         requestAnimationFrame(() => _fitRptRows(iso ? 'iso' : 'rpt'));
     }));
-    ['rptIsoSearch', 'rptIsoSysFilter', 'rptIsoCatFilter', 'rptIsoItemFilter', 'rptIsoMatFilter', 'rptIsoSizeFilter', 'rptIsoRatingFilter', 'rptIsoConnFilter', 'rptIsoIsoFilter', 'rptIsoLineFilter'].forEach(id => {
+    ['rptIsoSearch', 'rptIsoSysFilter', 'rptIsoCatFilter', 'rptIsoItemFilter', 'rptIsoMatFilter', 'rptIsoSizeFilter', 'rptIsoRatingFilter', 'rptIsoConnFilter'].forEach(id => {
         const el = document.getElementById(id);
         el?.addEventListener(id === 'rptIsoSearch' ? 'input' : 'change', () => { if (_rptIsoRows) renderRptIsoTable(); });
     });
