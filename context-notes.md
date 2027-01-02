@@ -719,3 +719,11 @@
 - Short ISO 표는 모든 행에 System·ISO·Status를 표시.
 - Support 부족 행 Remark에 같은 규격(Tag+Bulk) 여유분 표시. Shortage 56 EA는 그대로이며 Net Short는 22 EA. A=/H= 치수 표기 입고로 충당되는 Clamp Shoe DN25·250·400은 현장 확인 대상.
 - 점검: 메뉴 22개 JS 오류 0, data_check 실패 0, 문법 검사 통과.
+
+## 2027-01-02 AS V-201 Spring Hanger 중복 정리 (DB)
+
+- `14"-AS-B1·B2-28/050-GB1-V-201` VM60L-F-13 2행 삭제, Tag 없던 Bulk 2행을 34/050 Tag로 연결(입고 PL 0603 SUR-002와 매칭).
+- 근거: 도면 DB에는 34/050만 있고 C03 도면에서 Tag의 34에 개정 표시, PL 0533 SUP-009에는 Clamp Shoe만 있음.
+- 백업 `scratch/BACKUP_support_bom_spring_AS050_20270102.csv`. Support 부족 56→54 EA. data_check 0.
+- Supply List 원본 엑셀은 고치지 않아 재적재하면 다시 제외해야 한다.
+- 남은 확인: 34/050 도면의 VSG-12는 DEL인데 BOM에 Tag 행이 남아 있음(VSG-13은 ADD).
