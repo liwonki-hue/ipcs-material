@@ -706,3 +706,9 @@
 - Spec Difference 98행(72장)도 눈 확인. 도면 표기와 다른 행 없음. BOLT LENGTH 17행 포함.
 - BOM을 도면에 맞추기 전에 설계 확인이 필요해 보이는 도면 표기: 304L 배관의 A182-F92 Fitting(B111·B112·B221·B222 CD-002/005), 1/2" Bolt 220 mm(B132 WD-412), RW-015-1의 P91·A106-B 병기.
 - DB 변경 없음. push 안 함.
+
+## 2027-01-02 HP·LP 계통 검토 제외
+
+- 사용자 지시. HP(B126·B226 HS), LP(B127·B227 LS) 도면은 Spool 공급이라 보고서 2종에서 제외. Steam Blowing Valve 행(수량 0)만 있는 6장도 제외.
+- Qty Difference 704→551, 차이 도면 274→242, 비Spool Fix List 544→497, Drawing No BOM 147→56, No BOM Qty Detail 191→70.
+- B114·B115·B214·B215의 HS·LS(BOM system SS)는 HP·LP 계통이 아니어서 대상에 남긴다.
