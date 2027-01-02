@@ -6126,7 +6126,7 @@ function renderRptIsoTable(keepPage) {
     const rows = _rptIsoFiltered();
     const lineCnt = rows.reduce((a, e) => a + e.view.length, 0);
     document.getElementById('rptIsoCount').textContent = `(${rows.length.toLocaleString()} ISO, ${lineCnt.toLocaleString()} short materials)`;
-    // 13행 단위로 페이지를 나눔(한 ISO가 페이지를 넘어가면 다음 페이지 첫 줄에 ISO 정보를 다시 표시)
+    // 13행 단위로 페이지를 나눔(ISO 정보는 모든 행에 표시, ISO가 바뀌는 곳에만 구분선)
     const flat = rows.flatMap(e => e.view.map(s => ({ e, s })));
     const isoPages = Math.max(1, Math.ceil(flat.length / RPT_ISO_PAGE_SIZE));
     _rptIsoPage = Math.min(_rptIsoPage, isoPages);
@@ -6134,9 +6134,9 @@ function renderRptIsoTable(keepPage) {
     body.innerHTML = pageRows.length ? pageRows.map(({ e, s }, i) => {
         const first = i === 0 || pageRows[i - 1].e !== e;
         return `<tr style="${first && i ? 'border-top:2px solid #cfd8e3;' : ''}">
-            <td style="text-align:center;">${first ? esc(e.system) : ''}</td>
-            <td style="text-align:center;font-weight:600;">${first ? esc(e.iso) : ''}</td>
-            <td style="text-align:center;">${first ? esc(e.status) : ''}</td>
+            <td style="text-align:center;">${esc(e.system)}</td>
+            <td style="text-align:center;font-weight:600;">${esc(e.iso)}</td>
+            <td style="text-align:center;">${esc(e.status)}</td>
             <td style="text-align:center;">${esc(s.cat)}</td>
             <td style="text-align:center;">${esc(s.item)}${s.tag ? ` <span style="font-size:10px;color:#888;">${esc(s.tag)}</span>` : ''}</td>
             <td style="text-align:center;">${esc(s.material)}</td>
