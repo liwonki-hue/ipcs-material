@@ -646,3 +646,10 @@
 - 산출물 `scratch/iso_all_20270102/ISO_vs_BOM_DIFF_20270102.xlsx`, 코드 같은 폴더(fetch → shx → extract(OCR) → compare → report). DB 수정 없음.
 - 4,074장 중 2,671장은 PDF 주석(AutoCAD SHX Text)에 자재표 원문이 있어 그대로 읽는다(개정 구름 안의 행 포함). 나머지만 OCR.
 - 표본 대조 결과 원문 방식 17/18, OCR 방식 6/15만 실제 차이. OCR 결과는 `Qty Check (OCR)` 시트로 분리했고 확정 자료로 쓰지 않는다.
+
+## 2027-01-02 OCR 후보 347건 도면 확인
+- 165개 도면의 자재표를 눈으로 읽어(`scratch/iso_all_20270102/verified.txt`) `verify.py`로 DB BOM과 다시 대조. DB 수정 없음.
+- OCR 후보 347건 중 149건은 도면과 BOM이 일치(오판). 확정 차이 205행, 67개 ISO. 눈 확인에서 새로 찾은 15행 포함.
+- FG-120-3의 8행은 BOM (TEMP) 수량 때문이라 `TEMP Rows` 시트로 분리(BOM 수정 대상 아님).
+- 잘라 본 영역 위로 표가 벗어나는 도면이 있었음. "도면 < BOM" 건은 표 전체를 다시 확인해야 함.
+- 결과: `ISO_vs_BOM_DIFF_20270102.xlsx`의 `Qty Difference (Checked)`. Qty Unread는 81행 남음.
