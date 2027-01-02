@@ -680,3 +680,8 @@
 - 표를 두 번 읽는 오류가 일치 판정 도면에 숨어 있는지 원문 대조 전체를 검사했다. 전체가 중복된 도면은 없었다.
 - 결과는 Qty Difference 한 시트 681행(275 ISO)이다. Checked 시트는 합쳤고 Check Result 열이 확인 경로를 표시한다.
 - Spec Difference 149행은 눈 확인을 하지 않았다. DB는 수정하지 않았다.
+
+## 2027-01-02 Spool 아닌 행의 BOM 수정 대상
+
+- Qty Difference 548행을 수정 대상 529행, Sheet 간 이동 8행, 제외 11행으로 나눴다. 파일은 Report/BOM_Fix_Target_NonSpool_20270102.xlsx.
+- 제외는 IG-036-2 Flame Arrestor 연결부와 IG-034-5(B111) Flange(둘 다 사용자 지시). 같은 라인의 Sheet끼리 합이 0인 행은 추가·삭제 대상에서 뺐다. DB는 수정하지 않았다.
